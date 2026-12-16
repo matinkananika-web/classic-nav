@@ -21,7 +21,7 @@
   const nav = [
     ['خانه', 'index.html', 'home'], ['ویترین کالاها', 'shop.html', 'shop'],
     ['قصه‌ها', 'story.html', 'story'], ['راهنمای اصالت', 'guide.html', 'guide'],
-    ['درباره‌ی ما', 'about.html', 'about']
+    ['درباره‌ی ما', 'about.html', 'about'], ['ورود', 'login.html', 'login']
   ];
   const header = `<header class="site-header"><div class="wrap header-inner">
     <button class="icon-button mobile-menu-button" type="button" aria-label="باز کردن فهرست" aria-expanded="false" data-menu-toggle><span class="hamburger"><i></i><i></i><i></i></span></button>
