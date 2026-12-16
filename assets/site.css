@@ -466,3 +466,9 @@ svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
  .wrap{width:calc(100% - 28px)}.hero h1{font-size:36px}.hero-actions{gap:5px}.button{padding-inline:10px}.product-card h3{font-size:12px}.card-price strong{font-size:12px}.filters{gap:0}.filter{padding-inline:8px}.detail-price{align-items:flex-start;flex-direction:column;gap:2px}.story-header h1{font-size:27px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.collectible-image.product-photo{width:84%;height:84%;object-fit:contain}
+.saved-item>.product-photo{width:56px;height:52px}
+.detail-image.has-photo::before{content:none}
+.detail-photo{width:86%;height:86%;min-height:0;object-fit:contain}
+.image-zoom[hidden],.gallery-controls[hidden],.product-image-note[hidden],.gallery-hint[hidden]{display:none}

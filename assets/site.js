@@ -41,10 +41,15 @@
     if (product.visual === 'error') return 'visual-error';
     return `visual-${product.visual}`;
   }
+  const photoUrl = (product, side) => `assets/products/${product.id}-${side}.webp`;
+  function thumbnail(product, decorative = false) {
+    if (product.photos) return `<img class="collectible-image product-photo" src="${photoUrl(product, product.photos[0])}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
+    return `<span class="collectible-image ${imageClass(product)}"${decorative ? '' : ` role="img" aria-label="بازآفرینی هوش‌مصنوعی از ${product.type}"`}></span>`;
+  }
   function card(product) {
     const active = saved.has(product.id);
     return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${product.name} ${product.era} ${product.year} ${product.serial || ''}">
-      <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}"><span class="collectible-image ${imageClass(product)}" role="img" aria-label="بازآفرینی هوش‌مصنوعی از ${product.type}"></span><span class="sample-label">تصویر بازسازی‌شده</span></a>
+      <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}">${thumbnail(product)}<span class="sample-label">${product.photos ? 'عکس کالا' : 'تصویر بازسازی‌شده'}</span></a>
       <button type="button" class="save-button${active ? ' is-saved' : ''}" data-save="${product.id}" aria-label="${active ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها" aria-pressed="${active}">${savedIcon}</button>
       <div class="card-meta"><span>${product.era}</span><i></i><span>${product.year}</span></div><h3><a href="product.html?id=${encodeURIComponent(product.id)}">${product.name}</a></h3>
       ${product.serial ? `<p class="card-serial">سریال <bdi>${product.serial}</bdi></p>` : ''}<div class="card-price"><strong>${money(product.price)}</strong><span>تومان</span></div>
@@ -140,14 +145,42 @@
     if (spec) spec.innerHTML = product.specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('') + `<div class="spec-extra"><dt>موجودی</dt><dd>برای بررسی روز پیام دهید</dd></div>`;
     const image = $('[data-coin-image]');
     if (image) { image.classList.toggle('note-product', product.category === 'banknote'); image.classList.toggle('collection-product', product.image === 'collection'); image.classList.toggle('error-product', product.visual === 'error'); image.classList.toggle('back-side', false); }
-    $$('[data-side]').forEach(button => button.addEventListener('click', () => {
-      $$('[data-side]').forEach(b => b.classList.toggle('active', b === button));
-      image?.classList.toggle('back-side', button.dataset.side === 'back');
-    }));
-    $('[data-flip]')?.addEventListener('click', () => {
-      image?.classList.toggle('back-side');
-      $$('[data-side]').forEach((b, i) => b.classList.toggle('active', i === (image?.classList.contains('back-side') ? 1 : 0)));
-    });
+    const sides = $$('[data-side]');
+    const flip = $('[data-flip]');
+    const photos = product.photos;
+    const subject = product.category === 'banknote' ? 'اسکناس' : 'سکه';
+    const photo = $('[data-product-photo]');
+    if (photos) {
+      image.classList.add('has-photo');
+      photo.hidden = false;
+      $('.image-caption').textContent = 'عکس کالا';
+      $('.product-image-note').hidden = true;
+      $('.gallery-hint').hidden = true;
+    }
+    function showSide(side) {
+      image.classList.toggle('back-side', side === 'back');
+      sides.forEach(button => {
+        const active = button.dataset.side === side;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      if (photos) {
+        photo.src = photoUrl(product, side);
+        photo.alt = photos.length === 1 ? product.name : `${side === 'back' ? 'پشت' : 'روی'} ${product.name}`;
+      }
+    }
+    for (const button of sides) {
+      const side = button.dataset.side;
+      button.textContent = `${side === 'back' ? 'پشت' : 'روی'} ${subject}`;
+      button.addEventListener('click', () => showSide(side));
+    }
+    flip.setAttribute('aria-label', `نمایش سمت دیگر ${subject}`);
+    flip.addEventListener('click', () => showSide(image.classList.contains('back-side') ? 'front' : 'back'));
+    if (photos?.length === 1) {
+      flip.hidden = true;
+      $('.gallery-controls').hidden = true;
+    }
+    showSide('front');
     if (product.id !== 'coin-reza') { const storyLink = $('.detail-story'); if (storyLink) storyLink.querySelector('h2').textContent = `قصه‌ی ${product.type}`; }
   }
 
@@ -159,7 +192,7 @@
       button.setAttribute('aria-label', `${on ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها`);
     });
     const area = $('[data-saved-results]');
-    if (area) area.innerHTML = products.filter(p => saved.has(p.id)).map(p => `<a class="saved-item" href="product.html?id=${encodeURIComponent(p.id)}"><span class="collectible-image ${imageClass(p)}"></span><span>${p.name}<small>${money(p.price)} تومان</small></span><i>←</i></a>`).join('') || '<p class="dialog-empty">هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.</p>';
+    if (area) area.innerHTML = products.filter(p => saved.has(p.id)).map(p => `<a class="saved-item" href="product.html?id=${encodeURIComponent(p.id)}">${thumbnail(p, true)}<span>${p.name}<small>${money(p.price)} تومان</small></span><i>←</i></a>`).join('') || '<p class="dialog-empty">هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.</p>';
   }
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-save]');
