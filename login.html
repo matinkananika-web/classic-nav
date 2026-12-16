@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ee">
-  <meta name="description" content="ورود به حساب کاربری کلاسیک ناو با شماره‌ی همراه.">
+  <meta name="description" content="ورود به حساب کاربری کلاسیک ناو با شماره‌ی همراه یا ایمیل.">
   <title>ورود به حساب | کلاسیک ناو</title>
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
   <link rel="stylesheet" href="assets/site.css">
@@ -19,14 +19,14 @@
     <section class="login-layout" aria-labelledby="login-title">
       <div class="login-art" aria-hidden="true">
         <span class="login-art-kicker">کلاسیک ناو · حساب همراه</span>
-        <div class="login-medallion"><span>ن</span><i>✳</i></div>
+        <div class="login-medallion" role="img" aria-label="تصویر سکه و اسکناس کلکسیونی"><svg viewBox="0 0 220 160" aria-hidden="true"><rect x="14" y="23" width="170" height="112" rx="8" fill="#31513d" stroke="#e6c77e" stroke-width="3" transform="rotate(-8 99 79)"/><rect x="27" y="33" width="170" height="112" rx="8" fill="#eee0bf" stroke="#d4ae68" stroke-width="3" transform="rotate(7 112 89)"/><rect x="40" y="46" width="143" height="86" rx="5" fill="none" stroke="#9e7940" stroke-width="2"/><circle cx="111" cy="89" r="28" fill="#9b713b" stroke="#e5c777" stroke-width="4"/><circle cx="111" cy="89" r="20" fill="#70502e" stroke="#e5c777"/><path d="M92 89h38M111 70v38" stroke="#efd89a" stroke-width="2"/><path d="M53 59h20M149 116h20" stroke="#9e7940" stroke-width="3"/></svg></div>
         <p>ویترین شخصی تو،<br><em>همیشه در دسترس</em></p>
         <span class="login-art-foot">سکه · اسکناس · قصه</span>
       </div>
       <div class="login-content">
         <span class="eyebrow"><i></i> ورود با شماره‌ی همراه</span>
         <h1 id="login-title">خوش برگشتی</h1>
-        <p class="login-intro">برای ورود به حساب کاربری و دیدن علاقه‌مندی‌هایت، شماره‌ی موبایلت را وارد کن.</p>
+        <p class="login-intro">برای ورود به حساب کاربری و دیدن علاقه‌مندی‌هایت، شماره‌ی موبایل یا ایمیلت را وارد کن.</p>
         <form class="phone-form" data-phone-form novalidate>
           <label for="mobile-number">شماره‌ی موبایل</label>
           <div class="phone-input">
@@ -45,11 +45,12 @@
           <p class="otp-note">ارسال و تأیید پیامک پس از اتصال سرویس ورود فعال می‌شود.</p>
         </section>
         <div class="login-divider"><span>یا</span></div>
+        <form class="email-form" data-email-form novalidate><label for="email-address">ورود با ایمیل</label><div class="email-input"><input id="email-address" name="email" type="email" autocomplete="email" placeholder="name@example.com" dir="ltr" aria-describedby="email-message" required><button type="submit">ادامه</button></div><small id="email-message" data-email-message role="status" aria-live="polite"></small></form>
         <a class="back-to-shop" href="shop.html">بازگشت به ویترین <span>←</span></a>
-        <p class="login-privacy">شماره‌ی همراه فقط برای ورود به حساب استفاده می‌شود.</p>
+        <p class="login-privacy">اطلاعات ورود فقط برای دسترسی به حساب کاربری استفاده می‌شود.</p>
       </div>
     </section>
-    <p class="login-disclaimer">طرح اولیه‌ی صفحهٔ ورود · ورود پیامکی هنوز به سرویس احراز هویت وصل نشده است.</p>
+    <p class="login-disclaimer">طرح اولیهٔ صفحهٔ ورود · ارسال پیامک و ورود ایمیلی هنوز به سرویس احراز هویت وصل نشده‌اند.</p>
   </main>
   <div data-site-footer></div>
 </body>
