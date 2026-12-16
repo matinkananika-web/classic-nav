@@ -42,7 +42,7 @@
   }
   function card(product) {
     const active = saved.has(product.id);
-    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-name="${product.name} ${product.era} ${product.year}">
+    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${product.name} ${product.era} ${product.year}">
       <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}"><span class="collectible-image ${imageClass(product)}" role="img" aria-label="بازآفرینی هوش‌مصنوعی از ${product.type}"></span><span class="sample-label">تصویر بازسازی‌شده</span></a>
       <button type="button" class="save-button${active ? ' is-saved' : ''}" data-save="${product.id}" aria-label="${active ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها" aria-pressed="${active}">${savedIcon}</button>
       <div class="card-meta"><span>${product.era}</span><i></i><span>${product.year}</span></div><h3><a href="product.html?id=${encodeURIComponent(product.id)}">${product.name}</a></h3>
@@ -57,19 +57,43 @@
     shop.innerHTML = products.map(card).join('');
     let activeFilter = 'all';
     const sort = $('#sort-products');
+    const queryInput = $('[data-catalog-search]');
+    const eraFilter = $('[data-era-filter]');
+    const minInput = $('[data-price-min]');
+    const maxInput = $('[data-price-max]');
+    const resultCount = $('[data-result-count]');
+    const eras = [...new Set(products.map(product => product.era))].sort((a, b) => a.localeCompare(b, 'fa'));
+    eras.forEach(era => eraFilter?.insertAdjacentHTML('beforeend', `<option value="${era}">${era}</option>`));
     function arrange() {
       const direction = sort?.value || 'featured';
-      const cards = $$('.product-card', shop);
+      const query = queryInput?.value.trim().toLocaleLowerCase('fa-IR') || '';
+      const era = eraFilter?.value || 'all';
+      const minimum = minInput?.value === '' ? 0 : Number(minInput.value);
+      const maximum = maxInput?.value === '' ? Infinity : Number(maxInput.value);
+      const cards = $('.product-card', shop);
       cards.sort((a, b) => direction === 'low' ? Number(a.dataset.price) - Number(b.dataset.price) : direction === 'high' ? Number(b.dataset.price) - Number(a.dataset.price) : products.findIndex(p => p.id === a.querySelector('[data-save]').dataset.save) - products.findIndex(p => p.id === b.querySelector('[data-save]').dataset.save));
-      cards.forEach(el => { const matches = activeFilter === 'all' || el.dataset.category === activeFilter; el.hidden = !matches; shop.append(el); });
-      const empty = $('[data-empty]'); if (empty) empty.hidden = cards.some(el => !el.hidden);
+      cards.forEach(el => {
+        const matches = (activeFilter === 'all' || el.dataset.category === activeFilter)
+          && (!query || el.dataset.name.toLocaleLowerCase('fa-IR').includes(query))
+          && (era === 'all' || el.dataset.era === era)
+          && Number(el.dataset.price) >= minimum && Number(el.dataset.price) <= maximum;
+        el.hidden = !matches;
+        shop.append(el);
+      });
+      const count = cards.filter(el => !el.hidden).length;
+      if (resultCount) resultCount.textContent = `${money(count)} کالا نمایش داده می‌شود`;
+      const empty = $('[data-empty]'); if (empty) empty.hidden = count > 0;
     }
-    $$('[data-filter]').forEach(button => button.addEventListener('click', () => {
+    $('[data-filter]').forEach(button => button.addEventListener('click', () => {
       activeFilter = button.dataset.filter;
-      $$('[data-filter]').forEach(item => { item.classList.toggle('active', item === button); item.setAttribute('aria-pressed', String(item === button)); });
+      $('[data-filter]').forEach(item => { item.classList.toggle('active', item === button); item.setAttribute('aria-pressed', String(item === button)); });
       arrange();
     }));
     sort?.addEventListener('change', arrange);
+    queryInput?.addEventListener('input', arrange);
+    eraFilter?.addEventListener('change', arrange);
+    minInput?.addEventListener('input', arrange);
+    maxInput?.addEventListener('input', arrange);
     arrange();
   }
 
