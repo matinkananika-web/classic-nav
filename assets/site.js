@@ -43,7 +43,7 @@
   }
   function card(product) {
     const active = saved.has(product.id);
-    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${product.name} ${product.era} ${product.year}">
+    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${product.name} ${product.era} ${product.year} ${product.serial || ''}">
       <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}"><span class="collectible-image ${imageClass(product)}" role="img" aria-label="بازآفرینی هوش‌مصنوعی از ${product.type}"></span><span class="sample-label">تصویر بازسازی‌شده</span></a>
       <button type="button" class="save-button${active ? ' is-saved' : ''}" data-save="${product.id}" aria-label="${active ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها" aria-pressed="${active}">${savedIcon}</button>
       <div class="card-meta"><span>${product.era}</span><i></i><span>${product.year}</span></div><h3><a href="product.html?id=${encodeURIComponent(product.id)}">${product.name}</a></h3>
@@ -56,40 +56,68 @@
   const shop = $('[data-shop-grid]');
   if (shop) {
     shop.innerHTML = products.map(card).join('');
-    let activeFilter = 'all';
+    const url = new URL(location.href);
+    const buttons = $$('[data-filter]');
+    let activeFilter = buttons.find(b => b.dataset.filter === url.searchParams.get('category'))?.dataset.filter || 'all';
+    const normalize = value => value.toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/[٬,‌\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+    const inGroup = category => activeFilter === 'all' || category === activeFilter || (activeFilter === 'coin' && ['set','error'].includes(category));
     const sort = $('#sort-products');
     const queryInput = $('[data-catalog-search]');
     const eraFilter = $('[data-era-filter]');
     const minInput = $('[data-price-min]');
     const maxInput = $('[data-price-max]');
     const resultCount = $('[data-result-count]');
-    const eras = [...new Set(products.map(product => product.era))].sort((a, b) => a.localeCompare(b, 'fa'));
-    eras.forEach(era => eraFilter?.insertAdjacentHTML('beforeend', `<option value="${era}">${era}</option>`));
+    function selectGroup(era) {
+      const eras = [...new Set(products.filter(p=>inGroup(p.category)).map(p=>p.era))];
+      eraFilter.replaceChildren(new Option('همه‌ی دوره‌ها','all'), ...eras.map(e=>new Option(e,e)));
+      eraFilter.value = eras.includes(era) ? era : 'all';
+      buttons.forEach(b=>{
+        const current = b.dataset.filter === activeFilter;
+        b.classList.toggle('active',current);
+        b.setAttribute('aria-pressed',String(current));
+      });
+    }
+    selectGroup(url.searchParams.get('era'));
+    for (const [key,field] of Object.entries({q:queryInput,min:minInput,max:maxInput,sort})) {
+      if(url.searchParams.has(key)) field.value = url.searchParams.get(key);
+    }
     function arrange() {
       const direction = sort?.value || 'featured';
       const query = queryInput?.value.trim().toLocaleLowerCase('fa-IR') || '';
       const era = eraFilter?.value || 'all';
       const minimum = minInput?.value === '' ? 0 : Number(minInput.value);
       const maximum = maxInput?.value === '' ? Infinity : Number(maxInput.value);
-      const cards = $('.product-card', shop);
+      for(const [key,value] of Object.entries({category:activeFilter,era,q:queryInput.value,min:minInput.value,max:maxInput.value,sort:direction})) {
+        if(!value || (key==='sort' && value==='featured') || (['category','era'].includes(key) && value==='all')) url.searchParams.delete(key);
+        else url.searchParams.set(key,value);
+      }
+      if(location.href!==url.href) history.replaceState(null,'',url);
+      const cards = $$('.product-card', shop);
       cards.sort((a, b) => direction === 'low' ? Number(a.dataset.price) - Number(b.dataset.price) : direction === 'high' ? Number(b.dataset.price) - Number(a.dataset.price) : products.findIndex(p => p.id === a.querySelector('[data-save]').dataset.save) - products.findIndex(p => p.id === b.querySelector('[data-save]').dataset.save));
       cards.forEach(el => {
-        const matches = (activeFilter === 'all' || el.dataset.category === activeFilter)
-          && (!query || el.dataset.name.toLocaleLowerCase('fa-IR').includes(query))
+        const matches = inGroup(el.dataset.category)
+          && (!query || normalize(el.dataset.name).includes(normalize(query)))
           && (era === 'all' || el.dataset.era === era)
           && Number(el.dataset.price) >= minimum && Number(el.dataset.price) <= maximum;
         el.hidden = !matches;
         shop.append(el);
       });
       const count = cards.filter(el => !el.hidden).length;
-      if (resultCount) resultCount.textContent = `${money(count)} کالا نمایش داده می‌شود`;
+      if (resultCount) resultCount.textContent = minimum > maximum ? "حداقل قیمت باید کمتر از حداکثر یا برابر با آن باشد." : `${money(count)} کالا نمایش داده می‌شود`;
       const empty = $('[data-empty]'); if (empty) empty.hidden = count > 0;
     }
-    $('[data-filter]').forEach(button => button.addEventListener('click', () => {
+    buttons.forEach(button => button.addEventListener('click', () => {
       activeFilter = button.dataset.filter;
-      $('[data-filter]').forEach(item => { item.classList.toggle('active', item === button); item.setAttribute('aria-pressed', String(item === button)); });
+      selectGroup('all');
       arrange();
     }));
+    $('[data-clear]').addEventListener('click',()=>{
+      activeFilter='all';
+      queryInput.value=minInput.value=maxInput.value='';
+      sort.value='featured';
+      selectGroup('all');
+      arrange();
+    });
     sort?.addEventListener('change', arrange);
     queryInput?.addEventListener('input', arrange);
     eraFilter?.addEventListener('change', arrange);
