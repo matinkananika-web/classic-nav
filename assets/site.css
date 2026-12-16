@@ -275,6 +275,9 @@ svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
 .dialog-empty{color:var(--muted);padding:17px 5px;font-size:13px}
 .dialog-footer-link{display:block;text-align:left;padding-top:12px;color:var(--wine);font-size:12px}
 :focus-visible{outline:2px solid #ad8448;outline-offset:3px}
+
+.skip-link{position:fixed;inset-block-start:12px;inset-inline-start:12px;z-index:1000;padding:10px 16px;background:#fff;color:#241e14}
+.skip-link:not(:focus){clip-path:inset(50%)}
 ::selection{background:#ead3a7;color:#35101a}
 
 @media(min-width:1500px){.hero,.hero-content{min-height:590px}}
