@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ee">
+  <meta name="description" content="ورود به حساب کاربری کلاسیک ناو با شماره‌ی همراه.">
+  <title>ورود به حساب | کلاسیک ناو</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/login.css">
+  <script defer src="assets/site.js"></script>
+  <script defer src="assets/login.js"></script>
+</head>
+<body data-page="login">
+  <div data-site-header></div>
+  <main class="wrap login-main">
+    <nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="index.html">خانه</a><span>›</span><span>ورود به حساب</span></nav>
+    <section class="login-layout" aria-labelledby="login-title">
+      <div class="login-art" aria-hidden="true">
+        <span class="login-art-kicker">کلاسیک ناو · حساب همراه</span>
+        <div class="login-medallion"><span>ن</span><i>✳</i></div>
+        <p>ویترین شخصی تو،<br><em>همیشه در دسترس</em></p>
+        <span class="login-art-foot">سکه · اسکناس · قصه</span>
+      </div>
+      <div class="login-content">
+        <span class="eyebrow"><i></i> ورود با شماره‌ی همراه</span>
+        <h1 id="login-title">خوش برگشتی</h1>
+        <p class="login-intro">برای ورود به حساب کاربری و دیدن علاقه‌مندی‌هایت، شماره‌ی موبایلت را وارد کن.</p>
+        <form class="phone-form" data-phone-form novalidate>
+          <label for="mobile-number">شماره‌ی موبایل</label>
+          <div class="phone-input">
+            <span class="country-code" aria-label="کد کشور ایران">+98</span>
+            <input id="mobile-number" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="۹۱۲ ۳۴۵ ۶۷۸۹" dir="ltr" aria-describedby="phone-help login-message" required>
+          </div>
+          <small id="phone-help">شماره را بدون صفر اول وارد کن.</small>
+          <button class="button button-dark login-submit" type="submit">ادامه <span>←</span></button>
+        </form>
+        <div class="login-message" id="login-message" data-login-message role="status" aria-live="polite"></div>
+        <section class="otp-preview" data-otp-step hidden aria-labelledby="otp-title">
+          <div class="otp-heading"><span class="otp-check">✓</span><div><h2 id="otp-title">کد تأیید</h2><p>کد ۶ رقمی برای <bdi data-phone-preview></bdi></p></div></div>
+          <label for="otp-code">کد پیامک‌شده</label>
+          <input id="otp-code" class="otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="— — — — — —" dir="ltr" disabled>
+          <button class="button button-dark login-submit" type="button" disabled>تأیید و ورود</button>
+          <p class="otp-note">ارسال و تأیید پیامک پس از اتصال سرویس ورود فعال می‌شود.</p>
+        </section>
+        <div class="login-divider"><span>یا</span></div>
+        <a class="back-to-shop" href="shop.html">بازگشت به ویترین <span>←</span></a>
+        <p class="login-privacy">شماره‌ی همراه فقط برای ورود به حساب استفاده می‌شود.</p>
+      </div>
+    </section>
+    <p class="login-disclaimer">طرح اولیه‌ی صفحهٔ ورود · ورود پیامکی هنوز به سرویس احراز هویت وصل نشده است.</p>
+  </main>
+  <div data-site-footer></div>
+</body>
+</html>
