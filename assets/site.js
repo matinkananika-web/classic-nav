@@ -7,7 +7,7 @@
     .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
     .replace(/[٬,‌\s]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
   const searchText = product => normalize([
-    product.name, product.era, product.year, product.serial, product.type, product.id
+    product.name, product.ruler, product.era, product.year, product.serial, product.type, product.id
   ].join(' '));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function animate(element, frames, options) {
@@ -48,31 +48,30 @@
   $('[data-site-header]')?.insertAdjacentHTML('beforeend', header);
   $('[data-site-footer]')?.insertAdjacentHTML('beforeend', footer);
 
-  function imageClass(product) {
-    if (product.id === 'coin-reza' || product.id === 'series-five-rial') return 'visual-coin';
-    if (product.visual === 'error') return 'visual-error';
-    return `visual-${product.visual}`;
-  }
-  const photoUrl = (product, side) => `assets/products/${product.id}-${side}.webp`;
+  const availablePrice = p => Number.isFinite(p.price) && p.price > 0;
+  const priceLabel = p => p.archive ? 'آرشیو' : availablePrice(p) ? `${money(p.price)} تومان` : 'استعلام قیمت';
+  const canBuy = p => availablePrice(p) && p.checkout;
+  const storyUrl = p => `story.html?id=${encodeURIComponent(p.id)}`;
+  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp`;
   function thumbnail(product, decorative = false) {
-    if (product.photos) return `<img class="collectible-image product-photo" src="${photoUrl(product, product.photos[0])}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
-    return `<span class="collectible-image ${imageClass(product)}"${decorative ? '' : ` role="img" aria-label="بازآفرینی هوش‌مصنوعی از ${product.type}"`}></span>`;
+    if (product.photos?.length) return `<img class="collectible-image product-photo" src="${photoUrl(product, product.photos[0], true)}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
+    return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
   }
   function card(product) {
     const active = saved.has(product.id);
-    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${searchText(product)}">
-      <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}">${thumbnail(product)}<span class="sample-label">${product.photos ? 'عکس کالا' : 'تصویر بازسازی‌شده'}</span></a>
+    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-ruler="${product.ruler}" data-name="${searchText(product)}">
+      <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}">${thumbnail(product)}</a>
       <button type="button" class="save-button${active ? ' is-saved' : ''}" data-save="${product.id}" aria-label="${active ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها" aria-pressed="${active}">${savedIcon}</button>
       <div class="card-meta"><span>${product.era}</span><i></i><span>${product.year}</span></div><h3><a href="product.html?id=${encodeURIComponent(product.id)}">${product.name}</a></h3>
-      ${product.serial ? `<p class="card-serial">سریال <bdi>${product.serial}</bdi></p>` : ''}<div class="card-price"><strong>${money(product.price)}</strong><span>تومان</span></div><button type="button" class="buy" data-buy="${product.id}">افزودن به سبد خرید</button>
+      ${product.serial ? `<p class="card-serial">سریال <bdi>${product.serial}</bdi></p>` : ''}<div class="card-price"><strong>${priceLabel(product)}</strong></div>${canBuy(product) ? `<button type="button" class="buy" data-buy="${product.id}">افزودن به سبد خرید</button>` : `<a class="buy" href="product.html?id=${product.id}">مشاهدهٔ کالا</a>`}
     </article>`;
   }
 
   const featured = $('[data-featured]');
-  if (featured) featured.innerHTML = products.slice(0, Number(featured.dataset.featured) || 4).map(card).join('');
+  if (featured) featured.innerHTML = products.filter(p => !p.checkout && availablePrice(p) && p.photos.length).slice(-Number(featured.dataset.featured)).reverse().map(card).join('');
   const shop = $('[data-shop-grid]');
   if (shop) {
-    shop.innerHTML = products.map(card).join('');
+    shop.innerHTML = products.filter(p => !p.archive).map(card).join('');
     const url = new URL(location.href);
     const buttons = $$('[data-filter]');
     let activeFilter = buttons.find(b => b.dataset.filter === url.searchParams.get('category'))?.dataset.filter || 'all';
@@ -80,6 +79,7 @@
     const sort = $('#sort-products');
     const queryInput = $('[data-catalog-search]');
     const eraFilter = $('[data-era-filter]');
+    const rulerFilter = $('[data-ruler-filter]');
     const minInput = $('[data-price-min]');
     const maxInput = $('[data-price-max]');
     const resultCount = $('[data-result-count]');
@@ -93,7 +93,13 @@
         b.setAttribute('aria-pressed',String(current));
       });
     }
+    function selectRulers(selected) {
+      const rulers = [...new Set(products.filter(p => !p.archive && inGroup(p.category) && (eraFilter.value === 'all' || p.era === eraFilter.value)).map(p => p.ruler).filter(Boolean))];
+      rulerFilter.replaceChildren(new Option('همهٔ شاهان', 'all'), ...rulers.map(r => new Option(r, r)));
+      rulerFilter.value = rulers.includes(selected) ? selected : 'all';
+    }
     selectGroup(url.searchParams.get('era'));
+    selectRulers(url.searchParams.get('ruler'));
     for (const [key,field] of Object.entries({q:queryInput,min:minInput,max:maxInput,sort})) {
       if(url.searchParams.has(key)) field.value = url.searchParams.get(key);
     }
@@ -104,25 +110,29 @@
       const era = eraFilter?.value || 'all';
       const minimum = minInput?.value === '' ? 0 : Number(minInput.value);
       const maximum = maxInput?.value === '' ? Infinity : Number(maxInput.value);
-      for(const [key,value] of Object.entries({category:activeFilter,era,q:queryInput.value,min:minInput.value,max:maxInput.value,sort:direction})) {
-        if(!value || (key==='sort' && value==='featured') || (['category','era'].includes(key) && value==='all')) url.searchParams.delete(key);
+      for(const [key,value] of Object.entries({category:activeFilter,era,ruler:rulerFilter.value,q:queryInput.value,min:minInput.value,max:maxInput.value,sort:direction})) {
+        if(!value || (key==='sort' && value==='featured') || (['category','era','ruler'].includes(key) && value==='all')) url.searchParams.delete(key);
         else url.searchParams.set(key,value);
       }
       if(location.href!==url.href) history.replaceState(null,'',url);
       try { sessionStorage.setItem('classic-nav-shop', url.search); } catch { /* Optional. */ }
       const currentOrder = $$('.product-card', shop);
       const cards = [...currentOrder];
-      cards.sort((a, b) => direction === 'low' ? Number(a.dataset.price) - Number(b.dataset.price) : direction === 'high' ? Number(b.dataset.price) - Number(a.dataset.price) : products.findIndex(p => p.id === a.querySelector('[data-save]').dataset.save) - products.findIndex(p => p.id === b.querySelector('[data-save]').dataset.save));
+      cards.sort((a, b) => direction !== 'featured' && (a.dataset.price === 'null' || b.dataset.price === 'null')
+        ? Number(a.dataset.price === 'null') - Number(b.dataset.price === 'null')
+        : direction === 'low' ? Number(a.dataset.price) - Number(b.dataset.price) : direction === 'high' ? Number(b.dataset.price) - Number(a.dataset.price) : products.findIndex(p => p.id === a.querySelector('[data-save]').dataset.save) - products.findIndex(p => p.id === b.querySelector('[data-save]').dataset.save));
       cards.forEach(el => {
         const matches = inGroup(el.dataset.category)
           && (!query || el.dataset.name.includes(query))
           && (era === 'all' || el.dataset.era === era)
-          && Number(el.dataset.price) >= minimum && Number(el.dataset.price) <= maximum;
+          && (rulerFilter.value === 'all' || el.dataset.ruler === rulerFilter.value)
+          && ((minInput.value === '' && maxInput.value === '') ||
+            (el.dataset.price !== 'null' && Number(el.dataset.price) >= minimum && Number(el.dataset.price) <= maximum));
         el.hidden = !matches;
       });
       if (cards.some((card, index) => card !== currentOrder[index])) shop.append(...cards);
       const visible = cards.filter(card => !card.hidden);
-      const resultKey = visible.map(card => $('[data-buy]', card).dataset.buy).join(',');
+      const resultKey = visible.map(card => $('[data-save]', card).dataset.save).join(',');
       if (resultKey !== previousResults) {
         animate(shop, [{ opacity: .8 }, { opacity: 1 }], 180);
         previousResults = resultKey;
@@ -133,7 +143,8 @@
     }
     buttons.forEach(button => button.addEventListener('click', () => {
       activeFilter = button.dataset.filter;
-      selectGroup('all');
+      selectGroup(eraFilter.value);
+      selectRulers(rulerFilter.value);
       arrange();
     }));
     $('[data-clear]').addEventListener('click',()=>{
@@ -141,11 +152,13 @@
       queryInput.value=minInput.value=maxInput.value='';
       sort.value='featured';
       selectGroup('all');
+      selectRulers('all');
       arrange();
     });
     sort?.addEventListener('change', arrange);
     queryInput?.addEventListener('input', arrange);
-    eraFilter?.addEventListener('change', arrange);
+    eraFilter.addEventListener('change', () => { selectRulers(rulerFilter.value); arrange(); });
+    rulerFilter.addEventListener('change', arrange);
     minInput?.addEventListener('input', arrange);
     maxInput?.addEventListener('input', arrange);
     arrange();
@@ -164,8 +177,16 @@
     const description = $('[data-detail-description]'); if (description) description.textContent = product.description;
     const period = $('[data-detail-period]'); if (period) period.textContent = product.year;
     const era = $('[data-detail-era]'); if (era) era.textContent = `${product.era} · ${product.year}`;
-    const price = $('[data-detail-price]'); if (price) price.textContent = `${money(product.price)} تومان`;
-    if ($('.order-button')) $('.order-button').dataset.buy=product.id;
+    const price = $('[data-detail-price]'); if (price) price.textContent = priceLabel(product);
+    const orderButton = $('.order-button');
+    if (canBuy(product)) orderButton.dataset.buy = product.id;
+    else {
+      orderButton.hidden = true;
+      $('.availability').textContent = product.archive ? 'فروشی نیست' : 'استعلام موجودی از فروشگاه';
+      const inquiry = $('.detail-info > p.shipping-note');
+      if (product.archive) inquiry.hidden = true;
+      else inquiry.innerHTML = '<a class="text-link" href="https://www.instagram.com/classic.nav/">استعلام از کلاسیک‌نو در اینستاگرام ←</a>';
+    }
     const orderCode = $('[data-order-code]');
     if (orderCode) {
       orderCode.textContent = product.id.toUpperCase();
@@ -183,10 +204,11 @@
     const breadcrumb = $('[data-breadcrumb-product]'); if (breadcrumb) breadcrumb.textContent = product.type;
     const spec = $('[data-spec-list]');
     const facts = new Map([
-      ['کشور', 'ایران'], ['دوره', product.era],
+      ['کشور', product.country], ['دوره', product.era],
+      ...(product.ruler ? [['شاه', product.ruler]] : []),
       ...product.specs.map(([label, value]) => [label === 'تاریخ تقریبی' ? 'سال' : label, value]),
       ['درجه', 'نیازمند استعلام'], ['وضعیت ظاهری', 'نیازمند استعلام'],
-      ['سقف سفارش', 'یک عدد از این نمونه']
+      ...(canBuy(product) ? [['سقف سفارش', 'یک عدد از این نمونه']] : [])
     ]);
     if (!facts.has('سال') && /[۰-۹]/.test(product.year)) facts.set('سال', product.year);
     if (!facts.has('سال')) facts.set('سال', 'نیازمند استعلام');
@@ -194,49 +216,78 @@
     if (product.id === 'coin-error') facts.set('ارزش اسمی', '۵ ریال');
     if (spec) spec.innerHTML = [...facts].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     const image = $('[data-coin-image]');
-    if (image) { image.classList.toggle('note-product', product.category === 'banknote'); image.classList.toggle('collection-product', product.image === 'collection'); image.classList.toggle('error-product', product.visual === 'error'); image.classList.toggle('back-side', false); }
-    const sides = $$('[data-side]');
-    const flip = $('[data-flip]');
-    const photos = product.photos;
-    const subject = product.category === 'banknote' ? 'اسکناس' : 'سکه';
     const photo = $('[data-product-photo]');
-    if (photos) {
-      image.classList.add('has-photo');
-      photo.hidden = false;
-      $('.image-caption').textContent = 'عکس کالا';
-      $('.product-image-note').hidden = true;
-      $('.gallery-hint').hidden = true;
+    const controls = $('.gallery-controls');
+    const caption = $('.image-caption');
+    const flip = $('[data-flip]');
+    const zoom = $('[data-zoom]');
+    const dialog = $('#photo-viewer');
+    const enlarged = $('img', dialog);
+    const labels = {'front':'رو', 'back':'پشت', 'front-2':'روی نمونهٔ دوم', 'back-2':'پشت نمونهٔ دوم', 'coin-2':'سکهٔ دوم', 'coin-3':'سکهٔ سوم', 'coin-4':'سکهٔ چهارم'};
+    const label = side => product.id === 'series-five-rial' && side === 'front' ? 'نمای گروهی' : product.id === 'note-20k-pair' ? 'نمای دو برگ' : labels[side];
+    let selected = 0;
+    function showSide(index) {
+      selected = index;
+      const side = product.photos[index];
+      photo.src = photoUrl(product, side);
+      photo.alt = `${label(side)} — ${product.name}`;
+      caption.textContent = product.photos.length === 1 ? `${label(side)} · یک عکس در دسترس` : label(side);
+      $$('button', controls).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
     }
-    function showSide(side) {
-      image.classList.toggle('back-side', side === 'back');
-      sides.forEach(button => {
-        const active = button.dataset.side === side;
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
-      if (photos) {
-        if (photo.getAttribute('src') !== photoUrl(product, side)) {
-          photo.src = photoUrl(product, side);
-          animate(photo, [{ opacity: .65 }, { opacity: 1 }], 170);
-        }
-        photo.alt = photos.length === 1 ? product.name : `${side === 'back' ? 'پشت' : 'روی'} ${product.name}`;
+    image.classList.toggle('has-photo', product.photos.length > 0);
+    image.classList.toggle('no-product-photo', !product.photos.length);
+    $('.product-image-note').hidden = product.photos.includes('back') || !product.photos.length;
+    photo.hidden = !product.photos.length;
+    zoom.hidden = !product.photos.length;
+    flip.hidden = product.photos.length < 2;
+    controls.replaceChildren();
+    if (product.photos.length) {
+      for (const [index, side] of product.photos.entries()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'gallery-side';
+        button.innerHTML = `<img src="${photoUrl(product, side, true)}" alt=""> <span>${label(side)}</span>`;
+        button.addEventListener('click', () => showSide(index));
+        controls.append(button);
       }
-    }
-    for (const button of sides) {
-      const side = button.dataset.side;
-      button.textContent = `${side === 'back' ? 'پشت' : 'روی'} ${subject}`;
-      button.addEventListener('click', () => showSide(side));
-    }
-    flip.setAttribute('aria-label', `نمایش سمت دیگر ${subject}`);
-    flip.addEventListener('click', () => showSide(image.classList.contains('back-side') ? 'front' : 'back'));
-    if (photos?.length === 1) {
-      flip.hidden = true;
-      $('.gallery-controls').hidden = true;
-    }
-    showSide('front');
-    if (product.id !== 'coin-reza') $('.detail-story').hidden = true;
+      showSide(0);
+      flip.addEventListener('click', () => showSide((selected + 1) % product.photos.length));
+      zoom.addEventListener('click', () => {
+        enlarged.src = photo.src;
+        enlarged.alt = photo.alt;
+        enlarged.classList.remove('enlarged');
+        $('[data-enlarge]').setAttribute('aria-pressed', 'false');
+        dialog.showModal();
+      });
+      $('[data-enlarge]').addEventListener('click', event => {
+        event.currentTarget.setAttribute('aria-pressed', String(enlarged.classList.toggle('enlarged')));
+      });
+    } else caption.textContent = 'عکس این نمونه در دسترس نیست';
+    const story = $('.detail-story');
+    story.innerHTML = `<div><h2>${product.story.title}</h2><p>${product.story.text.split('.')[0]}.</p>
+      <a class="text-link" href="${storyUrl(product)}">خواندن قصهٔ کامل ←</a></div>`;
   }
   if (page === 'product') renderProduct();
+  const storyContent = $('[data-stories]');
+  if (storyContent) {
+    const id = new URLSearchParams(location.search).get('id');
+    const p = products.find(entry => entry.id === id);
+    if (p) {
+      document.title = `${p.story.title} | کلاسیک ناو`;
+      storyContent.innerHTML = `<article class="story-reader"><a class="text-link" href="story.html">← همهٔ قصه‌ها</a><h1>${p.story.title}</h1>
+        ${p.photos.length ? `<img class="product-photo" src="${photoUrl(p, p.photos[0])}" alt="${p.name}">` : ''}<p>${p.story.text}</p>
+        <a class="button button-dark" href="product.html?id=${p.id}">${p.archive ? 'مشاهده در آرشیو' : 'بازگشت به کالا'}</a></article>`;
+    } else {
+      storyContent.innerHTML = `<h1>${id ? 'قصه پیدا نشد' : 'قصه‌های سکه و اسکناس'}</h1><div class="product-grid">
+        ${products.map(p => `<article class="product-card story-card"><a class="card-image-link" href="${storyUrl(p)}">${thumbnail(p, true)}<h2>${p.story.title}</h2></a><p>${p.name}</p></article>`).join('')}</div>`;
+    }
+  }
+  const browse = $('[data-ruler-links]');
+  if (browse) {
+    const rulers = [...new Map(products.filter(p => p.ruler).map(p => [p.ruler, p.era]))];
+    browse.innerHTML = rulers.map(([ruler, era]) => `<a class="browse-link" href="shop.html?${new URLSearchParams({ruler, era})}">${ruler}</a>`).join('');
+  }
+
 
   function refreshSaved() {
     $$('[data-save-count]').forEach(el => el.textContent = saved.size ? money(saved.size) : '');
@@ -246,7 +297,7 @@
       button.setAttribute('aria-label', `${on ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها`);
     });
     const area = $('[data-saved-results]');
-    if (area) area.innerHTML = products.filter(p => saved.has(p.id)).map(p => `<a class="saved-item" href="product.html?id=${encodeURIComponent(p.id)}">${thumbnail(p, true)}<span>${p.name}<small>${money(p.price)} تومان</small></span><i>←</i></a>`).join('') || '<p class="dialog-empty">هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.</p>';
+    if (area) area.innerHTML = products.filter(p => saved.has(p.id)).map(p => `<a class="saved-item" href="product.html?id=${encodeURIComponent(p.id)}">${thumbnail(p, true)}<span>${p.name}<small>${priceLabel(p)}</small></span><i>←</i></a>`).join('') || '<p class="dialog-empty">هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.</p>';
   }
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-save]');
@@ -260,7 +311,7 @@
   function renderSearch(query = '') {
     const q = normalize(query);
     const hits = products.filter(p => searchText(p).includes(q)).slice(0, 5);
-    if (searchResults) searchResults.innerHTML = hits.map(p => `<a class="search-item" href="product.html?id=${encodeURIComponent(p.id)}"><span>${p.name}<small>${p.era} · ${p.year}</small></span><strong>${money(p.price)} تومان</strong></a>`).join('') || '<p class="dialog-empty">کالایی با این عبارت پیدا نشد.</p>';
+    if (searchResults) searchResults.innerHTML = hits.map(p => `<a class="search-item" href="product.html?id=${encodeURIComponent(p.id)}"><span>${p.name}<small>${p.era} · ${p.year}</small></span><strong>${priceLabel(p)}</strong></a>`).join('') || '<p class="dialog-empty">کالایی با این عبارت پیدا نشد.</p>';
   }
   $('[data-open-search]')?.addEventListener('click', () => { renderSearch(searchInput.value); searchDialog.showModal(); searchInput.focus(); });
   searchInput?.addEventListener('input', () => renderSearch(searchInput.value));
@@ -307,7 +358,7 @@
  function items() {
    try {
      const ids = JSON.parse(localStorage.getItem(key) || '[]');
-     return Array.isArray(ids) ? products.filter(product => ids.includes(product.id)) : [];
+     return Array.isArray(ids) ? products.filter(product => product.checkout && ids.includes(product.id)) : [];
    } catch { return []; }
  }
  function save(ids) {
@@ -339,7 +390,7 @@
  }
  document.addEventListener('click', event => {
    const button = event.target.closest('[data-buy]');
-   const product = products.find(item => item.id === button?.dataset.buy);
+   const product = products.find(item => item.checkout && item.id === button?.dataset.buy);
    if (!product) return;
    const list = items();
    const included = list.some(item => item.id === product.id);
