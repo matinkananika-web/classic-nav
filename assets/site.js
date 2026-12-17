@@ -3,6 +3,16 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const money = n => new Intl.NumberFormat('fa-IR').format(n);
+  const normalize = value => value.toLocaleLowerCase('fa-IR')
+    .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
+    .replace(/[٬,‌\s]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+  const searchText = product => normalize([
+    product.name, product.era, product.year, product.serial, product.type, product.id
+  ].join(' '));
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function animate(element, frames, options) {
+    if (!reduceMotion.matches) return element?.animate?.(frames, options);
+  }
   const dm = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".8" fill="currentColor" stroke="none"/></svg>';
   const findIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.7 4.7"/></svg>';
   const savedIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.2 20.8V4.7A1.7 1.7 0 0 1 7 3h10a1.7 1.7 0 0 1 1.8 1.7v16.1L12 16.6Z"/></svg>';
@@ -25,12 +35,14 @@
     ['درباره‌ی ما', 'about.html', 'about'], ['ورود', 'login.html', 'login']
   ];
   const header = `<header class="site-header"><div class="wrap header-inner">
-    <button class="icon-button mobile-menu-button" type="button" aria-label="باز کردن فهرست" aria-expanded="false" data-menu-toggle><span class="hamburger"><i></i><i></i><i></i></span></button>
+    <button class="icon-button mobile-menu-button" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav" data-menu-toggle><span class="hamburger"><i></i><i></i><i></i></span></button>
     <a class="brand" href="index.html" aria-label="کلاسیک ناو، صفحه‌ی اصلی"><img src="assets/logo.svg" alt="کلاسیک ناو · سکه و اسکناس ایران"></a>
     <nav class="main-nav" aria-label="فهرست اصلی">${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=live20"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount"></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button><a class="icon-button login-trigger" href="login.html" aria-label="ورود به حساب کاربری">${userIcon}</a><a class="header-insta" href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="صفحه‌ی کلاسیک ناو در اینستاگرام">${dm}<span>اینستاگرام</span></a></div>
-  </div><div class="mobile-nav" data-mobile-nav hidden>${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}<span>←</span></a>`).join('')}</div></header>
-  <dialog class="site-dialog" data-search-dialog aria-labelledby="search-title"><form method="dialog" class="dialog-top"><strong id="search-title">جست‌وجو در ویترین</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><label class="search-field">${findIcon}<input type="search" placeholder="نام سکه، اسکناس یا دوره را بنویسید…" autocomplete="off" data-search-input></label><div class="search-results" data-search-results></div><a class="dialog-footer-link" href="shop.html">مشاهده‌ی همه‌ی کالاها ←</a></dialog>
+    <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=live21"> <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount" aria-hidden="true" hidden></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button><a class="icon-button login-trigger" href="login.html" aria-label="ورود به حساب کاربری">${userIcon}</a><a class="header-insta" href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="صفحه‌ی کلاسیک ناو در اینستاگرام">${dm}<span>اینستاگرام</span></a></div>
+  </div><div id="mobile-nav" class="mobile-nav" data-mobile-nav hidden>${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}<span>←</span></a>`).join('')}</div></header>
+  <div id="bagAnnouncement" class="visually-hidden" role="status" aria-atomic="true"></div>
+  <aside id="bagMessage" aria-label="وضعیت سبد خرید" hidden><span></span><a href="cart.html?v=live21">دیدن سبد خرید</a><button type="button" aria-label="بستن پیام">×</button></aside>
+  <dialog class="site-dialog" data-search-dialog aria-labelledby="search-title"><form method="dialog" class="dialog-top"><strong id="search-title">جست‌وجو در ویترین</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><label class="search-field">${findIcon}<input type="search" aria-label="نام، دوره، سریال یا کد کالا" placeholder="نام، دوره، سریال یا کد کالا…" autocomplete="off" data-search-input></label><div class="search-results" data-search-results></div><a class="dialog-footer-link" href="shop.html">مشاهده‌ی همه‌ی کالاها ←</a></dialog>
   <dialog class="site-dialog saved-dialog" data-saved-dialog aria-labelledby="saved-title"><form method="dialog" class="dialog-top"><strong id="saved-title">علاقه‌مندی‌ها</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><div class="saved-results" data-saved-results></div></dialog>`;
   const footer = `<footer class="site-footer"><div class="wrap footer-top"><a class="footer-brand" href="index.html"><img src="assets/logo.svg" alt="کلاسیک ناو · سکه و اسکناس ایران"></a><p>نقره <i>·</i> اسکناس <i>·</i> سکه <i>·</i> کلکسیونی <i>·</i> آنتیک</p><div class="footer-social"><a href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کلاسیک ناو">${dm}</a></div></div><div class="wrap footer-nav">${nav.map(([title, href]) => `<a href="${href}">${title}</a>`).join('')}</div><div class="wrap footer-bottom"><p>کلاسیک ناو فقط فروشنده است و از مردم سکه نمی‌خرد.</p><span>قصه‌ی هر قطعه، بخشی از ارزش آن است.</span></div></footer>`;
   $('[data-site-header]')?.insertAdjacentHTML('beforeend', header);
@@ -48,7 +60,7 @@
   }
   function card(product) {
     const active = saved.has(product.id);
-    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${product.name} ${product.era} ${product.year} ${product.serial || ''}">
+    return `<article class="product-card" data-category="${product.category}" data-price="${product.price}" data-era="${product.era}" data-name="${searchText(product)}">
       <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}">${thumbnail(product)}<span class="sample-label">${product.photos ? 'عکس کالا' : 'تصویر بازسازی‌شده'}</span></a>
       <button type="button" class="save-button${active ? ' is-saved' : ''}" data-save="${product.id}" aria-label="${active ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها" aria-pressed="${active}">${savedIcon}</button>
       <div class="card-meta"><span>${product.era}</span><i></i><span>${product.year}</span></div><h3><a href="product.html?id=${encodeURIComponent(product.id)}">${product.name}</a></h3>
@@ -64,7 +76,6 @@
     const url = new URL(location.href);
     const buttons = $$('[data-filter]');
     let activeFilter = buttons.find(b => b.dataset.filter === url.searchParams.get('category'))?.dataset.filter || 'all';
-    const normalize = value => value.toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/[٬,‌\s]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
     const inGroup = category => activeFilter === 'all' || category === activeFilter || (activeFilter === 'coin' && ['set','error'].includes(category));
     const sort = $('#sort-products');
     const queryInput = $('[data-catalog-search]');
@@ -86,9 +97,10 @@
     for (const [key,field] of Object.entries({q:queryInput,min:minInput,max:maxInput,sort})) {
       if(url.searchParams.has(key)) field.value = url.searchParams.get(key);
     }
+    let previousResults = '';
     function arrange() {
       const direction = sort?.value || 'featured';
-      const query = queryInput?.value.trim().toLocaleLowerCase('fa-IR') || '';
+      const query = normalize(queryInput.value);
       const era = eraFilter?.value || 'all';
       const minimum = minInput?.value === '' ? 0 : Number(minInput.value);
       const maximum = maxInput?.value === '' ? Infinity : Number(maxInput.value);
@@ -97,17 +109,25 @@
         else url.searchParams.set(key,value);
       }
       if(location.href!==url.href) history.replaceState(null,'',url);
-      const cards = $$('.product-card', shop);
+      try { sessionStorage.setItem('classic-nav-shop', url.search); } catch { /* Optional. */ }
+      const currentOrder = $$('.product-card', shop);
+      const cards = [...currentOrder];
       cards.sort((a, b) => direction === 'low' ? Number(a.dataset.price) - Number(b.dataset.price) : direction === 'high' ? Number(b.dataset.price) - Number(a.dataset.price) : products.findIndex(p => p.id === a.querySelector('[data-save]').dataset.save) - products.findIndex(p => p.id === b.querySelector('[data-save]').dataset.save));
       cards.forEach(el => {
         const matches = inGroup(el.dataset.category)
-          && (!query || normalize(el.dataset.name).includes(normalize(query)))
+          && (!query || el.dataset.name.includes(query))
           && (era === 'all' || el.dataset.era === era)
           && Number(el.dataset.price) >= minimum && Number(el.dataset.price) <= maximum;
         el.hidden = !matches;
-        shop.append(el);
       });
-      const count = cards.filter(el => !el.hidden).length;
+      if (cards.some((card, index) => card !== currentOrder[index])) shop.append(...cards);
+      const visible = cards.filter(card => !card.hidden);
+      const resultKey = visible.map(card => $('[data-buy]', card).dataset.buy).join(',');
+      if (resultKey !== previousResults) {
+        animate(shop, [{ opacity: .8 }, { opacity: 1 }], 180);
+        previousResults = resultKey;
+      }
+      const count = visible.length;
       if (resultCount) resultCount.textContent = minimum > maximum ? "حداقل قیمت باید کمتر از حداکثر یا برابر با آن باشد." : `${money(count)} کالا نمایش داده می‌شود`;
       const empty = $('[data-empty]'); if (empty) empty.hidden = count > 0;
     }
@@ -131,9 +151,14 @@
     arrange();
   }
 
-  if (page === 'product') {
+  function renderProduct() {
     const params = new URLSearchParams(location.search);
-    const product = products.find(item => item.id === params.get('id')) || products[0];
+    const product = params.has('id') ? products.find(item => item.id === params.get('id')) : products[0];
+    if (!product) {
+      document.title = 'کالا پیدا نشد | کلاسیک ناو';
+      $('#main-content').innerHTML = '<div class="not-found-product"><h1>این کالا پیدا نشد</h1><a class="button button-dark" href="shop.html">بازگشت به ویترین</a></div>';
+      return;
+    }
     document.title = `${product.name} | کلاسیک ناو`;
     const title = $('[data-detail-title]'); if (title) title.textContent = product.name;
     const description = $('[data-detail-description]'); if (description) description.textContent = product.description;
@@ -145,10 +170,29 @@
     if (orderCode) {
       orderCode.textContent = product.id.toUpperCase();
       orderCode.parentElement.hidden = false;
+      $('[data-copy-code]').addEventListener('click', async () => {
+        const status = $('[data-code-status]');
+        try {
+          await navigator.clipboard.writeText(orderCode.textContent);
+          status.textContent = 'کد کالا کپی شد.';
+        } catch {
+          status.textContent = 'کد کالا را انتخاب و کپی کنید.';
+        }
+      });
     }
     const breadcrumb = $('[data-breadcrumb-product]'); if (breadcrumb) breadcrumb.textContent = product.type;
     const spec = $('[data-spec-list]');
-    if (spec) spec.innerHTML = product.specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('') + `<div class="spec-extra"><dt>سقف سفارش</dt><dd>یک عدد از این نمونه</dd></div>`;
+    const facts = new Map([
+      ['کشور', 'ایران'], ['دوره', product.era],
+      ...product.specs.map(([label, value]) => [label === 'تاریخ تقریبی' ? 'سال' : label, value]),
+      ['درجه', 'نیازمند استعلام'], ['وضعیت ظاهری', 'نیازمند استعلام'],
+      ['سقف سفارش', 'یک عدد از این نمونه']
+    ]);
+    if (!facts.has('سال') && /[۰-۹]/.test(product.year)) facts.set('سال', product.year);
+    if (!facts.has('سال')) facts.set('سال', 'نیازمند استعلام');
+    if (product.id === 'series-five-rial') facts.set('ارزش اسمی', '۵ ریال برای هر سکه');
+    if (product.id === 'coin-error') facts.set('ارزش اسمی', '۵ ریال');
+    if (spec) spec.innerHTML = [...facts].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     const image = $('[data-coin-image]');
     if (image) { image.classList.toggle('note-product', product.category === 'banknote'); image.classList.toggle('collection-product', product.image === 'collection'); image.classList.toggle('error-product', product.visual === 'error'); image.classList.toggle('back-side', false); }
     const sides = $$('[data-side]');
@@ -171,7 +215,10 @@
         button.setAttribute('aria-pressed', String(active));
       });
       if (photos) {
-        photo.src = photoUrl(product, side);
+        if (photo.getAttribute('src') !== photoUrl(product, side)) {
+          photo.src = photoUrl(product, side);
+          animate(photo, [{ opacity: .65 }, { opacity: 1 }], 170);
+        }
         photo.alt = photos.length === 1 ? product.name : `${side === 'back' ? 'پشت' : 'روی'} ${product.name}`;
       }
     }
@@ -187,8 +234,9 @@
       $('.gallery-controls').hidden = true;
     }
     showSide('front');
-    if (product.id !== 'coin-reza') { const storyLink = $('.detail-story'); if (storyLink) storyLink.querySelector('h2').textContent = `قصه‌ی ${product.type}`; }
+    if (product.id !== 'coin-reza') $('.detail-story').hidden = true;
   }
+  if (page === 'product') renderProduct();
 
   function refreshSaved() {
     $$('[data-save-count]').forEach(el => el.textContent = saved.size ? money(saved.size) : '');
@@ -202,7 +250,7 @@
   }
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-save]');
-    if (button) { const id = button.dataset.save; saved.has(id) ? saved.delete(id) : saved.add(id); save(); refreshSaved(); }
+    if (button) { const id = button.dataset.save; saved.has(id) ? saved.delete(id) : saved.add(id); save(); refreshSaved(); animate(button, [{ scale: .88 }, { scale: 1.12 }, { scale: 1 }], 230); }
   });
   refreshSaved();
 
@@ -210,11 +258,11 @@
   const searchInput = $('[data-search-input]');
   const searchResults = $('[data-search-results]');
   function renderSearch(query = '') {
-    const q = query.trim().toLocaleLowerCase('fa-IR');
-    const hits = products.filter(p => `${p.name} ${p.era} ${p.year} ${p.serial || ''} ${p.type}`.toLocaleLowerCase('fa-IR').includes(q)).slice(0, 5);
+    const q = normalize(query);
+    const hits = products.filter(p => searchText(p).includes(q)).slice(0, 5);
     if (searchResults) searchResults.innerHTML = hits.map(p => `<a class="search-item" href="product.html?id=${encodeURIComponent(p.id)}"><span>${p.name}<small>${p.era} · ${p.year}</small></span><strong>${money(p.price)} تومان</strong></a>`).join('') || '<p class="dialog-empty">کالایی با این عبارت پیدا نشد.</p>';
   }
-  $('[data-open-search]')?.addEventListener('click', () => { renderSearch(); searchDialog?.showModal(); setTimeout(() => searchInput?.focus(), 30); });
+  $('[data-open-search]')?.addEventListener('click', () => { renderSearch(searchInput.value); searchDialog.showModal(); searchInput.focus(); });
   searchInput?.addEventListener('input', () => renderSearch(searchInput.value));
   const savedDialog = $('[data-saved-dialog]');
   $('[data-open-saved]')?.addEventListener('click', () => { refreshSaved(); savedDialog?.showModal(); });
@@ -224,55 +272,156 @@
     const button = event.currentTarget, menu = $('[data-mobile-nav]');
     const open = button.getAttribute('aria-expanded') !== 'true';
     button.setAttribute('aria-expanded', String(open)); button.setAttribute('aria-label', open ? 'بستن فهرست' : 'باز کردن فهرست');
-    if (menu) menu.hidden = !open;
+    menu.getAnimations().forEach(animation => animation.cancel());
+    if (open) menu.hidden = false;
+    menu.inert = !open;
+    const entered = { opacity: 1, translate: '0 0' };
+    const exited = { opacity: 0, translate: '0 -5px' };
+    const animation = animate(menu, open ? [exited, entered] : [entered, exited], {
+      duration: 150, easing: 'ease-out', fill: 'both'
+    });
+    if (animation) animation.onfinish = () => { menu.hidden = !open; animation.cancel(); };
+    else menu.hidden = !open;
+  });
+  document.addEventListener('keydown', event => {
+    const toggle = $('[data-menu-toggle][aria-expanded="true"]');
+    if (event.key === 'Escape' && toggle && !$('dialog[open]')) {
+      toggle.click();
+      toggle.focus();
+    }
   });
   $('[data-share]')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
     try { await navigator.share({ title: document.title, url: location.href }); }
-    catch { try { await navigator.clipboard.writeText(location.href); event.currentTarget.textContent = 'پیوند کپی شد ✓'; } catch { event.currentTarget.textContent = 'نشانی صفحه را از نوار بالای مرورگر کپی کنید'; } }
+    catch { try { await navigator.clipboard.writeText(location.href); button.textContent = 'پیوند کپی شد ✓'; } catch { button.textContent = 'نشانی صفحه را از نوار بالای مرورگر کپی کنید'; } }
   });
 })();
-﻿
+
 ;(()=>{
  const products=window.CLASSIC_NAV_PRODUCTS||[], el=id=>document.getElementById(id);
  const money=n=>n.toLocaleString('fa-IR')+' تومان', key='classic-bag', digits=s=>s.replace(/[۰-۹٠-٩]/g,c=>c.charCodeAt(0)%16);
- function items(){try{const ids=JSON.parse(localStorage.getItem(key)||'[]');return products.filter(p=>ids.includes(p.id))}catch{return []}}
- function save(ids){localStorage.setItem(key,JSON.stringify([...new Set(ids)]));count()}
- function count(){if(el('bagCount'))el('bagCount').textContent=items().length?items().length.toLocaleString('fa-IR'):''}
- window.addEventListener('storage',e=>{if(e.key===key){count();if(el('basket'))render()}});count();window.addEventListener('pageshow',()=>{count();if(el('basket')&&!el('flow').children.length)render()});
- document.addEventListener('click',e=>{
- const b=e.target.closest('[data-buy]');if(!b)return;
- try{save([...items().map(p=>p.id),b.dataset.buy]);const msg=el('bagMessage')||document.body.appendChild(document.createElement('div'));
- msg.id='bagMessage';msg.setAttribute('role','status');msg.textContent='در سبد خرید شماست ✓';msg.hidden=false;
- clearTimeout(msg.timer);msg.timer=setTimeout(()=>msg.hidden=true,2200)}catch{alert('برای استفاده از سبد خرید، ذخیره‌سازی مرورگر را فعال کنید.')}
+ const bag = el('bagCount');
+ const feedback = el('bagMessage');
+ const announcement = el('bagAnnouncement');
+ let basketVersion;
+ function items() {
+   try {
+     const ids = JSON.parse(localStorage.getItem(key) || '[]');
+     return Array.isArray(ids) ? products.filter(product => ids.includes(product.id)) : [];
+   } catch { return []; }
+ }
+ function save(ids) {
+   localStorage.setItem(key, JSON.stringify([...new Set(ids)]));
+   count(true);
+ }
+ function count(pulse = false) {
+   const list = items();
+   const total = list.length;
+   const label = total.toLocaleString('fa-IR');
+   if (bag) {
+     const changed = bag.textContent !== label;
+     bag.textContent = label;
+     bag.hidden = total === 0;
+     bag.parentElement.setAttribute('aria-label', `سبد خرید، ${label} کالا`);
+     if (changed && pulse && total) play(bag, [{ scale: .75 }, { scale: 1.17 }, { scale: 1 }], 260);
+   }
+   document.querySelectorAll('[data-buy]').forEach(button => {
+     const included = list.some(product => product.id === button.dataset.buy);
+     button.textContent = included ? 'در سبد خرید' : 'افزودن به سبد خرید';
+     button.classList.toggle('is-in-bag', included);
+   });
+ }
+ function play(element, frames, duration) {
+   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) element?.animate?.(frames, duration);
+ }
+ function announce(message) {
+   announcement.textContent = message;
+ }
+ document.addEventListener('click', event => {
+   const button = event.target.closest('[data-buy]');
+   const product = products.find(item => item.id === button?.dataset.buy);
+   if (!product) return;
+   const list = items();
+   const included = list.some(item => item.id === product.id);
+   try {
+     if (!included) save([...list.map(item => item.id), product.id]);
+     const message = `${product.name} ${included ? 'در سبد خرید است.' : 'به سبد خرید اضافه شد.'}`;
+     feedback.querySelector('span').textContent = message;
+     feedback.hidden = false;
+     announce(`${message} ${items().length.toLocaleString('fa-IR')} کالا در سبد خرید.`);
+     play(button, [{ scale: .96 }, { scale: 1 }], 180);
+     play(feedback, [{ opacity: .5, translate: '0 -5px' }, { opacity: 1, translate: '0 0' }], 200);
+   } catch {
+     announce('ذخیره‌سازی سبد خرید در مرورگر در دسترس نیست.');
+     alert(announcement.textContent);
+   }
  });
- const basket=el('basket'),flow=el('flow');if(!basket)return;
+ feedback?.querySelector('button').addEventListener('click', () => {
+   feedback.hidden = true;
+   document.querySelector('.bag')?.focus();
+ });
+ const basket = el('basket'), flow = el('flow');
+ function sync() {
+   count();
+   if (basket && basketVersion !== items().map(item => item.id).join(',')) render();
+ }
+ window.addEventListener('storage', event => { if (!event.key || event.key === key) sync(); });
+ window.addEventListener('pageshow', sync);
+ count();
+ if (!basket) return;
+ let shopUrl = 'shop.html';
+ try {
+   const search = sessionStorage.getItem('classic-nav-shop');
+   if (search?.startsWith('?')) shopUrl += search;
+ } catch { /* Optional. */ }
+ document.querySelector('[data-continue-shopping]').href = shopUrl;
  const notify=s=>el('notice').textContent=s;
  function render(){
  flow.replaceChildren();notify('');const list=items();
- basket.innerHTML=list.length?list.map(p=>`<div class="item"><img alt="" src="assets/products/${p.id}-${p.photos[0]}.webp"><div><a href="product.html?id=${p.id}">${p.name}</a><br>${money(p.price)}</div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>از هر نمونه یک عدد · جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>مبلغ قابل پرداخت برابر جمع قیمت کالاهاست. برای پیگیری سفارش با همین مرورگر برگردید.</p><button id="next">ادامه سفارش</button>`:'سبد خرید خالی است. <a href="shop.html">دیدن کالاها</a>';
- basket.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{save(list.filter(p=>p.id!==b.dataset.remove).map(p=>p.id));render()});
- if(el('next'))el('next').onclick=()=>{shipping();flow.scrollIntoView({block:'nearest'})};
+ basketVersion=list.map(item=>item.id).join(',');
+ basket.innerHTML=list.length?list.map(p=>`<div class="item"><img alt="" src="assets/products/${p.id}-${p.photos[0]}.webp"><div><a href="product.html?id=${p.id}">${p.name}</a><br><span>۱ عدد · ${money(p.price)}</span></div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>مبلغ نهایی پس از تأیید موجودی و هزینهٔ ارسال مشخص می‌شود.</p><button id="next">ادامه سفارش</button>`:'<p>سبد خرید خالی است.</p><a data-empty-shop href="shop.html">ادامه خرید از ویترین</a>';
+ const emptyLink = basket.querySelector('[data-empty-shop]');
+ if (emptyLink) emptyLink.href = shopUrl;
+ basket.querySelectorAll('[data-remove]').forEach((button, index) => button.onclick = () => {
+   const product = list.find(item => item.id === button.dataset.remove);
+   try { save(items().filter(item => item.id !== product.id).map(item => item.id)); }
+   catch { notify('تغییر سبد ذخیره نشد. دوباره تلاش کنید.'); return; }
+   render();
+   const buttons = basket.querySelectorAll('[data-remove]');
+   (buttons[Math.min(index, buttons.length - 1)] || basket.querySelector('[data-empty-shop]'))?.focus();
+   play(basket, [{ opacity: .75 }, { opacity: 1 }], 170);
+   announce(`${product.name} از سبد حذف شد. ${items().length.toLocaleString('fa-IR')} کالا در سبد خرید.`);
+ });
+ if(el('next'))el('next').onclick=()=>{shipping();flow.querySelector('input').focus({preventScroll:true});flow.scrollIntoView({block:'nearest'})};
  if(localStorage.navLast){const b=document.createElement('button');b.textContent='پیگیری آخرین سفارش';b.onclick=()=>request(localStorage.navLast);basket.append(b)}
  }
 
  function shipping(){
+ notify('');
  flow.innerHTML=`<h2>مشخصات گیرنده</h2><form>
  <label>نام<input name="first" autocomplete="given-name" required maxlength="40"></label>
  <label>نام خانوادگی<input name="last" autocomplete="family-name" required maxlength="48"></label>
  <label>استان، شهر، نشانی کامل و پلاک<textarea name="address" autocomplete="street-address" required minlength="12" maxlength="450"></textarea></label>
  <label>کد پستی ۱۰ رقمی<input name="postal" autocomplete="postal-code" inputmode="numeric" required></label>
  <label>شماره موبایل<input name="mobile" autocomplete="tel" inputmode="tel" placeholder="۰۹۱۲…" required></label>
- <p id="warn"></p><button>ادامه به پرداخت</button></form><section id="payment" hidden></section>`;
+ <p id="warn" role="status"></p><button>ادامه به پرداخت</button></form>`;
  el('warn').textContent='با ادامه، سفارش و اطلاعات گیرنده برای ارسال در فروشگاه ثبت می‌شود.';
  const form=flow.querySelector('form'),t=crypto.randomUUID();
+ function showError(message, field) {
+   el('warn').textContent = message;
+   form.elements[field].focus();
+ }
  form.onsubmit=e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(form));
  for(const k in d)d[k]=d[k].trim();
  for(const k of ['mobile','postal'])d[k]=digits(d[k]).replace(/[\s-]/g,'');
- if(!d.first||!d.last||d.address.length<12)return notify('نام، نام خانوادگی و نشانی کامل را وارد کنید.');
- if(!/^09\d{9}$/.test(d.mobile)||!/^\d{10}$/.test(d.postal))return notify('موبایل ۱۱ رقمی و کد پستی ۱۰ رقمی را بررسی کنید.');
+ if(!d.first||!d.last||d.address.length<12)return showError('نام، نام خانوادگی و نشانی کامل را وارد کنید.', !d.first ? 'first' : !d.last ? 'last' : 'address');
+ if(!/^\d{10}$/.test(d.postal)) return showError('کد پستی ۱۰ رقمی را بررسی کنید.', 'postal');
+ if(!/^09\d{9}$/.test(d.mobile)) return showError('شماره موبایل ۱۱ رقمی را بررسی کنید.', 'mobile');
+ const list = items();
+ if (!list.length) { render(); return; }
  notify('');
- return request(t,{details:{expected:items().reduce((s,p)=>s+p.price,0),recipient:d.first+' '+d.last,address:d.address,mobile:d.mobile,postal:d.postal,items:items().map(p=>p.id)}});
+ return request(t,{details:{expected:list.reduce((s,p)=>s+p.price,0),recipient:d.first+' '+d.last,address:d.address,mobile:d.mobile,postal:d.postal,items:list.map(p=>p.id)}});
 
  };
  }
@@ -280,7 +429,7 @@
  const controls=[...flow.querySelectorAll('button'),...basket.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);notify('در حال بررسی…');
  try{
  const r=await fetch('https://mhymsicwiyulbifdpoqn.supabase.co/rest/v1/rpc/nav_checkout',{method:'POST',headers:{apikey:'sb_publishable_jkH4Avr93J-2o0btct1gbg_Fzf7lgbr','Content-Type':'application/json'},body:JSON.stringify({t,...extra})});
- if(!r.ok){if(r.status===400){const msg=(await r.json()).message;notify(msg==='unavailable'?'موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.':msg==='too many'?'سفارش‌های اخیر را بررسی کنید و کمی بعد دوباره تلاش کنید.':'اطلاعات سفارش یا تصویر رسید را بررسی کنید.');return}throw Error()}const o=await r.json();localStorage.navLast=t;if(extra.details){save([]);render()}
+ if(!r.ok){if(r.status===400){const msg=(await r.json()).message;notify(msg==='unavailable'?'موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.':msg==='too many'?'سفارش‌های اخیر را بررسی کنید و کمی بعد دوباره تلاش کنید.':'اطلاعات سفارش یا تصویر رسید را بررسی کنید.');return}throw Error()}const o=await r.json();localStorage.navLast=t;if(extra.details){save(items().filter(item=>!extra.details.items.includes(item.id)).map(item=>item.id));render()}
  notify('');flow.replaceChildren();const line=(s,tag='p')=>{const x=document.createElement(tag);x.textContent=s;flow.append(x);return x};
  line('سفارش '+o.code,'h2');line(products.filter(p=>o.items.includes(p.id)).map(p=>p.name).join('، '));
  line(({pending:'در انتظار تأیید موجودی و مبلغ ارسال. فعلاً واریز نکنید.',pay:'مبلغ زیر را فقط یک بار به کارت مقصد واریز کنید و رسید را در همین صفحه بفرستید.',review:'رسید دریافت شد و در انتظار بررسی است. دوباره واریز نکنید.',approved:'واریز تأیید شد. سفارش در حال آماده‌سازی است.',sent:'ارسال شد. '+(o.tracking||''),cancelled:'سفارش لغو شد.'})[o.status]);
