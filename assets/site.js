@@ -63,7 +63,8 @@
       <a class="card-image-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="جزئیات ${product.name}">${thumbnail(product)}</a>
       <button type="button" class="save-button${active ? ' is-saved' : ''}" data-save="${product.id}" aria-label="${active ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها" aria-pressed="${active}">${savedIcon}</button>
       <div class="card-meta"><span>${product.era}</span><i></i><span>${product.year}</span></div><h3><a href="product.html?id=${encodeURIComponent(product.id)}">${product.name}</a></h3>
-      ${product.serial ? `<p class="card-serial">سریال <bdi>${product.serial}</bdi></p>` : ''}<div class="card-price"><strong>${priceLabel(product)}</strong></div>${canBuy(product) ? `<button type="button" class="buy" data-buy="${product.id}">افزودن به سبد خرید</button>` : `<a class="buy" href="product.html?id=${product.id}">مشاهدهٔ کالا</a>`}
+      ${product.serial ? `<p class="card-serial">سریال <bdi>${product.serial}</bdi></p>` : ''}
+      <div class="card-purchase"><div class="card-price"><strong>${priceLabel(product)}</strong></div>${canBuy(product) ? `<button type="button" class="buy" data-buy="${product.id}">افزودن به سبد خرید</button>` : `<a class="buy" href="product.html?id=${product.id}">${availablePrice(product) ? 'مشاهدهٔ کالا' : 'استعلام قیمت'}</a>`}</div>
     </article>`;
   }
 
