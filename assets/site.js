@@ -140,6 +140,11 @@
     const period = $('[data-detail-period]'); if (period) period.textContent = product.year;
     const era = $('[data-detail-era]'); if (era) era.textContent = `${product.era} · ${product.year}`;
     const price = $('[data-detail-price]'); if (price) price.textContent = `${money(product.price)} تومان`;
+    const orderCode = $('[data-order-code]');
+    if (orderCode) {
+      orderCode.textContent = product.id.toUpperCase();
+      orderCode.parentElement.hidden = false;
+    }
     const breadcrumb = $('[data-breadcrumb-product]'); if (breadcrumb) breadcrumb.textContent = product.type;
     const spec = $('[data-spec-list]');
     if (spec) spec.innerHTML = product.specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('') + `<div class="spec-extra"><dt>موجودی</dt><dd>برای بررسی روز پیام دهید</dd></div>`;
