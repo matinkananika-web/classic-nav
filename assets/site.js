@@ -52,7 +52,7 @@
   const priceLabel = p => p.archive ? 'آرشیو' : availablePrice(p) ? `${money(p.price)} تومان` : 'استعلام قیمت';
   const canBuy = p => availablePrice(p) && p.checkout;
   const storyUrl = p => `story.html?id=${encodeURIComponent(p.id)}`;
-  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp?v=catalog25`;
+  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp?v=clean26`;
   function thumbnail(product, decorative = false) {
     if (product.photos?.length) return `<img class="collectible-image product-photo" src="${photoUrl(product, product.photos[0], true)}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
     return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
@@ -224,7 +224,7 @@
     const dialog = $('#photo-viewer');
     const enlarged = $('img', dialog);
     const labels = {'front':'رو', 'back':'پشت', 'front-2':'روی نمونهٔ دوم', 'back-2':'پشت نمونهٔ دوم', 'coin-2':'سکهٔ دوم', 'coin-3':'سکهٔ سوم', 'coin-4':'سکهٔ چهارم', 'reverse-sample':'پشت یکی از سکه‌ها', 'edge-sample':'لبهٔ یکی از سکه‌ها'};
-    const label = side => product.id === 'series-five-rial' && side === 'front' ? 'نمای گروهی' : product.id === 'note-20k-pair' ? 'نمای دو برگ' : labels[side];
+    const label = side => product.id === 'series-five-rial' && side === 'front' ? 'سکهٔ اول' : labels[side];
     let selected = 0;
     function showSide(index) {
       selected = index;
@@ -434,7 +434,7 @@
  function render(){
  flow.replaceChildren();notify('');const list=items();
  basketVersion=list.map(item=>item.id).join(',');
- basket.innerHTML=list.length?list.map(p=>`<div class="item"><img alt="" src="assets/products/${p.id}-${p.photos[0]}.webp"><div><a href="product.html?id=${p.id}">${p.name}</a><br><span>۱ عدد · ${money(p.price)}</span></div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>مبلغ نهایی پس از تأیید موجودی و هزینهٔ ارسال مشخص می‌شود.</p><button id="next">ادامه سفارش</button>`:'<p>سبد خرید خالی است.</p><a data-empty-shop href="shop.html">ادامه خرید از ویترین</a>';
+ basket.innerHTML=list.length?list.map(p=>`<div class="item">${p.photos.length ? `<img alt="" src="assets/products/${p.id}-${p.photos[0]}-small.webp?v=clean26">` : ''}<div><a href="product.html?id=${p.id}">${p.name}</a><br><span>۱ عدد · ${money(p.price)}</span></div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>مبلغ نهایی پس از تأیید موجودی و هزینهٔ ارسال مشخص می‌شود.</p><button id="next">ادامه سفارش</button>`:'<p>سبد خرید خالی است.</p><a data-empty-shop href="shop.html">ادامه خرید از ویترین</a>';
  const emptyLink = basket.querySelector('[data-empty-shop]');
  if (emptyLink) emptyLink.href = shopUrl;
  basket.querySelectorAll('[data-remove]').forEach((button, index) => button.onclick = () => {
