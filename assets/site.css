@@ -479,3 +479,5 @@ svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
 @media(max-width:600px){.header-actions .icon-button{max-width:31px}.header-actions{gap:2px}.checkout{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 
+
+#bagMessage{position:fixed;inset:85px 50% auto auto;transform:translateX(50%);z-index:9999;background:var(--wine);color:white;padding:10px 20px;border-radius:12px;white-space:nowrap;pointer-events:none}.buy{font-size:14px;padding-inline:4px}.checkout [hidden],#bagMessage[hidden]{display:none!important}.checkout input,.checkout textarea{font-size:16px}
