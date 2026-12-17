@@ -7,7 +7,7 @@
     .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
     .replace(/[٬,‌\s]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
   const searchText = product => normalize([
-    product.name, product.ruler, product.era, product.year, product.serial, product.type, product.id
+    product.name, product.ruler, product.era, product.year, product.serial, product.type, product.description, product.id
   ].join(' '));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function animate(element, frames, options) {
@@ -52,7 +52,7 @@
   const priceLabel = p => p.archive ? 'آرشیو' : availablePrice(p) ? `${money(p.price)} تومان` : 'استعلام قیمت';
   const canBuy = p => availablePrice(p) && p.checkout;
   const storyUrl = p => `story.html?id=${encodeURIComponent(p.id)}`;
-  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp`;
+  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp?v=catalog23`;
   function thumbnail(product, decorative = false) {
     if (product.photos?.length) return `<img class="collectible-image product-photo" src="${photoUrl(product, product.photos[0], true)}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
     return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
