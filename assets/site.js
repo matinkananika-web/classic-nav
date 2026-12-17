@@ -28,7 +28,7 @@
     <button class="icon-button mobile-menu-button" type="button" aria-label="باز کردن فهرست" aria-expanded="false" data-menu-toggle><span class="hamburger"><i></i><i></i><i></i></span></button>
     <a class="brand" href="index.html" aria-label="کلاسیک ناو، صفحه‌ی اصلی"><img src="assets/logo.svg" alt="کلاسیک ناو · سکه و اسکناس ایران"></a>
     <nav class="main-nav" aria-label="فهرست اصلی">${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=checkout19"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount"></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button><a class="icon-button login-trigger" href="login.html" aria-label="ورود به حساب کاربری">${userIcon}</a><a class="header-insta" href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="صفحه‌ی کلاسیک ناو در اینستاگرام">${dm}<span>اینستاگرام</span></a></div>
+    <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=live20"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount"></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button><a class="icon-button login-trigger" href="login.html" aria-label="ورود به حساب کاربری">${userIcon}</a><a class="header-insta" href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="صفحه‌ی کلاسیک ناو در اینستاگرام">${dm}<span>اینستاگرام</span></a></div>
   </div><div class="mobile-nav" data-mobile-nav hidden>${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}<span>←</span></a>`).join('')}</div></header>
   <dialog class="site-dialog" data-search-dialog aria-labelledby="search-title"><form method="dialog" class="dialog-top"><strong id="search-title">جست‌وجو در ویترین</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><label class="search-field">${findIcon}<input type="search" placeholder="نام سکه، اسکناس یا دوره را بنویسید…" autocomplete="off" data-search-input></label><div class="search-results" data-search-results></div><a class="dialog-footer-link" href="shop.html">مشاهده‌ی همه‌ی کالاها ←</a></dialog>
   <dialog class="site-dialog saved-dialog" data-saved-dialog aria-labelledby="saved-title"><form method="dialog" class="dialog-top"><strong id="saved-title">علاقه‌مندی‌ها</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><div class="saved-results" data-saved-results></div></dialog>`;
@@ -233,7 +233,7 @@
 })();
 ﻿
 ;(()=>{
- const online=false, products=window.CLASSIC_NAV_PRODUCTS||[], el=id=>document.getElementById(id);
+ const products=window.CLASSIC_NAV_PRODUCTS||[], el=id=>document.getElementById(id);
  const money=n=>n.toLocaleString('fa-IR')+' تومان', key='classic-bag', digits=s=>s.replace(/[۰-۹٠-٩]/g,c=>c.charCodeAt(0)%16);
  function items(){try{const ids=JSON.parse(localStorage.getItem(key)||'[]');return products.filter(p=>ids.includes(p.id))}catch{return []}}
  function save(ids){localStorage.setItem(key,JSON.stringify([...new Set(ids)]));count()}
@@ -249,10 +249,10 @@
  const notify=s=>el('notice').textContent=s;
  function render(){
  flow.replaceChildren();notify('');const list=items();
- basket.innerHTML=list.length?list.map(p=>`<div class="item"><img alt="" src="assets/products/${p.id}-${p.photos[0]}.webp"><div><a href="product.html?id=${p.id}">${p.name}</a><br>${money(p.price)}</div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>از هر نمونه یک عدد · جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>موجودی و مبلغ نهایی با هزینه ارسال را قبل از واریز تأیید می‌کنیم.</p><button id="next">ادامه سفارش</button>`:'سبد خرید خالی است. <a href="shop.html">دیدن کالاها</a>';
+ basket.innerHTML=list.length?list.map(p=>`<div class="item"><img alt="" src="assets/products/${p.id}-${p.photos[0]}.webp"><div><a href="product.html?id=${p.id}">${p.name}</a><br>${money(p.price)}</div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>از هر نمونه یک عدد · جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>مبلغ قابل پرداخت برابر جمع قیمت کالاهاست. برای پیگیری سفارش با همین مرورگر برگردید.</p><button id="next">ادامه سفارش</button>`:'سبد خرید خالی است. <a href="shop.html">دیدن کالاها</a>';
  basket.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{save(list.filter(p=>p.id!==b.dataset.remove).map(p=>p.id));render()});
  if(el('next'))el('next').onclick=()=>{shipping();flow.scrollIntoView({block:'nearest'})};
- if(online&&localStorage.navLast){const b=document.createElement('button');b.textContent='پیگیری آخرین سفارش';b.onclick=()=>request(localStorage.navLast);basket.append(b)}
+ if(localStorage.navLast){const b=document.createElement('button');b.textContent='پیگیری آخرین سفارش';b.onclick=()=>request(localStorage.navLast);basket.append(b)}
  }
 
  function shipping(){
@@ -263,7 +263,7 @@
  <label>کد پستی ۱۰ رقمی<input name="postal" autocomplete="postal-code" inputmode="numeric" required></label>
  <label>شماره موبایل<input name="mobile" autocomplete="tel" inputmode="tel" placeholder="۰۹۱۲…" required></label>
  <p id="warn"></p><button>ادامه به پرداخت</button></form><section id="payment" hidden></section>`;
- if(!online)el('warn').textContent='پرداخت موقتاً غیرفعال است. اطلاعات این فرم ارسال یا ثبت نمی‌شود.';
+ el('warn').textContent='با ادامه، سفارش و اطلاعات گیرنده برای ارسال در فروشگاه ثبت می‌شود.';
  const form=flow.querySelector('form'),t=crypto.randomUUID();
  form.onsubmit=e=>{
  e.preventDefault();const d=Object.fromEntries(new FormData(form));
@@ -272,32 +272,29 @@
  if(!d.first||!d.last||d.address.length<12)return notify('نام، نام خانوادگی و نشانی کامل را وارد کنید.');
  if(!/^09\d{9}$/.test(d.mobile)||!/^\d{10}$/.test(d.postal))return notify('موبایل ۱۱ رقمی و کد پستی ۱۰ رقمی را بررسی کنید.');
  notify('');
- if(online)return request(t,{details:{recipient:d.first+' '+d.last,address:d.address,mobile:d.mobile,postal:d.postal,items:items().map(p=>p.id)}});
- form.hidden=true;flow.querySelector('h2').textContent='پرداخت کارت‌به‌کارت';
- const panel=el('payment');panel.hidden=false;
- panel.innerHTML='<p>جمع کالاها '+money(items().reduce((s,p)=>s+p.price,0))+'</p><p>پرداخت غیرفعال است. شماره کارت هنوز در دسترس نیست. سفارش ثبت نشده و مبلغی واریز نکنید.</p><button id="back">ویرایش مشخصات</button>';
- el('back').onclick=()=>{panel.hidden=true;form.hidden=false;flow.querySelector('h2').textContent='مشخصات گیرنده';form.elements.first.focus()};
- flow.scrollIntoView({block:'nearest'});
+ return request(t,{details:{expected:items().reduce((s,p)=>s+p.price,0),recipient:d.first+' '+d.last,address:d.address,mobile:d.mobile,postal:d.postal,items:items().map(p=>p.id)}});
+
  };
  }
  async function request(t,extra={}){
- const b=flow.querySelector('button');if(b)b.disabled=true;notify('در حال بررسی…');
+ const controls=[...flow.querySelectorAll('button'),...basket.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);notify('در حال بررسی…');
  try{
  const r=await fetch('https://mhymsicwiyulbifdpoqn.supabase.co/rest/v1/rpc/nav_checkout',{method:'POST',headers:{apikey:'sb_publishable_jkH4Avr93J-2o0btct1gbg_Fzf7lgbr','Content-Type':'application/json'},body:JSON.stringify({t,...extra})});
- if(!r.ok)throw Error();const o=await r.json();localStorage.navLast=t;if(extra.details){save([]);render()}
+ if(!r.ok){if(r.status===400){const msg=(await r.json()).message;notify(msg==='unavailable'?'موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.':msg==='too many'?'سفارش‌های اخیر را بررسی کنید و کمی بعد دوباره تلاش کنید.':'اطلاعات سفارش یا تصویر رسید را بررسی کنید.');return}throw Error()}const o=await r.json();localStorage.navLast=t;if(extra.details){save([]);render()}
  notify('');flow.replaceChildren();const line=(s,tag='p')=>{const x=document.createElement(tag);x.textContent=s;flow.append(x);return x};
  line('سفارش '+o.code,'h2');line(products.filter(p=>o.items.includes(p.id)).map(p=>p.name).join('، '));
- line(({pending:'در انتظار تأیید موجودی و مبلغ ارسال. فعلاً واریز نکنید.',pay:'مبلغ نهایی با ارسال را به کارت زیر واریز کنید.',review:'رسید دریافت شد و در انتظار بررسی است. دوباره واریز نکنید.',approved:'واریز تأیید شد. سفارش در حال آماده‌سازی است.',sent:'ارسال شد. '+(o.tracking||''),cancelled:'سفارش لغو شد.'})[o.status]);
- if(o.total)line(money(o.total));
+ line(({pending:'در انتظار تأیید موجودی و مبلغ ارسال. فعلاً واریز نکنید.',pay:'مبلغ زیر را فقط یک بار به کارت مقصد واریز کنید و رسید را در همین صفحه بفرستید.',review:'رسید دریافت شد و در انتظار بررسی است. دوباره واریز نکنید.',approved:'واریز تأیید شد. سفارش در حال آماده‌سازی است.',sent:'ارسال شد. '+(o.tracking||''),cancelled:'سفارش لغو شد.'})[o.status]);
+ if(o.total)line(money(o.total));if(o.status==='review')line('برای پیگیری، شماره سفارش را نگه دارید و با همین مرورگر به سبد خرید برگردید.');
  if(o.status==='pay'){
- line(o.holder);line(o.card.match(/.{4}/g).join(' '),'bdi').dir='ltr';
+ line('پرداخت کارت‌به‌کارت','h3');if(o.holder)line(o.holder);const card=line(o.card.match(/.{4}/g).join(' '),'bdi');card.dir='ltr';
+ const copy=line('کپی شماره کارت','button');copy.onclick=async()=>{try{await navigator.clipboard.writeText(o.card);notify('شماره کارت کپی شد.')}catch{notify('شماره کارت را انتخاب و کپی کنید.')}};
  line('عکس رسید را بدون اطلاعات اضافی کارت انتخاب کنید. اگر قبلاً پرداخت کرده‌اید فقط رسید را دوباره بفرستید.');
  const file=document.createElement('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label','عکس رسید');flow.append(file);
  const send=line('ارسال رسید','button');send.onclick=async()=>{const f=file.files[0];if(!f||f.size>8000000||!/^image\/(jpeg|png|webp)$/.test(f.type))return notify('عکس JPG، PNG یا WebP تا ۸ مگابایت انتخاب کنید.');
  try{send.disabled=true;const img=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(1,1500/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();const photo=c.toDataURL('image/jpeg',.78).split(',')[1];if(photo.length>1500000)throw Error();await request(t,{photo})}catch{notify('یک تصویر کوچک‌تر و خوانا انتخاب کنید.')}finally{send.disabled=false}};
  }
  line('به‌روزرسانی وضعیت','button').onclick=()=>request(t);flow.scrollIntoView({block:'nearest'});
- }catch{notify('پاسخ فروشگاه دریافت نشد. دوباره وضعیت را بررسی کنید و پرداخت را تکرار نکنید.')}finally{if(b)b.disabled=false}
+ }catch{notify('پاسخ فروشگاه دریافت نشد. دوباره وضعیت را بررسی کنید و پرداخت را تکرار نکنید.')}finally{controls.forEach(b=>b.disabled=false)}
  }
  render();
 })();
