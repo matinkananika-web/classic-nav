@@ -400,9 +400,9 @@ window.CLASSIC_NAV_PRODUCTS = [
       "title": "تاج‌محل روی سکهٔ بوتان",
       "text": "نمای آرامگاه هند در یک طرف است و نشان پادشاهی بوتان در سوی دیگر. برای شناخت صادرکننده، سکه را برگردانید و دو اژدهای نشان را پیدا کنید. کنار هم قرار گرفتن این دو نقش، قصهٔ این قطعه را می‌سازد."
     },
-    "price": null,
+    "price": 59000000,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -469,7 +469,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 15000000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -492,7 +492,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 18500000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -515,7 +515,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 75000000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back",
@@ -632,7 +632,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 225000000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -651,11 +651,11 @@ window.CLASSIC_NAV_PRODUCTS = [
     "country": "ایران",
     "story": {
       "title": "نام مشهد در دل نقش",
-      "text": "در یک سمت نوشتهٔ «السلطان علی‌رضا» را پیدا کنید و در سمت دیگر سراغ محل ضرب بروید. عبارت مشهد در کنار تاریخ ۱۳۱۹، قطعه را به جغرافیای مشخصی پیوند می‌دهد."
+      "text": "طغرای «السلطان علی بن موسی‌الرضا» را روی قطعه پیدا کنید و در سمت دیگر سراغ عبارت «ضرب مشهد مقدس» و تاریخ ۱۳۱۹ بروید. این قطعه به دورهٔ مظفرالدین‌شاه تعلق دارد و نام روی سکه به امام رضا اشاره می‌کند."
     },
-    "price": null,
+    "price": 54000000,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -678,7 +678,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 45000000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -701,7 +701,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 17500000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -724,7 +724,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 25000000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -793,7 +793,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 22500000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
@@ -908,7 +908,7 @@ window.CLASSIC_NAV_PRODUCTS = [
     },
     "price": 45000000.0,
     "archive": false,
-    "checkout": false,
+    "checkout": true,
     "photos": [
       "front",
       "back"
