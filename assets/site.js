@@ -52,7 +52,7 @@
   const priceLabel = p => p.archive ? 'آرشیو' : availablePrice(p) ? `${money(p.price)} تومان` : 'استعلام قیمت';
   const canBuy = p => availablePrice(p) && p.checkout;
   const storyUrl = p => `story.html?id=${encodeURIComponent(p.id)}`;
-  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp?v=catalog23`;
+  const photoUrl = (product, side, small = false) => `assets/products/${product.id}-${side}${small ? '-small' : ''}.webp?v=catalog25`;
   function thumbnail(product, decorative = false) {
     if (product.photos?.length) return `<img class="collectible-image product-photo" src="${photoUrl(product, product.photos[0], true)}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
     return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
@@ -223,7 +223,7 @@
     const zoom = $('[data-zoom]');
     const dialog = $('#photo-viewer');
     const enlarged = $('img', dialog);
-    const labels = {'front':'رو', 'back':'پشت', 'front-2':'روی نمونهٔ دوم', 'back-2':'پشت نمونهٔ دوم', 'coin-2':'سکهٔ دوم', 'coin-3':'سکهٔ سوم', 'coin-4':'سکهٔ چهارم'};
+    const labels = {'front':'رو', 'back':'پشت', 'front-2':'روی نمونهٔ دوم', 'back-2':'پشت نمونهٔ دوم', 'coin-2':'سکهٔ دوم', 'coin-3':'سکهٔ سوم', 'coin-4':'سکهٔ چهارم', 'reverse-sample':'پشت یکی از سکه‌ها', 'edge-sample':'لبهٔ یکی از سکه‌ها'};
     const label = side => product.id === 'series-five-rial' && side === 'front' ? 'نمای گروهی' : product.id === 'note-20k-pair' ? 'نمای دو برگ' : labels[side];
     let selected = 0;
     function showSide(index) {
@@ -236,7 +236,9 @@
     }
     image.classList.toggle('has-photo', product.photos.length > 0);
     image.classList.toggle('no-product-photo', !product.photos.length);
-    $('.product-image-note').hidden = product.photos.includes('back') || !product.photos.length;
+    const photoNote = $('.product-image-note');
+    if (product.photoNote) photoNote.textContent = product.photoNote;
+    else photoNote.hidden = product.photos.includes('back') || !product.photos.length;
     photo.hidden = !product.photos.length;
     zoom.hidden = !product.photos.length;
     flip.hidden = product.photos.length < 2;
@@ -275,7 +277,9 @@
     if (p) {
       document.title = `${p.story.title} | کلاسیک ناو`;
       storyContent.innerHTML = `<article class="story-reader"><a class="text-link" href="story.html">← همهٔ قصه‌ها</a><h1>${p.story.title}</h1>
-        ${p.photos.length ? `<img class="product-photo" src="${photoUrl(p, p.photos[0])}" alt="${p.name}">` : ''}<p>${p.story.text}</p>
+        ${p.photos.length ? `<img class="product-photo" src="${photoUrl(p, p.photos[0])}" alt="${p.name}">` : ''}
+        ${p.story.text.split('\n\n').map(paragraph => `<p>${paragraph}</p>`).join('')}
+        ${p.story.sources?.map(([title, url]) => `<p><a class="text-link" href="${url}">${title} ←</a></p>`).join('') || ''}
         <a class="button button-dark" href="product.html?id=${p.id}">${p.archive ? 'مشاهده در آرشیو' : 'بازگشت به کالا'}</a></article>`;
     } else {
       storyContent.innerHTML = `<h1>${id ? 'قصه پیدا نشد' : 'قصه‌های سکه و اسکناس'}</h1><div class="product-grid">
