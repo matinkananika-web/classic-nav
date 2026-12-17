@@ -68,7 +68,7 @@
   }
 
   const featured = $('[data-featured]');
-  if (featured) featured.innerHTML = products.filter(p => !p.checkout && availablePrice(p) && p.photos.length).slice(-Number(featured.dataset.featured)).reverse().map(card).join('');
+  if (featured) featured.innerHTML = products.filter(p => !p.archive && availablePrice(p) && p.photos.length).slice(-Number(featured.dataset.featured)).reverse().map(card).join('');
   const shop = $('[data-shop-grid]');
   if (shop) {
     shop.innerHTML = products.filter(p => !p.archive).map(card).join('');
