@@ -3,56 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f5ee">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="ویترین کلاسیک ناو؛ سکه، اسکناس و اشیای کلکسیونی ایران با قیمت شفاف و قصه‌ی هر قطعه.">
   <meta property="og:title" content="کلاسیک ناو | قصه‌ی پول‌های ایران">
   <meta property="og:description" content="از کشوی خانه تا ویترین کلکسیونرها. سکه و اسکناس قدیمی را با قصه و قیمت ببینید.">
-  <meta property="og:image" content="https://matinkananika-web.github.io/classic-nav/assets/hero.webp">
+  <meta property="og:image" content="https://matinkananika-web.github.io/classic-nav/assets/coin-scene/still.webp">
   <meta property="og:url" content="https://matinkananika-web.github.io/classic-nav/">
   <link rel="canonical" href="https://matinkananika-web.github.io/classic-nav/">
-  <title>کلاسیک ناو | سکه، اسکناس و قصه‌های پول ایران</title>
+  <title>کلاسیک ناو | هر سکه، یک قصه</title>
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
-  <link rel="stylesheet" href="assets/site.css?v=stories27">
-  <script defer src="assets/products.js?v=stories28"></script><script defer src="assets/site.js?v=stories27"></script>
+  <link rel="stylesheet" href="assets/coin-scene/home.css">
+  <script defer src="assets/coin-scene/scene.js"></script>
 </head>
-<body data-page="home">
-  <a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
-  <div data-site-header></div>
-  <main id="main-content" tabindex="-1">
-    <section class="home-showcase">
-      <div class="wrap showcase-grid">
-        <div><h1>سکه‌ها و اسکناس‌های کلکسیونی</h1>
-          <p>عکس واقعی، شناسنامه و قصهٔ هر قطعه را ببینید.</p>
-          <a class="button button-gold" href="shop.html">دیدن ویترین ←</a>
-          <form class="home-search" action="shop.html"><label for="hero-search">جست‌وجو در ویترین</label><div><input id="hero-search" name="q" type="search" placeholder="نام، سال یا شماره‌سریال"><button>جست‌وجو</button></div></form>
-        </div>
-        <img class="showcase-original" src="assets/hero.webp" fetchpriority="high" alt="بازآفرینی تصویری سکهٔ نقرهٔ ایرانی روی مخمل زرشکی">
-      </div>
+<body>
+  <header class="top"><img src="assets/coin-scene/logo.webp" alt="کلاسیک ناو، سکه و اسکناس ایران" width="900" height="253"></header>
+  <main>
+    <div class="scene">
+      <picture>
+        <source media="(max-width: 700px)" srcset="assets/coin-scene/still_phone.webp">
+        <img src="assets/coin-scene/still.webp" alt="سکه‌ی نقره با نقش شیر و خورشید روی مخمل زرشکی">
+      </picture>
+      <canvas data-coin-canvas aria-hidden="true"></canvas>
+      <button type="button" data-coin-spin aria-label="چرخاندن سکه"></button>
+    </div>
+    <section class="opening">
+      <h1>هر سکه، یک قصه</h1>
+      <p>سکه‌ها و اسکناس‌های قدیمی ایران</p>
+      <a href="shop.html">تماشای ویترین</a>
     </section>
-    <section class="wrap section browse-catalog">
-      <h2>دسته‌های ویترین</h2>
-      <div class="browse-tiles">
-        <a href="shop.html?category=coin"><img src="assets/products/coin-naser-front-small.webp?v=clean26" loading="lazy" alt="">سکه‌ها</a>
-        <a href="shop.html?category=banknote"><img src="assets/products/note-veresk-front-small.webp?v=clean26" loading="lazy" alt="">اسکناس‌ها</a>
-        <a href="shop.html?category=medal"><img src="assets/products/medal-nowruz-1345-front-small.webp?v=clean26" loading="lazy" alt="">مدال‌ها</a>
-        <a href="shop.html?category=error"><img src="assets/products/coin-error-front-small.webp?v=clean26" loading="lazy" alt="">خطای ضرب</a>
-      </div>
-      <h2>مرور بر اساس شاه</h2>
-      <div class="browse-links" data-ruler-links></div>
-      <div class="browse-links">
-        <a class="browse-link" href="shop.html?era=جمهوری%20اسلامی">دورهٔ جمهوری اسلامی</a>
-        <a class="browse-link" href="shop.html?era=خارجی">قطعات خارجی</a>
-      </div>
-    </section>
-    <section class="wrap section featured-section"><div class="section-heading"><div><span class="eyebrow"><i></i> انتخاب‌هایی از ویترین</span><h2>تازه‌های ویترین</h2></div><a class="text-link" href="shop.html">همه‌ی کالاها <span>←</span></a></div><div class="product-grid" data-featured="4"></div></section>
-
-    <section class="wrap section home-story">
-      <a href="story.html?id=note-veresk"><img src="assets/products/note-veresk-back.webp?v=clean26" loading="lazy" alt="پل ورسک در پشت اسکناس ۲۰۰ ریالی"></a>
-      <div><h2>پلی میان دو دامنه</h2><p>قوس پل ورسک در پشت اسکناس ۲۰۰ ریالی میان دو دیوارهٔ کوه پیدا می‌شود.</p>
-      <a class="text-link" href="story.html?id=note-veresk">خواندن قصه ←</a> <a class="text-link" href="story.html">همهٔ قصه‌ها ←</a></div>
-    </section>
-    <section class="wrap section"><h2>راهنمای خرید</h2><p>عکس‌ها و شناسنامه را بررسی کنید. اگر دکمهٔ سبد خرید فعال است، کالا را به سبد اضافه کنید و مراحل سفارش را از بالای صفحه ادامه دهید. برای سایر قطعات، موجودی را با کد کالا استعلام کنید.</p><a class="text-link" href="guide.html">راهنمای شناخت و اصالت ←</a></section>
   </main>
-  <div data-site-footer></div>
 </body>
 </html>
