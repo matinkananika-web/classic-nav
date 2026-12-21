@@ -34,6 +34,12 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 .chapter .film-button{margin-top:32px}
 .chapter-foot{display:grid;justify-items:center}
 
+/* فقط در حالت ساده دیده می‌شود؛ در فیلم، همین سکه‌ها در صحنه عوض می‌شوند */
+.chapter-coin{width:clamp(200px,28vw,320px);height:auto;margin:0 auto 32px;filter:drop-shadow(0 22px 22px #12020799)}
+.film-links{display:flex;flex-wrap:wrap;gap:0 30px;justify-content:center}
+.film .chapter-coin{display:none}
+.film .film-links{justify-content:flex-start}
+
 /* فیلم */
 .film .film-track{height:560vh}
 .film .film-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--velvet-deep)}

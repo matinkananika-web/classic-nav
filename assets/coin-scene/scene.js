@@ -3,6 +3,13 @@
 // If WebGL is missing or fails, the still picture under the canvas stays visible.
 (() => {
 const BASE = 'assets/coin-scene/';
+// The next coins of the story: real photos of shop items, kept in their own colours. rim: average colour near the edge. gain: exposure that matches the original photo.
+const FACES = [
+{ file: 'face-ahmad.webp', gain: 0.76, rim: [0.427, 0.406, 0.355] },
+{ file: 'face-reza.webp', gain: 0.68, rim: [0.238, 0.238, 0.223] },
+{ file: 'face-mashhad.webp', gain: 1.0, rim: [0.223, 0.177, 0.083] },
+{ file: 'face-rial.webp', gain: 0.7, rim: [0.452, 0.413, 0.346] }
+];
 // Browsers refuse WebGL textures from file://, so a double-clicked page reads embedded copies instead.
 const sources = () => location.protocol !== 'file:'
 ? Promise.resolve({ plate: BASE + 'plate.webp', coin: BASE + 'coin.webp', relief: BASE + 'relief.webp' })
@@ -17,7 +24,7 @@ const pr = gl.createProgram();
 gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
 gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `
 precision highp float;
-uniform vec2 res,cen,anc,light;uniform float R,psc,time,yaw,pit,lift,lum,busy,sweep;
+uniform vec2 res,cen,anc,light;uniform float R,psc,time,yaw,pit,lift,lum,busy,sweep,real,gain;uniform vec3 rimc;
 uniform sampler2D plate,coin,relief;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 const float D=6.,H=.06;
@@ -26,7 +33,7 @@ vec3 toL(vec3 v){float c=cos(yaw),s=sin(yaw);v=vec3(c*v.x-s*v.z,v.y,s*v.x+c*v.z)
 vec3 shade(vec3 alb,vec3 N,vec3 P,float h,float glint){
  vec3 L=normalize(vec3(light,1.5)-P*.6),V=normalize(vec3(0.,0.,D)-P),Hh=normalize(L+V);
  float d=max(dot(N,L),0.),sp=max(dot(N,Hh),0.);
- vec3 tint=vec3(1.,.86,.66);
+ vec3 tint=mix(vec3(1.,.86,.66),vec3(1.,.97,.93),real);
  vec3 c=alb*(.34+1.05*d);
  c+=tint*alb*pow(sp,14.)*.75+tint*pow(sp,70.)*(.16+.55*h);
  c+=tint*glint*(.10+1.5*h*h)*(.35+alb);
@@ -38,7 +45,8 @@ vec4 hit(vec2 p){
  float t=(side*H-o.z)/d.z;vec3 q=o+d*t;float r=length(q.xy);
  if(t>0.&&r<1.){
   vec2 uv=vec2(q.x*side,q.y);vec2 tc=vec2(.5+uv.x*.4955,.5-uv.y*.4955);
-  vec3 a=texture2D(coin,tc).rgb,n=texture2D(relief,tc).rgb;a*=a;
+  vec3 a=texture2D(coin,tc).rgb,n=texture2D(relief,tc).rgb;a*=a*gain;
+  n=mix(n,vec3(.5,.5,.44),real);
   vec3 nl=normalize(vec3((n.r-.5)*1.9*side,(n.g-.5)*1.9,side));
   float s=uv.x*.86+uv.y*.5-sweep;float g=exp(-s*s*26.);
   vec3 P=C+toW(q);
@@ -48,7 +56,7 @@ vec4 hit(vec2 p){
  if(A>1e-5&&disc>0.){t=(-B-sqrt(disc))/A;q=o+d*t;if(t>0.&&abs(q.z)<H){
   float an=atan(q.y,q.x),re=sin(an*170.);vec3 nl=normalize(vec3(q.xy,0.)+vec3(-q.y,q.x,0.)*re*.55);
   float rim=smoothstep(H*.72,H,abs(q.z));
-  vec3 a=mix(vec3(.17,.125,.085)*(.75+.25*re),vec3(.34,.26,.18),rim);
+  vec3 a=mix(mix(vec3(.17,.125,.085),rimc*.55,real)*(.75+.25*re),mix(vec3(.34,.26,.18),rimc,real),rim);
   return vec4(shade(a,toW(nl),C+toW(q),.35+.5*rim,0.),1.);}}
  return vec4(0.);}
 void main(){
@@ -91,7 +99,17 @@ if (i) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TE
 else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 gl.uniform1i(gl.getUniformLocation(pr, ['plate', 'coin', 'relief'][i]), i);
 });
-const U = {}; ['res', 'cen', 'anc', 'light', 'R', 'psc', 'time', 'yaw', 'pit', 'lift', 'lum', 'busy', 'sweep'].forEach((n) => { U[n] = gl.getUniformLocation(pr, n); });
+const U = {}; ['res', 'cen', 'anc', 'light', 'R', 'psc', 'time', 'yaw', 'pit', 'lift', 'lum', 'busy', 'sweep', 'real', 'gain', 'rimc'].forEach((n) => { U[n] = gl.getUniformLocation(pr, n); });
+// Other faces load after the first coin is on screen; until one arrives, the current coin simply stays.
+gl.activeTexture(gl.TEXTURE1); const faces = [gl.getParameter(gl.TEXTURE_BINDING_2D)];
+const loadFaces = () => FACES.forEach((face, i) => load(BASE + face.file).then((im) => {
+const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+faces[i + 1] = tex;
+}).catch(() => {}));
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
 let mx = 0, my = 0, tx = 0, ty = 0, raf = 0, seen = true, born = performance.now(), k0 = -1e9, roll = 0, T = 0, last = born;
 const ease = (x) => 1 - Math.pow(1 - x, 4);
@@ -111,7 +129,13 @@ const psc = Math.max(hx / ax, hy / ay, (w - hx) / (1800 - ax), (h - hy) / (773 -
 const a = still ? 1 : Math.min((now - born) / 3400, 1), e = ease(a);
 const b = still ? 1 : Math.min((now - k0) / 2600, 1), eb = ease(b);
 const idle = still ? 0 : Math.min(Math.max((now - born - 2000) / 2500, 0), 1);
-const yaw = (e - 1) * Math.PI * 3.5 + (eb - 1) * Math.PI * 4 + roll * Math.PI * 2 + (pose ? pose.turn * Math.PI * 2 : 0) + idle * (Math.sin(T * .55) * .20 + mx * .34);
+const drift = (pose ? pose.turn * Math.PI * 2 : 0) + idle * (Math.sin(T * .55) * .20 + mx * .34);
+const yaw = (e - 1) * Math.PI * 3.5 + (eb - 1) * Math.PI * 4 + roll * Math.PI * 2 + drift;
+// The coin is swapped exactly when it is seen edge-on, a quarter turn into each move.
+let side = Math.min(Math.max(Math.floor(drift / (Math.PI * 2) + .75), 0), FACES.length);
+while (side && !faces[side]) side--;
+gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, faces[side]);
+gl.uniform1f(U.real, side ? 1 : 0); gl.uniform1f(U.gain, side ? FACES[side - 1].gain : 1); gl.uniform3fv(U.rimc, side ? FACES[side - 1].rim : [0, 0, 0]);
 const pit = (1 - e) * .5 + idle * (Math.sin(T * .41 + 1) * .07 + my * .24);
 const lift = .22 + (1 - e) * 1.5 + Math.sin(Math.PI * Math.min(b, 1)) * .55 * (b < 1 ? 1 : 0) + idle * Math.sin(T * .7) * .04;
 const cyc = (T % 6.5) / 6.5;
@@ -129,7 +153,7 @@ const move = (ev) => { const r = cv.getBoundingClientRect(); if (ev.pointerType 
 const ro = new ResizeObserver(go), io = new IntersectionObserver((x) => { seen = x[x.length - 1].isIntersecting; if (seen) go(); });
 window.addEventListener('pointermove', move); mq.addEventListener('change', go); ro.observe(cv); io.observe(cv);
 button.addEventListener('click', () => { const n = performance.now(); if (!mq.matches && n - k0 > 2600 && n - born > 3400) k0 = n; });
-draw(performance.now()); cv.style.opacity = 1; document.documentElement.classList.add('scene-on'); go();
+draw(performance.now()); cv.style.opacity = 1; document.documentElement.classList.add('scene-on'); go(); loadFaces();
 }
 start(document.querySelector('[data-coin-canvas]'), document.querySelector('[data-coin-spin]')).catch(() => {}).then(() => { if (!document.documentElement.classList.contains('scene-on')) dispatchEvent(new Event('coin-scene-off')); });
 })();

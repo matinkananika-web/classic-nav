@@ -53,7 +53,7 @@
       const reach = Math.abs(d);
       const seen = smooth(clamp((.5 - reach) / .2, 0, 1));
       // متن از پایین می‌آید و به بالا می‌رود؛ تیتر جلوتر از توضیح.
-      [...chapter.children].forEach((part, k) => {
+      [...chapter.children].filter(part => part.tagName !== 'IMG').forEach((part, k) => {
         part.style.opacity = i === 0 && d <= 0 ? 1 : smooth(clamp((.5 - reach - k * .025) / .2, 0, 1));
         part.style.transform = `translate3d(0, ${(-d * (56 + k * 34)).toFixed(2)}px, 0)`;
       });
