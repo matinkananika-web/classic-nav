@@ -93,11 +93,15 @@
   }));
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', wake);
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => {
-    root.classList.toggle('film', !event.matches && root.classList.contains('scene-on'));
-    chapters.forEach(c => c.querySelectorAll('*').forEach(e => { e.style.opacity = e.style.transform = ''; }));
+  // بدون فیلم، همه‌ی فصل‌ها باید ساده و خوانا زیر هم دیده شوند.
+  function setFilm(on) {
+    cancelAnimationFrame(frame); frame = 0;
+    root.classList.toggle('film', on);
+    if (!on) chapters.forEach(c => c.querySelectorAll('*').forEach(e => { e.style.opacity = e.style.transform = ''; }));
     wake();
-  });
+  }
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => setFilm(!event.matches && root.classList.contains('scene-on')));
+  addEventListener('coin-scene-off', () => setFilm(false));
   if (active()) { current = target(); paint(); }
   wake();
 })();

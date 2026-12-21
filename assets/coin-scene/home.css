@@ -5,7 +5,7 @@
 
 /* هدر روی مخمل */
 [data-page=home] .site-header{position:fixed;inset:0 0 auto;z-index:20;background:transparent;color:var(--ivory-ink);transition:background-color .3s ease}
-.past-film [data-page=home] .site-header,[data-page=home] .site-header:has([aria-expanded=true]){background:var(--velvet)}
+html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-header,[data-page=home] .site-header:has([aria-expanded=true]){background:var(--velvet)}
 [data-page=home] .site-header .brand img,[data-page=home] .site-footer .footer-brand img{content:url(logo-light.webp)}
 [data-page=home] .main-nav a,[data-page=home] .mobile-nav a{color:var(--ivory-ink)}
 [data-page=home] .main-nav a:hover{color:var(--silver-gold)}
@@ -21,6 +21,7 @@
 
 /* حالت ساده: بدون WebGL یا با «حرکت کم»؛ فصل‌ها زیر هم */
 .film-stage{position:relative;color:var(--ivory-ink);background:var(--velvet)}
+.film-still{display:block;padding-top:84px}
 .film-still img{width:100%;height:min(78vh,56vw);min-height:420px;object-fit:cover}
 .film-stage canvas,.film-spin{display:none}
 .chapter{max-width:760px;margin-inline:auto;padding:clamp(56px,8vw,110px) 24px;text-align:center}

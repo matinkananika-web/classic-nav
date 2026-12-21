@@ -131,5 +131,5 @@ window.addEventListener('pointermove', move); mq.addEventListener('change', go);
 button.addEventListener('click', () => { const n = performance.now(); if (!mq.matches && n - k0 > 2600 && n - born > 3400) k0 = n; });
 draw(performance.now()); cv.style.opacity = 1; document.documentElement.classList.add('scene-on'); go();
 }
-start(document.querySelector('[data-coin-canvas]'), document.querySelector('[data-coin-spin]')).then(() => { if (!document.documentElement.classList.contains('scene-on')) document.documentElement.classList.remove('film'); }, () => document.documentElement.classList.remove('film'));
+start(document.querySelector('[data-coin-canvas]'), document.querySelector('[data-coin-spin]')).catch(() => {}).then(() => { if (!document.documentElement.classList.contains('scene-on')) dispatchEvent(new Event('coin-scene-off')); });
 })();
