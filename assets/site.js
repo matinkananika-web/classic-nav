@@ -16,7 +16,6 @@
   const dm = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".8" fill="currentColor" stroke="none"/></svg>';
   const findIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.7 4.7"/></svg>';
   const savedIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.2 20.8V4.7A1.7 1.7 0 0 1 7 3h10a1.7 1.7 0 0 1 1.8 1.7v16.1L12 16.6Z"/></svg>';
-  const userIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20.2c.4-3.6 3.2-5.7 6.8-5.7s6.4 2.1 6.8 5.7"/></svg>';
 
   const readSaved = () => {
     try { return JSON.parse(localStorage.getItem('classic-nav-saved') || '[]'); }
@@ -30,21 +29,20 @@
 
   const page = document.body.dataset.page || 'home';
   const nav = [
-    ['خانه', 'index.html', 'home'], ['ویترین کالاها', 'shop.html', 'shop'],
-    ['قصه‌ها', 'story.html', 'story'], ['راهنمای اصالت', 'guide.html', 'guide'],
-    ['درباره‌ی ما', 'about.html', 'about'], ['ورود', 'login.html', 'login']
+    ['ویترین', 'shop.html', 'shop'], ['قصه‌ها', 'story.html', 'story'],
+    ['راهنمای اصالت', 'guide.html', 'guide'], ['درباره‌ی ما', 'about.html', 'about']
   ];
   const header = `<header class="site-header"><div class="wrap header-inner">
     <button class="icon-button mobile-menu-button" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav" data-menu-toggle><span class="hamburger"><i></i><i></i><i></i></span></button>
-    <a class="brand" href="index.html" aria-label="کلاسیک ناو، صفحه‌ی اصلی"><img src="assets/logo.svg" alt="کلاسیک ناو · سکه و اسکناس ایران"></a>
     <nav class="main-nav" aria-label="فهرست اصلی">${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=live21"> <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount" aria-hidden="true" hidden></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button><a class="icon-button login-trigger" href="login.html" aria-label="ورود به حساب کاربری">${userIcon}</a><a class="header-insta" href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="صفحه‌ی کلاسیک ناو در اینستاگرام">${dm}<span>اینستاگرام</span></a></div>
+    <a class="brand" href="index.html" aria-label="کلاسیک ناو، صفحه‌ی اصلی"><img src="assets/coin-scene/logo.webp" alt="" width="900" height="253"></a>
+    <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=live21"> <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount" aria-hidden="true" hidden></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button></div>
   </div><div id="mobile-nav" class="mobile-nav" data-mobile-nav hidden>${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}<span>←</span></a>`).join('')}</div></header>
   <div id="bagAnnouncement" class="visually-hidden" role="status" aria-atomic="true"></div>
   <aside id="bagMessage" aria-label="وضعیت سبد خرید" hidden><span></span><a href="cart.html?v=live21">دیدن سبد خرید</a><button type="button" aria-label="بستن پیام">×</button></aside>
   <dialog class="site-dialog" data-search-dialog aria-labelledby="search-title"><form method="dialog" class="dialog-top"><strong id="search-title">جست‌وجو در ویترین</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><label class="search-field">${findIcon}<input type="search" aria-label="نام، دوره، سریال یا کد کالا" placeholder="نام، دوره، سریال یا کد کالا…" autocomplete="off" data-search-input></label><div class="search-results" data-search-results></div><a class="dialog-footer-link" href="shop.html">مشاهده‌ی همه‌ی کالاها ←</a></dialog>
   <dialog class="site-dialog saved-dialog" data-saved-dialog aria-labelledby="saved-title"><form method="dialog" class="dialog-top"><strong id="saved-title">علاقه‌مندی‌ها</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><div class="saved-results" data-saved-results></div></dialog>`;
-  const footer = `<footer class="site-footer"><div class="wrap footer-top"><a class="footer-brand" href="index.html"><img src="assets/logo.svg" alt="کلاسیک ناو · سکه و اسکناس ایران"></a><p>نقره <i>·</i> اسکناس <i>·</i> سکه <i>·</i> کلکسیونی <i>·</i> آنتیک</p><div class="footer-social"><a href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کلاسیک ناو">${dm}</a></div></div><div class="wrap footer-nav">${nav.map(([title, href]) => `<a href="${href}">${title}</a>`).join('')}</div><div class="wrap footer-bottom"><p>کلاسیک ناو فقط فروشنده است و از مردم سکه نمی‌خرد.</p><span>قصه‌ی هر قطعه، بخشی از ارزش آن است.</span></div></footer>`;
+  const footer = `<footer class="site-footer"><div class="wrap footer-top"><a class="footer-brand" href="index.html"><img src="assets/coin-scene/logo.webp" alt="کلاسیک ناو، سکه و اسکناس ایران" width="900" height="253"></a><p>نقره <i>·</i> اسکناس <i>·</i> سکه <i>·</i> کلکسیونی <i>·</i> آنتیک</p><div class="footer-social"><a href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کلاسیک ناو">${dm}</a></div></div><div class="wrap footer-nav">${nav.map(([title, href]) => `<a href="${href}">${title}</a>`).join('')}</div><div class="wrap footer-bottom"><p>کلاسیک ناو فقط فروشنده است و از مردم سکه نمی‌خرد.</p><span>قصه‌ی هر قطعه، بخشی از ارزش آن است.</span></div></footer>`;
   $('[data-site-header]')?.insertAdjacentHTML('beforeend', header);
   $('[data-site-footer]')?.insertAdjacentHTML('beforeend', footer);
 
@@ -139,7 +137,11 @@
         previousResults = resultKey;
       }
       const count = visible.length;
-      if (resultCount) resultCount.textContent = minimum > maximum ? "حداقل قیمت باید کمتر از حداکثر یا برابر با آن باشد." : `${money(count)} کالا نمایش داده می‌شود`;
+      const extra = [era !== 'all', rulerFilter.value !== 'all', minInput.value !== '' || maxInput.value !== ''].filter(Boolean).length;
+      const filterCount = $('[data-filter-count]');
+      if (filterCount) filterCount.textContent = extra ? ` (${money(extra)})` : '';
+      $('[data-clear]').hidden = !extra && activeFilter === 'all' && !queryInput.value;
+      if (resultCount) resultCount.textContent = minimum > maximum ? "حداقل قیمت باید کمتر از حداکثر یا برابر با آن باشد." : `${money(count)} کالا`;
       const empty = $('[data-empty]'); if (empty) empty.hidden = count > 0;
     }
     buttons.forEach(button => button.addEventListener('click', () => {
@@ -157,6 +159,9 @@
       arrange();
     });
     sort?.addEventListener('change', arrange);
+    const more = $('.catalog-more');
+    document.addEventListener('click', event => { if (more?.open && !more.contains(event.target)) more.open = false; });
+    more?.addEventListener('keydown', event => { if (event.key === 'Escape') { more.open = false; $('summary', more).focus(); } });
     queryInput?.addEventListener('input', arrange);
     eraFilter.addEventListener('change', () => { selectRulers(rulerFilter.value); arrange(); });
     rulerFilter.addEventListener('change', arrange);
@@ -296,6 +301,7 @@
 
   function refreshSaved() {
     $$('[data-save-count]').forEach(el => el.textContent = saved.size ? money(saved.size) : '');
+    $$('[data-open-saved]').forEach(el => el.hidden = !saved.size);
     $$('[data-save]').forEach(button => {
       const on = saved.has(button.dataset.save);
       button.classList.toggle('is-saved', on); button.setAttribute('aria-pressed', String(on));
