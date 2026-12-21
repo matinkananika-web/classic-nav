@@ -22,6 +22,9 @@ $find     = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="cur
 	<nav class="main-nav" aria-label="فهرست اصلی"><?php classicnav_nav(); ?></nav>
 	<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="کلاسیک ناو، صفحه‌ی اصلی"><img src="<?php echo esc_url( $logo ); ?>" alt="" width="900" height="253"></a>
 	<div class="header-actions">
+		<?php if ( function_exists( 'wc_get_page_permalink' ) ) : ?>
+		<a class="icon-button account-link" aria-label="<?php echo is_user_logged_in() ? 'حساب من' : 'ورود یا ساخت حساب'; ?>" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg></a>
+		<?php endif; ?>
 		<a class="icon-button bag" aria-label="سبد خرید" href="<?php echo esc_url( $cart_url ); ?>"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><?php echo classicnav_bag_count_markup(); // phpcs:ignore ?></a>
 		<button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search><?php echo $find; // phpcs:ignore ?></button>
 	</div>

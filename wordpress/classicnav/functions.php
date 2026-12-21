@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '1.1.0' );
+define( 'CLASSICNAV_VERSION', '1.2.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/product-fields.php';

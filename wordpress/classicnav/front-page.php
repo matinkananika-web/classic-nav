@@ -54,6 +54,26 @@ $stories  = classicnav_page_url_by_template( 'templates/page-stories.php', $shop
 		<a class="text-link" href="<?php echo esc_url( $stories ); ?>">خواندن قصه‌ها</a>
 	</section>
 
+	<?php if ( ! is_user_logged_in() && function_exists( 'wc_get_page_permalink' ) ) : ?>
+		<section class="join wrap" aria-labelledby="join-title">
+			<div class="join-card">
+				<div class="join-copy">
+					<h2 id="join-title">حساب خودتان را بسازید</h2>
+					<p>با شماره‌ی موبایل یا ایمیل، در کمتر از یک دقیقه. رمز لازم نیست؛ هر بار یک کد برایتان می‌فرستیم.</p>
+					<ul>
+						<li>پیگیری همه‌ی سفارش‌ها در یک جا</li>
+						<li>آدرس‌تان ذخیره می‌شود و دوباره نمی‌نویسید</li>
+						<li>خرید سریع‌تر، بدون پر کردن دوباره‌ی فرم</li>
+					</ul>
+				</div>
+				<div class="join-actions">
+					<a class="join-button" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>">ساخت حساب</a>
+					<a class="join-link" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>">حساب دارم، وارد می‌شوم</a>
+				</div>
+			</div>
+		</section>
+	<?php endif; ?>
+
 	<section class="home-promise wrap" aria-label="خرید از کلاسیک ناو">
 		<div><h3>قیمت کنار عکس</h3><p>قیمت بیشتر قطعه‌ها کنار عکسشان نوشته شده؛ بقیه را با واتس‌اپ، تلگرام یا فرم تماس بپرسید.</p></div>
 		<div><h3>ضمانت اصالت</h3><p>اگر قطعه‌ای که خریده‌اید اصل نباشد، کل پولتان برمی‌گردد.</p></div>
