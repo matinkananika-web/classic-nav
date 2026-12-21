@@ -13,6 +13,13 @@
   function animate(element, frames, options) {
     if (!reduceMotion.matches) return element?.animate?.(frames, options);
   }
+  // راه‌های ارتباط: واتس‌اپ و تلگرام هر دو با همان شماره.
+  const PHONE = '989125251251';
+  const waLink = text => `https://wa.me/${PHONE}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+  const tgLink = `https://t.me/+${PHONE}`;
+  const waIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 20l1.1-4A8.6 8.6 0 1 1 8.6 19z"/><path d="M9 8.4c.2-.5.7-.6 1-.3l.8 1.6c.1.3 0 .6-.3.9l-.4.4a6 6 0 0 0 2.9 2.9l.4-.4c.3-.3.6-.4.9-.3l1.6.8c.3.3.2.8-.3 1-1.2.8-3.3.3-5.1-1.5S8.2 9.6 9 8.4z"/></svg>';
+  const tgIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.4 2.2L18 7.6l-6.6 7.2 6 4.6z"/><path d="M9.4 13.4 10 19l2.6-3"/></svg>';
+  window.CLASSIC_NAV_CONTACT = { waLink, tgLink };
   const dm = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".8" fill="currentColor" stroke="none"/></svg>';
   const findIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.7 4.7"/></svg>';
   const savedIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.2 20.8V4.7A1.7 1.7 0 0 1 7 3h10a1.7 1.7 0 0 1 1.8 1.7v16.1L12 16.6Z"/></svg>';
@@ -59,7 +66,7 @@
   <aside id="bagMessage" aria-label="وضعیت سبد خرید" hidden><span></span><a href="cart.html?v=live21">دیدن سبد خرید</a><button type="button" aria-label="بستن پیام">×</button></aside>
   <dialog class="site-dialog" data-search-dialog aria-labelledby="search-title"><form method="dialog" class="dialog-top"><strong id="search-title">جست‌وجو در ویترین</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><label class="search-field">${findIcon}<input type="search" aria-label="نام، دوره، سریال یا کد کالا" placeholder="نام، دوره، سریال یا کد کالا…" autocomplete="off" data-search-input></label><div class="search-results" data-search-results></div><a class="dialog-footer-link" href="shop.html">مشاهده‌ی همه‌ی کالاها ←</a></dialog>
   <dialog class="site-dialog saved-dialog" data-saved-dialog aria-labelledby="saved-title"><form method="dialog" class="dialog-top"><strong id="saved-title">علاقه‌مندی‌ها</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><div class="saved-results" data-saved-results></div></dialog>`;
-  const footer = `<footer class="site-footer"><div class="wrap footer-top"><a class="footer-brand" href="index.html"><img src="assets/coin-scene/logo.webp" alt="کلاسیک ناو، سکه و اسکناس ایران" width="900" height="253"></a><p>نقره <i>·</i> اسکناس <i>·</i> سکه <i>·</i> کلکسیونی <i>·</i> آنتیک</p><div class="footer-social"><a href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کلاسیک ناو">${dm}</a></div></div><div class="wrap footer-nav">${nav.map(([title, href]) => `<a href="${href}">${title}</a>`).join('')}</div><div class="wrap footer-bottom"><p>کلاسیک ناو فقط فروشنده است و از مردم سکه نمی‌خرد.</p><span>قصه‌ی هر قطعه، بخشی از ارزش آن است.</span></div></footer>`;
+  const footer = `<footer class="site-footer"><div class="wrap footer-top"><a class="footer-brand" href="index.html"><img src="assets/coin-scene/logo.webp" alt="کلاسیک ناو، سکه و اسکناس ایران" width="900" height="253"></a><p>نقره <i>·</i> اسکناس <i>·</i> سکه <i>·</i> کلکسیونی <i>·</i> آنتیک</p><div class="footer-social"><a href="https://www.instagram.com/classic.nav/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کلاسیک ناو">${dm}</a><a href="${waLink()}" target="_blank" rel="noopener noreferrer" aria-label="واتس‌اپ کلاسیک ناو">${waIcon}</a><a href="${tgLink}" target="_blank" rel="noopener noreferrer" aria-label="تلگرام کلاسیک ناو">${tgIcon}</a></div></div><div class="wrap footer-nav">${nav.map(([title, href]) => `<a href="${href}">${title}</a>`).join('')}</div><div class="wrap footer-bottom"><p>کلاسیک ناو فقط فروشنده است و از مردم سکه نمی‌خرد.</p><span>قصه‌ی هر قطعه، بخشی از ارزش آن است.</span></div></footer>`;
   $('[data-site-header]')?.insertAdjacentHTML('beforeend', header);
   $('[data-site-footer]')?.insertAdjacentHTML('beforeend', footer);
 
@@ -208,7 +215,15 @@
       $('.availability').textContent = product.archive ? 'فروشی نیست' : 'استعلام موجودی از فروشگاه';
       const inquiry = $('.detail-info > p.shipping-note');
       if (product.archive) inquiry.hidden = true;
-      else inquiry.innerHTML = '<a class="text-link" href="https://www.instagram.com/classic.nav/">استعلام از کلاسیک ناو در اینستاگرام ←</a>';
+      else inquiry.innerHTML = `<a class="text-link" href="${waLink(`سلام، قیمت و موجودی «${product.name}» (کد ${product.id.toUpperCase()}) را می‌خواستم.`)}" target="_blank" rel="noopener noreferrer">استعلام قیمت در واتس‌اپ ←</a>`;
+    }
+    // پرسیدن درباره‌ی همین کالا؛ پیام آماده اسم و کد کالا را دارد.
+    if (!product.archive) {
+      const ask = document.createElement('div');
+      ask.className = 'ask-row';
+      const note = `سلام، درباره‌ی «${product.name}» (کد ${product.id.toUpperCase()}) سؤال دارم.\n${location.href}`;
+      ask.innerHTML = `<span>سؤال درباره‌ی این کالا</span><a href="${waLink(note)}" target="_blank" rel="noopener noreferrer">${waIcon}واتس‌اپ</a><a href="${tgLink}" target="_blank" rel="noopener noreferrer">${tgIcon}تلگرام</a>`;
+      $('.detail-info > p.shipping-note')?.after(ask);
     }
     const orderCode = $('[data-order-code]');
     if (orderCode) {

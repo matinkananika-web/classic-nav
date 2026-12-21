@@ -233,3 +233,17 @@ main:focus{outline:none}
 }
 
 .detail-price strong{font-size:clamp(20px,2vw,26px)}
+
+/* راه‌های ارتباط */
+.footer-social{display:flex;gap:8px}
+.footer-social svg,.ask-row svg{stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.ask-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px;color:var(--muted);font-size:14px}
+.ask-row span{margin-inline-end:4px}
+.ask-row a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--ivory);color:var(--ink);font-weight:600;transition:background-color .2s ease,color .2s ease,transform .3s var(--spring)}
+.ask-row a svg{width:19px;height:19px}
+@media(hover:hover){.ask-row a:hover{background:var(--wine);color:#fff;transform:translateY(-2px)}}
+.ask-row a:active{transform:scale(.96)}
+.contact-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.contact-list a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--ivory);color:var(--ink);font-size:15px;font-weight:600;transition:background-color .2s ease,color .2s ease,transform .3s var(--spring)}
+@media(hover:hover){.contact-list a:hover{background:var(--wine);color:#fff;transform:translateY(-2px)}}
+.guide-actions .guide-wa{background:var(--ivory);color:var(--ink)}
