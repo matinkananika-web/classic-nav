@@ -1,0 +1,41 @@
+/* خانه‌های کد ورود */
+.otp{--otp-bg:var(--ivory,#f6f5f4);--otp-ink:var(--ink,#1e1718);--otp-accent:var(--wine,#6b1a2c);--otp-bad:#c0392b;--otp-good:#2f8f55;--otp-ease:cubic-bezier(.23,1,.32,1);position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;direction:ltr;transition:gap .45s var(--otp-ease)}
+.otp .otp-input{position:absolute;inset:0;z-index:2;width:100%;height:100%;padding:0;border:0;outline:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;letter-spacing:0;cursor:text;-webkit-text-fill-color:transparent}
+.otp .otp-input::selection{background:transparent}
+.otp b{position:relative;display:grid;place-items:center;height:58px;border-radius:12px;background:var(--otp-bg);color:var(--otp-ink);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;transform-origin:0 100%;transition:background-color .25s ease,color .25s ease,box-shadow .25s ease,border-radius .45s var(--otp-ease)}
+.otp b i{font-style:normal;animation:otp-pop .28s var(--otp-ease)}
+.otp b.is-active{background:#fff;box-shadow:inset 0 0 0 1.5px var(--otp-accent)}
+.otp b.is-active:empty::after{content:"";width:2px;height:26px;border-radius:1px;background:var(--otp-accent);animation:otp-blink 1s steps(1) infinite}
+@keyframes otp-pop{from{opacity:0;transform:translateY(6px) scale(.7)}}
+@keyframes otp-blink{50%{opacity:0}}
+
+/* کد غلط: دومینو */
+.otp.is-wrong b{background:#fbe9e9;color:var(--otp-bad);box-shadow:inset 0 0 0 1.5px var(--otp-bad);animation:otp-domino .9s var(--otp-ease) calc(var(--i) * 70ms) both}
+.otp.is-wrong b i{animation:otp-spill .7s cubic-bezier(.4,0,.8,.6) calc(120ms + var(--i) * 70ms) forwards}
+@keyframes otp-domino{
+  0%{transform:none}
+  22%{transform:rotate(-26deg) translateY(2px)}
+  34%{transform:rotate(-20deg) translateY(2px)}
+  70%{transform:rotate(-20deg) translateY(2px)}
+  100%{transform:none}
+}
+@keyframes otp-spill{
+  to{opacity:0;transform:translate(var(--dx,0),var(--dy,60px)) rotate(var(--r,90deg)) scale(.8)}
+}
+
+/* کد درست: نوار سبز */
+.otp.is-right{gap:0}
+.otp.is-right b{background:var(--otp-good);color:#fff;box-shadow:none;border-radius:0}
+.otp.is-right b:first-of-type{border-radius:29px 0 0 29px}
+.otp.is-right b:last-of-type{border-radius:0 29px 29px 0}
+.otp.is-right b i{transition:opacity .2s ease .3s;opacity:0}
+.otp-done{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:18px;font-weight:800;direction:rtl;opacity:0;transform:scale(.85);pointer-events:none;transition:opacity .3s ease,transform .45s var(--otp-ease)}
+.otp-done::before{content:"";width:20px;height:11px;border:solid currentColor;border-width:0 0 3px 3px;transform:translateY(-3px) rotate(-45deg)}
+.otp.is-right .otp-done{opacity:1;transform:none;transition-delay:.35s}
+
+@media(max-width:380px){.otp{gap:6px}.otp b{height:52px;font-size:21px}}
+@media(prefers-reduced-motion:reduce){
+  .otp,.otp b{transition:none}
+  .otp b i,.otp.is-wrong b,.otp.is-wrong b i{animation:none}
+  .otp-done{transition:none}
+}

@@ -20,7 +20,9 @@ add_action( 'wp_enqueue_scripts', function () {
 	$url = plugins_url( 'assets/', __DIR__ . '/../classicnav-login.php' );
 	wp_enqueue_style( 'cnl', $url . 'login.css', array(), CNL_VERSION );
 	if ( ! is_user_logged_in() ) {
-		wp_enqueue_script( 'cnl', $url . 'login.js', array(), CNL_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+		wp_enqueue_style( 'cnl-otp', $url . 'otp.css', array(), CNL_VERSION );
+		wp_enqueue_script( 'cnl-otp', $url . 'otp.js', array(), CNL_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+		wp_enqueue_script( 'cnl', $url . 'login.js', array( 'cnl-otp' ), CNL_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 		wp_localize_script( 'cnl', 'CNL', array(
 			'ajax'  => admin_url( 'admin-ajax.php' ),
 			'nonce' => wp_create_nonce( 'cnl' ),

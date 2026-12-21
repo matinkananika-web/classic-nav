@@ -45,7 +45,7 @@ do_action( 'woocommerce_before_customer_login_form' );
 			<p class="cnl-sent">کد ۶ رقمی برای <bdi dir="ltr" data-sent-to></bdi> فرستاده شد.</p>
 			<label class="cnl-field">
 				<span>کد ورود</span>
-				<span class="cnl-input"><input name="code" class="cnl-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="––––––" dir="ltr"></span>
+				<input name="code" class="cnl-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr">
 			</label>
 			<button class="button button-dark cnl-submit" type="submit">ورود</button>
 			<div class="cnl-again"><button type="button" data-change>تغییر <?php echo $phone_on && $email_on ? 'شماره یا ایمیل' : ( $phone_on ? 'شماره' : 'ایمیل' ); ?></button><button type="button" data-resend disabled>فرستادن دوباره <span data-timer></span></button></div>

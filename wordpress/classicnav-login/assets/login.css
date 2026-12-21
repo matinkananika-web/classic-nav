@@ -19,7 +19,6 @@
 .cnl-input:focus-within{background:#fff;box-shadow:inset 0 0 0 1.5px var(--cnl-wine)}
 .cnl-input input{flex:1;width:100%;min-width:0;min-height:52px;padding:0 16px;border:0;outline:0;background:none;color:var(--cnl-ink);font:inherit;font-size:16px}
 .cnl-input input[dir=ltr]{text-align:left}
-.cnl-code{text-align:center!important;letter-spacing:.5em;font-size:22px!important;font-variant-numeric:tabular-nums}
 .cnl-submit{width:100%;min-height:52px;border:0;border-radius:26px;background:var(--cnl-wine);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:transform .35s var(--cnl-spring),box-shadow .35s var(--cnl-spring),opacity .2s ease}
 @media(hover:hover){.cnl-submit:hover{transform:translateY(-3px);box-shadow:0 12px 26px -10px #4d10208c}}
 .cnl-submit:active{transform:scale(.97);box-shadow:none}
