@@ -136,3 +136,15 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
   .nightly{display:grid;justify-items:start}
 }
 @media(prefers-reduced-motion:reduce){.film-button:active,.tray .card-image-link:hover .collectible-image,.eras a:hover img{transform:none}}
+
+/* ساخت حساب */
+.join{background:#f3efee;padding-block:0 clamp(80px,9vw,140px)}
+.join-card{display:grid;grid-template-columns:minmax(0,1.3fr) auto;align-items:center;gap:clamp(28px,5vw,80px);padding:clamp(32px,5vw,64px);border-radius:28px;background:radial-gradient(120% 140% at 85% 0%,#5a1828 0%,var(--velvet) 45%,var(--velvet-deep) 100%);color:var(--ivory-ink);box-shadow:0 40px 80px -40px #2a0711aa}
+.join h2{margin:0;font-size:clamp(24px,2.6vw,40px);font-weight:900;line-height:1.5}
+.join p{margin:10px 0 0;color:var(--ivory-soft);font-size:clamp(15px,1.15vw,18px);line-height:1.9;max-width:46ch}
+.join ul{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.join li{padding:7px 14px;border-radius:18px;background:#ffffff14;color:var(--ivory-ink);font-size:14px}
+.join li::before{content:"✓";margin-inline-end:7px;color:var(--silver-gold)}
+.join-actions{display:grid;justify-items:center;gap:10px}
+.join .film-button{min-width:220px}
+@media(max-width:700px){.join-card{grid-template-columns:1fr;border-radius:22px}.join-actions{justify-items:stretch}.join .film-link{justify-content:center}}
