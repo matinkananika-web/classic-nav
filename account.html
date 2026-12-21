@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff">
+  <title>حساب کاربری | کلاسیک ناو</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/site.css?v=white1">
+  <link rel="stylesheet" href="assets/white.css?v=6">
+  <link rel="stylesheet" href="assets/account.css?v=1">
+  <script defer src="assets/products.js?v=stories30"></script>
+  <script defer src="assets/site.js?v=white7"></script>
+  <script defer src="assets/account.js?v=1"></script>
+</head>
+<body data-page="account">
+  <a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
+  <div data-site-header></div>
+  <main id="main-content" tabindex="-1" class="wrap account-main">
+
+    <!-- ورود و ثبت‌نام: یک راه برای هر دو؛ اگر حسابی نباشد، ساخته می‌شود. -->
+    <section class="auth" data-auth aria-labelledby="auth-title">
+      <div class="auth-card">
+        <h1 id="auth-title">ورود یا ثبت‌نام</h1>
+        <p class="auth-intro">با شماره‌ی موبایل یا ایمیل وارد شوید. اگر بار اول است، حسابتان همین‌جا ساخته می‌شود.</p>
+
+        <div class="auth-tabs" role="tablist" aria-label="روش ورود">
+          <button type="button" role="tab" id="tab-phone" aria-selected="true" aria-controls="auth-form" data-method="phone">شماره‌ی موبایل</button>
+          <button type="button" role="tab" id="tab-email" aria-selected="false" aria-controls="auth-form" data-method="email" tabindex="-1">ایمیل</button>
+          <i class="auth-tabs-ink" aria-hidden="true"></i>
+        </div>
+
+        <form id="auth-form" class="auth-form" data-send-form novalidate role="tabpanel" aria-labelledby="tab-phone">
+          <label class="auth-field" data-phone-field>
+            <span>شماره‌ی موبایل</span>
+            <span class="auth-input"><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲ ۳۴۵ ۶۷۸۹" dir="ltr"></span>
+          </label>
+          <label class="auth-field" data-email-field hidden>
+            <span>ایمیل</span>
+            <span class="auth-input"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr"></span>
+          </label>
+          <button class="button button-dark auth-submit" type="submit">فرستادن کد ورود</button>
+        </form>
+
+        <form class="auth-form" data-verify-form novalidate hidden>
+          <p class="auth-sent">کد ۶ رقمی برای <bdi dir="ltr" data-sent-to></bdi> فرستاده شد.</p>
+          <label class="auth-field">
+            <span>کد ورود</span>
+            <span class="auth-input"><input name="code" class="auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="––––––" dir="ltr"></span>
+          </label>
+          <button class="button button-dark auth-submit" type="submit">ورود</button>
+          <div class="auth-again"><button type="button" data-change>تغییر شماره یا ایمیل</button><button type="button" data-resend disabled>فرستادن دوباره <span data-timer></span></button></div>
+        </form>
+
+        <p class="auth-message" data-auth-message role="status" aria-live="polite"></p>
+        <p class="auth-privacy">شماره و ایمیل شما فقط برای ورود و پیگیری سفارش استفاده می‌شود.</p>
+      </div>
+    </section>
+
+    <!-- پنل مشتری -->
+    <section class="panel" data-panel hidden aria-labelledby="panel-title">
+      <header class="panel-head">
+        <div>
+          <h1 id="panel-title">سلام<span data-hello-name></span></h1>
+          <p data-hello-id></p>
+        </div>
+        <button type="button" class="panel-logout" data-logout>خروج</button>
+      </header>
+
+      <div class="panel-grid">
+        <nav class="panel-nav" aria-label="بخش‌های حساب">
+          <a href="#orders" data-tab="orders" aria-current="page">سفارش‌های من</a>
+          <a href="#saved" data-tab="saved">علاقه‌مندی‌ها <small data-saved-count></small></a>
+          <a href="#addresses" data-tab="addresses">آدرس‌ها</a>
+          <a href="#profile" data-tab="profile">اطلاعات حساب</a>
+        </nav>
+
+        <div class="panel-body">
+          <section id="orders" data-pane="orders" aria-label="سفارش‌های من">
+            <div data-orders></div>
+          </section>
+
+          <section id="saved" data-pane="saved" aria-label="علاقه‌مندی‌ها" hidden>
+            <div class="panel-saved" data-saved></div>
+          </section>
+
+          <section id="addresses" data-pane="addresses" aria-label="آدرس‌ها" hidden>
+            <div data-address-list></div>
+            <form class="panel-form" data-address-form novalidate>
+              <h2>افزودن آدرس</h2>
+              <label class="auth-field"><span>نام گیرنده</span><span class="auth-input"><input name="name" autocomplete="name" required></span></label>
+              <label class="auth-field"><span>شماره‌ی گیرنده</span><span class="auth-input"><input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required></span></label>
+              <div class="panel-row">
+                <label class="auth-field"><span>استان</span><span class="auth-input"><input name="province" autocomplete="address-level1" required></span></label>
+                <label class="auth-field"><span>شهر</span><span class="auth-input"><input name="city" autocomplete="address-level2" required></span></label>
+              </div>
+              <label class="auth-field"><span>نشانی کامل</span><span class="auth-input"><textarea name="line" rows="2" autocomplete="street-address" required></textarea></span></label>
+              <label class="auth-field"><span>کد پستی</span><span class="auth-input"><input name="postal" inputmode="numeric" maxlength="10" dir="ltr" required></span></label>
+              <button class="button button-dark" type="submit">ذخیره‌ی آدرس</button>
+            </form>
+          </section>
+
+          <section id="profile" data-pane="profile" aria-label="اطلاعات حساب" hidden>
+            <form class="panel-form" data-profile-form novalidate>
+              <label class="auth-field"><span>نام و نام خانوادگی</span><span class="auth-input"><input name="full_name" autocomplete="name"></span></label>
+              <label class="auth-field"><span>شماره‌ی موبایل</span><span class="auth-input"><input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr"></span></label>
+              <label class="auth-field"><span>ایمیل</span><span class="auth-input"><input name="email" type="email" autocomplete="email" dir="ltr"></span></label>
+              <button class="button button-dark" type="submit">ذخیره</button>
+            </form>
+          </section>
+          <p class="auth-message" data-panel-message role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div data-site-footer></div>
+</body>
+</html>
