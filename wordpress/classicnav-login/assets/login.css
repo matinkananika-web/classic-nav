@@ -1,0 +1,65 @@
+/* ورود با کد و پنل «حساب من»؛ با رنگ‌های قالب کلاسیک ناو و مقدار جایگزین اگر قالب دیگری فعال باشد. */
+.cnl,.woocommerce-account .woocommerce{--cnl-ink:var(--ink,#1e1718);--cnl-muted:var(--muted,#665c5e);--cnl-soft:var(--ivory,#f6f5f4);--cnl-line:var(--line,#e8e4e3);--cnl-wine:var(--wine,#6b1a2c);--cnl-radius:var(--radius,14px);--cnl-spring:cubic-bezier(.23,1,.32,1)}
+.cnl [hidden]{display:none!important}
+
+/* ورود */
+.cnl{display:grid;place-items:center;padding-block:clamp(24px,5vw,72px)}
+.cnl-card{width:min(100%,440px)}
+.cnl-card h1{margin:0;font-size:clamp(26px,2.6vw,34px);font-weight:900;line-height:1.5;text-align:center}
+.cnl-intro{margin:8px 0 28px;color:var(--cnl-muted);font-size:15px;line-height:1.9;text-align:center;text-wrap:balance}
+.cnl-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:26px;background:var(--cnl-soft);margin-bottom:22px}
+.cnl-tabs button{position:relative;z-index:1;min-height:44px;border:0;border-radius:22px;background:none;color:var(--cnl-muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:color .25s ease}
+.cnl-tabs button[aria-selected=true]{color:var(--cnl-ink)}
+.cnl-tabs-ink{position:absolute;top:4px;bottom:4px;right:4px;width:calc(50% - 4px);border-radius:22px;background:#fff;box-shadow:0 2px 10px #1e171814;transition:transform .35s var(--cnl-spring)}
+.cnl-tabs[data-on=email] .cnl-tabs-ink{transform:translateX(-100%)}
+.cnl-form{display:grid;gap:16px;animation:cnl-rise .35s var(--cnl-spring)}
+@keyframes cnl-rise{from{opacity:0;transform:translateY(6px)}}
+.cnl-field{min-width:0;display:grid;gap:7px;font-size:14px;color:var(--cnl-muted)}
+.cnl-input{display:flex;border-radius:14px;background:var(--cnl-soft);transition:box-shadow .2s ease,background-color .2s ease}
+.cnl-input:focus-within{background:#fff;box-shadow:inset 0 0 0 1.5px var(--cnl-wine)}
+.cnl-input input{flex:1;width:100%;min-width:0;min-height:52px;padding:0 16px;border:0;outline:0;background:none;color:var(--cnl-ink);font:inherit;font-size:16px}
+.cnl-input input[dir=ltr]{text-align:left}
+.cnl-code{text-align:center!important;letter-spacing:.5em;font-size:22px!important;font-variant-numeric:tabular-nums}
+.cnl-submit{width:100%;min-height:52px;border:0;border-radius:26px;background:var(--cnl-wine);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:transform .35s var(--cnl-spring),box-shadow .35s var(--cnl-spring),opacity .2s ease}
+@media(hover:hover){.cnl-submit:hover{transform:translateY(-3px);box-shadow:0 12px 26px -10px #4d10208c}}
+.cnl-submit:active{transform:scale(.97);box-shadow:none}
+.cnl-submit:disabled{opacity:.55;cursor:progress;transform:none}
+.cnl-sent{margin:0;color:var(--cnl-ink);font-size:15px;text-align:center}
+.cnl-again{display:flex;justify-content:space-between;gap:12px}
+.cnl-again button{min-height:44px;padding:0;border:0;background:none;color:var(--cnl-wine);font:inherit;font-size:14px;cursor:pointer}
+.cnl-again button:disabled{color:var(--cnl-muted);cursor:default}
+.cnl-message{min-height:26px;margin:14px 0 0;color:#a0262e;font-size:14px;text-align:center}
+.cnl-message.is-ok{color:#2f6b45}
+.cnl-privacy{margin:6px 0 0;color:var(--cnl-muted);font-size:13px;text-align:center}
+
+/* پنل حساب من */
+.woocommerce-account.logged-in .woocommerce{display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(24px,5vw,72px);padding-block:clamp(24px,4vw,56px)}
+.woocommerce-account .woocommerce>*{min-width:0}
+.woocommerce-MyAccount-navigation ul{display:grid;gap:4px;margin:0;padding:0;list-style:none;position:sticky;top:100px}
+.woocommerce-MyAccount-navigation a{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:12px;color:var(--cnl-muted);font-size:15px;transition:background-color .2s ease,color .2s ease}
+.woocommerce-MyAccount-navigation a:hover{background:var(--cnl-soft);color:var(--cnl-ink)}
+.woocommerce-MyAccount-navigation .is-active a{background:var(--cnl-soft);color:var(--cnl-wine);font-weight:700}
+.woocommerce-MyAccount-navigation-link--customer-logout a{color:#a0262e}
+.woocommerce-MyAccount-content{animation:cnl-rise .35s var(--cnl-spring);font-size:15px;line-height:1.9}
+.woocommerce-MyAccount-content>p:first-child{margin-top:0}
+.woocommerce-MyAccount-content table{width:100%;border-collapse:collapse;font-size:14px}
+.woocommerce-MyAccount-content th,.woocommerce-MyAccount-content td{padding:14px 10px;border-bottom:1px solid var(--cnl-line);text-align:start}
+.woocommerce-MyAccount-content th{color:var(--cnl-muted);font-weight:600}
+.woocommerce-MyAccount-content .button{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:20px;background:var(--cnl-soft);color:var(--cnl-ink);font-size:14px}
+.woocommerce-MyAccount-content form .form-row{display:grid;gap:7px;margin:0 0 16px}
+.woocommerce-MyAccount-content form label{color:var(--cnl-muted);font-size:14px}
+.woocommerce-MyAccount-content form :is(input.input-text,select,textarea){width:100%;min-height:52px;padding:0 16px;border:0;border-radius:14px;background:var(--cnl-soft);color:var(--cnl-ink);font:inherit;font-size:16px;outline:0;transition:box-shadow .2s ease,background-color .2s ease}
+.woocommerce-MyAccount-content form textarea{padding-block:12px}
+.woocommerce-MyAccount-content form :is(input.input-text,select,textarea):focus{background:#fff;box-shadow:inset 0 0 0 1.5px var(--cnl-wine)}
+.woocommerce-MyAccount-content form button[type=submit]{min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--cnl-wine);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.woocommerce-MyAccount-content fieldset{margin:24px 0;padding:20px;border:1px solid var(--cnl-line);border-radius:var(--cnl-radius)}
+.woocommerce-Addresses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.woocommerce-Address{padding:20px;border:1px solid var(--cnl-line);border-radius:var(--cnl-radius)}
+.cnl-welcome{padding:14px 18px;border-radius:12px;background:#e4f0e7;color:#2f6b45}
+@media(max-width:760px){
+  .woocommerce-account.logged-in .woocommerce{grid-template-columns:1fr;gap:18px}
+  .woocommerce-MyAccount-navigation ul{position:static;display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}
+  .woocommerce-MyAccount-navigation a{flex:none;min-height:42px;border-radius:21px;background:var(--cnl-soft);white-space:nowrap;font-size:14px}
+  .woocommerce-MyAccount-navigation li{flex:none}
+}
+@media(prefers-reduced-motion:reduce){.cnl-form,.woocommerce-MyAccount-content{animation:none}.cnl-tabs-ink,.cnl-submit{transition:none}}
