@@ -191,7 +191,7 @@
       $('.availability').textContent = product.archive ? 'فروشی نیست' : 'استعلام موجودی از فروشگاه';
       const inquiry = $('.detail-info > p.shipping-note');
       if (product.archive) inquiry.hidden = true;
-      else inquiry.innerHTML = '<a class="text-link" href="https://www.instagram.com/classic.nav/">استعلام از کلاسیک‌نو در اینستاگرام ←</a>';
+      else inquiry.innerHTML = '<a class="text-link" href="https://www.instagram.com/classic.nav/">استعلام از کلاسیک ناو در اینستاگرام ←</a>';
     }
     const orderCode = $('[data-order-code]');
     if (orderCode) {

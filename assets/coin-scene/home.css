@@ -8,3 +8,17 @@ a:focus-visible, button:focus-visible { outline: 3px solid #b98a3e; outline-offs
 .opening p { margin: 8px 0 0; color: #5e5456; font-size: clamp(18px, 1.7vw, 24px); }
 .opening a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 52px; margin-top: 36px; padding: 0 30px; border-radius: 26px; background: #6b1a2c; color: #fff; font-size: 17px; font-weight: 600; text-decoration: none; }
 .opening a:hover { background: #8e2a40; }
+
+/* بخش‌های صفحه‌ی اصلی، زیر جمله‌ی آغاز */
+.home-new{padding-bottom:clamp(96px,11vw,170px)}
+.home-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:clamp(28px,3vw,44px)}
+.home-head h2{margin:0;font-size:clamp(26px,2.6vw,36px);font-weight:800;line-height:1.5}
+.home-then{background:#f6f5f4;padding:clamp(96px,11vw,170px) 24px;text-align:center}
+.home-then-year{margin:0;color:#96702f;font-size:clamp(20px,1.8vw,26px);font-weight:700}
+.home-then h2{max-width:24ch;margin:10px auto 0;font-size:clamp(30px,4vw,60px);font-weight:900;line-height:1.55}
+.home-then p:not(.home-then-year){margin:22px auto 0;max-width:46ch;color:#5e5456;font-size:clamp(16px,1.3vw,19px)}
+.home-then .text-link{display:inline-block;margin-top:18px}
+.home-promise{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,64px);padding-block:clamp(96px,11vw,170px)}
+.home-promise h3{margin:0 0 8px;font-size:19px;font-weight:750}
+.home-promise p{margin:0;color:#5e5456;font-size:15px;line-height:1.9;max-width:34ch}
+@media (max-width:800px){.home-promise{grid-template-columns:1fr;gap:36px}}
