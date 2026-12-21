@@ -32,12 +32,29 @@
     ['ویترین', 'shop.html', 'shop'], ['قصه‌ها', 'story.html', 'story'],
     ['راهنمای اصالت', 'guide.html', 'guide'], ['درباره‌ی ما', 'about.html', 'about']
   ];
+  // دسته‌های ویترین برای منوی کشویی؛ تعداد هر دسته از خود فهرست کالاها می‌آید.
+  const stock = (window.CLASSIC_NAV_PRODUCTS || []).filter(p => !p.archive);
+  const shopGroups = [
+    ['همه‌ی کالاها', 'all'], ['سکه‌ها', 'coin'], ['اسکناس‌ها', 'banknote'],
+    ['مدال‌ها', 'medal'], ['مجموعه‌ها', 'set'], ['خطای ضرب', 'error']
+  ].map(([title, key]) => {
+    const count = stock.filter(p => key === 'all' || p.category === key || (key === 'coin' && ['set', 'error'].includes(p.category))).length;
+    return { title, href: key === 'all' ? 'shop.html' : `shop.html?category=${key}`, count };
+  }).filter(g => g.count);
+  const faNum = n => new Intl.NumberFormat('fa-IR').format(n);
+  const shopMenu = shopGroups.map((g, i) => `<a href="${g.href}" style="--i:${i}"><span>${g.title}</span><small>${faNum(g.count)}</small></a>`).join('');
+  const navLink = ([title, href, key]) => {
+    const link = `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}</a>`;
+    if (key !== 'shop' || !shopGroups.length) return link;
+    return `<div class="nav-drop">${link.replace('>' + title + '<', ` aria-haspopup="true">${title}<svg class="nav-caret" aria-hidden="true" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><`)}<div class="nav-menu" aria-label="دسته‌های ویترین">${shopMenu}</div></div>`;
+  };
+  const mobileShop = shopGroups.length ? `<div class="mobile-groups">${shopGroups.map(g => `<a href="${g.href}">${g.title}</a>`).join('')}</div>` : '';
   const header = `<header class="site-header"><div class="wrap header-inner">
     <button class="icon-button mobile-menu-button" type="button" aria-label="باز کردن فهرست" aria-expanded="false" aria-controls="mobile-nav" data-menu-toggle><span class="hamburger"><i></i><i></i><i></i></span></button>
-    <nav class="main-nav" aria-label="فهرست اصلی">${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
+    <nav class="main-nav" aria-label="فهرست اصلی">${nav.map(navLink).join('')}</nav>
     <a class="brand" href="index.html" aria-label="کلاسیک ناو، صفحه‌ی اصلی"><img src="assets/coin-scene/logo.webp" alt="" width="900" height="253"></a>
     <div class="header-actions"><a class="icon-button bag" aria-label="سبد خرید" href="cart.html?v=live21"> <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><small id="bagCount" aria-hidden="true" hidden></small></a><button class="icon-button" type="button" aria-label="جست‌وجو" data-open-search>${findIcon}</button><button class="icon-button saved-trigger" type="button" aria-label="علاقه‌مندی‌ها" data-open-saved>${savedIcon}<span data-save-count aria-label="تعداد ذخیره‌شده">${saved.size || ''}</span></button></div>
-  </div><div id="mobile-nav" class="mobile-nav" data-mobile-nav hidden>${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}<span>←</span></a>`).join('')}</div></header>
+  </div><div id="mobile-nav" class="mobile-nav" data-mobile-nav hidden>${nav.map(([title, href, key]) => `<a href="${href}"${page === key ? ' aria-current="page"' : ''}>${title}<span>←</span></a>${key === 'shop' ? mobileShop : ''}`).join('')}</div></header>
   <div id="bagAnnouncement" class="visually-hidden" role="status" aria-atomic="true"></div>
   <aside id="bagMessage" aria-label="وضعیت سبد خرید" hidden><span></span><a href="cart.html?v=live21">دیدن سبد خرید</a><button type="button" aria-label="بستن پیام">×</button></aside>
   <dialog class="site-dialog" data-search-dialog aria-labelledby="search-title"><form method="dialog" class="dialog-top"><strong id="search-title">جست‌وجو در ویترین</strong><button class="icon-button" aria-label="بستن" value="close">×</button></form><label class="search-field">${findIcon}<input type="search" aria-label="نام، دوره، سریال یا کد کالا" placeholder="نام، دوره، سریال یا کد کالا…" autocomplete="off" data-search-input></label><div class="search-results" data-search-results></div><a class="dialog-footer-link" href="shop.html">مشاهده‌ی همه‌ی کالاها ←</a></dialog>
@@ -344,6 +361,13 @@
     });
     if (animation) animation.onfinish = () => { menu.hidden = !open; animation.cancel(); };
     else menu.hidden = !open;
+  });
+  // منوی ویترین: Escape می‌بندد تا موس یا فوکوس از آن بیرون برود.
+  document.querySelectorAll('.nav-drop').forEach(drop => {
+    drop.addEventListener('keydown', event => { if (event.key === 'Escape') { drop.classList.add('is-shut'); drop.querySelector('a').focus(); } });
+    const reopen = () => drop.classList.remove('is-shut');
+    drop.addEventListener('mouseleave', reopen);
+    drop.addEventListener('focusout', event => { if (!drop.contains(event.relatedTarget)) reopen(); });
   });
   document.addEventListener('keydown', event => {
     const toggle = $('[data-menu-toggle][aria-expanded="true"]');

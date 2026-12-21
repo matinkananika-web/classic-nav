@@ -171,3 +171,63 @@ main:focus{outline:none}
 .faq details[open] summary::after{content:"−"}
 .faq summary:focus-visible{outline:3px solid #b98a3e;outline-offset:4px}
 .faq details p{margin:0 0 22px;color:var(--muted);max-width:62ch;line-height:1.9}
+
+/* ---- حرکت دکمه‌ها و پیوندها در همه‌ی صفحه‌ها ---- */
+:root{--spring:cubic-bezier(.23,1,.32,1)}
+.button,.film-button,.order-button{transition:background-color .25s ease,color .25s ease,box-shadow .35s var(--spring),transform .35s var(--spring)}
+@media(hover:hover){
+  .button:hover,.film-button:hover,.order-button:hover{transform:translateY(-3px);box-shadow:0 12px 26px -10px #4d10208c}
+  .icon-button:hover{transform:scale(1.08)}
+  .save-button:hover{transform:scale(1.12)}
+  .product-card{transition:transform .45s var(--spring)}
+  .product-card:hover{transform:translateY(-6px)}
+  .text-link:hover span{transform:translateX(-4px)}
+  .film-link:hover{text-underline-offset:6px}
+}
+.button:active,.film-button:active,.order-button:active{transform:translateY(0) scale(.97);box-shadow:none;transition-duration:.12s}
+.icon-button,.save-button{transition:background-color .2s ease,color .2s ease,transform .3s var(--spring)}
+.icon-button:active,.save-button:active{transform:scale(.9);transition-duration:.1s}
+.save-button.is-saved svg{animation:pop .45s var(--spring)}
+@keyframes pop{40%{transform:scale(1.35)}}
+.text-link span{display:inline-block;transition:transform .3s var(--spring)}
+.film-link{transition:text-decoration-color .2s ease,text-underline-offset .3s var(--spring)}
+.catalog-status button,.story-share button{transition:color .2s ease,opacity .2s ease}
+.catalog-status button:hover,.story-share button:hover{opacity:.7}
+
+/* خط زیر پیوندهای منو و دسته‌ها از وسط باز می‌شود */
+.main-nav>a,.nav-drop>a{position:relative}
+.main-nav>a::after,.nav-drop>a::after{content:"";position:absolute;bottom:24px;inset-inline:0;height:2px;border-radius:2px;background:currentColor;transform:scaleX(0);transition:transform .35s var(--spring)}
+.main-nav>a:hover::after,.main-nav>a[aria-current=page]::after,.nav-drop:is(:hover,:focus-within)>a::after,.nav-drop>a[aria-current=page]::after{content:"";left:0;right:0;transform:scaleX(1)}
+.filter,.filter.active{position:relative;border-bottom-color:transparent;transition:color .2s ease,transform .15s ease}
+.filter::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--wine);transform:scaleX(0);transition:transform .35s var(--spring)}
+.filter:hover::after{transform:scaleX(.5)}
+.filter.active::after{transform:scaleX(1)}
+.filter:active{transform:scale(.96)}
+
+/* منوی کشویی ویترین */
+.nav-drop{position:relative;height:100%;display:flex;align-items:center}
+.nav-drop>a{height:100%;display:flex;align-items:center;gap:6px;color:inherit}
+.nav-caret{width:12px;height:12px;transition:transform .3s var(--spring)}
+.nav-drop:is(:hover,:focus-within):not(.is-shut) .nav-caret{transform:rotate(180deg)}
+.nav-menu{position:absolute;top:calc(100% - 14px);inset-inline-start:-18px;z-index:30;min-width:230px;display:grid;padding:10px;background:#fff;border-radius:16px;box-shadow:0 18px 50px -12px #1e171840,0 0 0 1px #1e17180d;opacity:0;visibility:hidden;transform:translateY(8px) scale(.98);transform-origin:top right;transition:opacity .2s ease,transform .3s var(--spring),visibility 0s .3s}
+.nav-menu::before{content:"";position:absolute;inset:-16px 0 auto;height:16px}
+.nav-drop:is(:hover,:focus-within):not(.is-shut) .nav-menu{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .35s var(--spring),visibility 0s}
+.site-header .main-nav .nav-menu a{height:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:11px 14px;border-radius:10px;color:var(--ink);font-size:15px}
+.site-header .main-nav .nav-menu a:first-child{font-weight:650;margin-bottom:4px;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.nav-menu a span{transition:transform .3s var(--spring)}
+.nav-menu small{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.site-header .main-nav .nav-menu a:is(:hover,:focus-visible){background:var(--ivory);color:var(--wine)}
+.nav-menu a:is(:hover,:focus-visible) span{transform:translateX(-5px)}
+.nav-menu a{opacity:0;transform:translateY(-4px);transition:opacity .25s ease,transform .35s var(--spring),background-color .2s ease,color .2s ease}
+.nav-drop:is(:hover,:focus-within):not(.is-shut) .nav-menu a{opacity:1;transform:none;transition-delay:calc(var(--i) * 35ms),calc(var(--i) * 35ms),0s,0s}
+
+/* گوشی: دسته‌ها زیر «ویترین» */
+.mobile-groups{display:none}
+.mobile-nav:not([hidden]) .mobile-groups{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 7px 10px}
+.mobile-nav .mobile-groups a{padding:6px 12px;border-radius:20px;background:var(--ivory);color:var(--ink);font-size:13px;transition:transform .2s var(--spring)}
+.mobile-nav .mobile-groups a:active{transform:scale(.95)}
+[data-page=home] .mobile-nav .mobile-groups a{background:#ffffff1a;color:var(--ivory-ink)}
+@media(prefers-reduced-motion:reduce){
+  .button,.film-button,.order-button,.icon-button,.save-button,.product-card,.nav-menu,.nav-menu a,.filter,.filter::after,.main-nav>a::after{transition-duration:.01ms!important}
+  .save-button.is-saved svg{animation:none}
+}
