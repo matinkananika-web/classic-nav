@@ -50,5 +50,20 @@
   }
 
   // مرتب‌سازی ویترین بدون دکمه
-  $$('select[data-autosubmit]').forEach(s => s.addEventListener('change', () => s.form.submit()));
+  $$('select[data-autosubmit]').forEach(s => s.addEventListener('change', () => s.form.requestSubmit()));
+
+  // فیلدهای خالی در نشانی صفحه نیایند و پنل فیلتر با کلیک بیرون یا Escape بسته شود.
+  const catalog = $('[data-catalog-form]');
+  catalog?.addEventListener('submit', () => {
+    const search = $('[name=s]', catalog);
+    const empty = $$('[name]', catalog).filter(field => !field.value.trim());
+    if (!search.value.trim()) empty.push($('[name=post_type]', catalog));
+    empty.forEach(field => { field.disabled = true; });
+    setTimeout(() => empty.forEach(field => { field.disabled = false; }));
+  });
+  const more = $('.catalog-more');
+  document.addEventListener('click', event => { if (more?.open && !more.contains(event.target)) more.open = false; });
+  more?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { more.open = false; $('summary', more).focus(); }
+  });
 })();

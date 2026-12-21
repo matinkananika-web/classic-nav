@@ -5,11 +5,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '1.0.0' );
+define( 'CLASSICNAV_VERSION', '1.1.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/product-fields.php';
 require get_template_directory() . '/inc/contact.php';
+require get_template_directory() . '/inc/catalog.php';
 
 add_action( 'after_setup_theme', function () {
 	load_theme_textdomain( 'classicnav', get_template_directory() . '/languages' );

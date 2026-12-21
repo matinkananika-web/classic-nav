@@ -14,15 +14,15 @@ final class CNCR_Blocks extends AbstractPaymentMethodType {
 	}
 
 	public function is_active() {
-		return 'yes' === ( $this->settings['enabled'] ?? 'yes' );
+		return 'yes' === ( $this->settings['enabled'] ?? 'yes' ) && '' !== trim( (string) ( $this->settings['card_number'] ?? '' ) );
 	}
 
 	public function get_payment_method_script_handles() {
 		wp_register_script(
 			'cncr-blocks',
 			plugins_url( 'blocks.js', __FILE__ ),
-			array( 'wc-blocks-registry', 'wp-element', 'wp-html-entities' ),
-			'1.0.0',
+			array( 'wc-blocks-registry', 'wc-settings', 'wp-element', 'wp-html-entities' ),
+			'1.1.0',
 			true
 		);
 		return array( 'cncr-blocks' );

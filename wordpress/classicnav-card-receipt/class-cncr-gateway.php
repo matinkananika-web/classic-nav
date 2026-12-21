@@ -44,7 +44,7 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 			'card_number' => array(
 				'title'       => 'شماره‌ی کارت',
 				'type'        => 'text',
-				'description' => 'به همان شکلی که می‌خواهید دیده شود، مثل 6037 9900 0000 0000',
+				'description' => 'به همان شکلی که می‌خواهید دیده شود، مثل 6037 9900 0000 0000. تا شماره‌ی کارت خالی باشد، این روش به خریدار نشان داده نمی‌شود.',
 			),
 			'card_holder' => array(
 				'title' => 'نام صاحب کارت',
@@ -63,10 +63,14 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 		);
 	}
 
+	/** بدون شماره‌ی کارت، خریدار نمی‌داند پول را کجا بزند؛ پس این روش دیده نمی‌شود. */
+	public function is_available() {
+		return '' !== trim( (string) $this->get_option( 'card_number' ) ) && parent::is_available();
+	}
+
 	public function process_payment( $order_id ) {
 		$order = wc_get_order( $order_id );
 		$order->update_status( 'on-hold', 'منتظر رسید کارت به کارت.' );
-		wc_reduce_stock_levels( $order_id );
 		WC()->cart->empty_cart();
 		return array(
 			'result'   => 'success',
