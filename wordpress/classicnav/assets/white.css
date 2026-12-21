@@ -1,0 +1,173 @@
+/* سبک سفید: بعد از site.css بارگذاری می‌شود. home-old.html عمداً این فایل را ندارد. */
+:root{--paper:#fff;--ivory:#f6f5f4;--ink:#1e1718;--muted:#665c5e;--line:#e8e4e3;--wine:#6b1a2c;--wine-deep:#4d1020;--gold:#96702f;--radius:14px;--content:1280px}
+body{font-size:16px;line-height:1.8}
+main:focus{outline:none}
+.eyebrow,.title-flower,.guide-number,.guide-icon{display:none}
+
+/* هدر */
+.site-header{background:#fff;border:0;backdrop-filter:none}
+.header-inner{height:84px;grid-template-columns:1fr auto 1fr}
+.main-nav{justify-content:flex-start;gap:clamp(16px,2.2vw,32px)}
+.main-nav a{color:var(--ink);font-size:15px}
+.main-nav a[aria-current=page]::after{content:none}
+.main-nav a[aria-current=page]{font-weight:650}
+.header-inner .brand{width:152px}
+.header-actions{gap:4px}
+.header-actions .icon-button{width:44px;height:44px}
+.icon-button:hover{background:var(--ivory)}
+.mobile-nav a span{display:none}
+.site-dialog{border:0;border-radius:var(--radius)}
+.search-field{border-color:var(--line);border-radius:10px;background:var(--ivory)}
+.search-field input{font-size:16px}
+.search-item,.saved-item{font-size:15px}
+.search-item small,.saved-item small,.search-item>strong,.dialog-footer-link{font-size:13px}
+.saved-item>.collectible-image{background:var(--ivory);border-radius:8px}
+
+/* دکمه‌ها */
+.button{border-radius:26px;min-height:52px;padding-inline:30px;font-size:16px}
+.button:hover{transform:none}
+.button-dark:hover{background:#8e2a40}
+.text-link{font-size:15px}
+
+/* عنوان صفحه‌ها */
+.page-main{padding-bottom:clamp(80px,10vw,150px)}
+.breadcrumbs{font-size:13px;color:var(--muted)}
+[data-page=shop] .breadcrumbs{display:none}
+.page-title{display:block;text-align:center;margin:clamp(40px,6vw,88px) 0 clamp(32px,4vw,56px)}
+.page-title h1,.guide-title h1{font-size:clamp(38px,5vw,68px);font-weight:900;line-height:1.45;margin:0;letter-spacing:0}
+.page-title p{font-size:clamp(16px,1.4vw,19px);margin-top:4px}
+
+/* ویترین */
+.catalog-tools{margin-bottom:36px}
+.filters{justify-content:center;gap:4px clamp(10px,2vw,26px)}
+.filter,.filter.active{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 4px;min-height:44px;font-size:16px}
+.filter:hover{background:none;color:var(--ink)}
+.filter.active{color:var(--ink);border-color:var(--wine);font-weight:650}
+.catalog-bar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;max-width:720px;margin:26px auto 0}
+.catalog-field{display:grid;gap:6px;color:var(--muted);font-size:14px}
+.catalog-field input,.catalog-field select,.price-range input,.catalog-more summary{box-sizing:border-box;width:100%;min-width:0;height:48px;border:0;border-radius:24px;background:var(--ivory);color:var(--ink);padding:0 18px;font-size:16px}
+.catalog-more summary{display:flex;gap:5px;align-items:center;cursor:pointer;list-style:none;white-space:nowrap}
+.catalog-more summary::-webkit-details-marker{display:none}
+.catalog-more[open] summary{background:var(--ink);color:#fff}
+.catalog-panel{position:absolute;z-index:5;inset:58px 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:22px;background:#fff;border-radius:var(--radius);box-shadow:0 12px 44px #1e171826}
+.price-range{grid-column:1/-1;border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+.price-range legend{padding:0 0 6px}
+.catalog-status{display:flex;align-items:center;justify-content:center;gap:16px;min-height:44px;margin-top:14px;color:var(--muted);font-size:14px}
+.catalog-status p{margin:0}
+.catalog-status button{border:0;background:none;color:var(--wine);min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:5px}
+.product-grid{gap:clamp(36px,4.5vw,64px) clamp(14px,2vw,28px)}
+.card-image-link{aspect-ratio:1;background:var(--ivory)}
+.save-button{width:44px;height:44px;top:6px;left:6px;background:none}
+.card-meta{order:2;justify-content:center;font-size:13px;margin-top:2px}
+.card-meta>i{background:#b9afb0}
+.product-card{text-align:center}
+.product-card h3{order:1;font-size:16px;margin:16px 0 0}
+.card-serial{order:3;font-size:13px;margin:0}
+.card-purchase{order:4;padding-top:6px;margin-top:0}
+.card-purchase .buy{display:none}
+.card-purchase .card-price{justify-content:center;color:var(--ink)}
+.card-price strong{font-size:16px;font-weight:650}
+.missing-photo{background:none;color:var(--muted);font-size:14px}
+
+/* کالا */
+.product-detail{padding-top:28px;padding-bottom:clamp(60px,8vw,120px)}
+.detail-image{aspect-ratio:1;background:var(--ivory)}
+.detail-period{display:none}
+.image-caption{background:none;font-size:13px;color:var(--muted)}
+.image-zoom{width:44px;height:44px;border:0;background:#fff}
+.photo-zoom{border:0;border-radius:22px;background:#fff;font-size:14px;padding-inline:18px}
+.gallery-side{border:0;border-radius:10px;background:var(--ivory);font-size:14px}
+.gallery-side[aria-pressed=true]{background:var(--ivory);color:var(--ink);box-shadow:inset 0 0 0 2px var(--wine)}
+.detail-info h1{font-size:clamp(30px,3.6vw,48px);font-weight:850;letter-spacing:0;margin-top:0}
+.detail-info>p:not(.shipping-note):not(.product-image-note){font-size:17px;color:var(--muted)}
+.spec-list{border:0;padding:0;column-gap:36px}
+.spec-list>div{min-height:46px;font-size:15px;border-bottom:1px solid var(--line)}
+.spec-list dt{color:var(--muted)}
+.price-kicker,.availability,.shipping-note{font-size:14px}
+.detail-price strong{color:var(--ink)}
+.order-button{min-height:56px;border-radius:28px}
+.product-code button{border:0;border-radius:22px;background:var(--ivory);padding-inline:16px}
+.product-image-note{border:0;border-radius:10px;background:var(--ivory);color:var(--muted);font-size:14px}
+.detail-story{background:none;min-height:0;text-align:center;max-width:720px;margin:0 auto}
+.detail-story h2{font-size:clamp(26px,3.2vw,42px);font-weight:850}
+.detail-story p{font-size:17px;color:var(--muted)}
+#photo-viewer{background:#fff}
+
+/* قصه‌ها، راهنما، درباره */
+[data-stories]>h1{text-align:center;font-size:clamp(38px,5vw,68px);font-weight:900;line-height:1.45;margin:0 0 clamp(32px,4vw,56px)}
+.story-card .card-image-link{display:block;aspect-ratio:auto;background:none;border-radius:0}
+.story-card .collectible-image.product-photo,.story-card .missing-photo{position:static;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;padding:9%;background:var(--ivory);border-radius:var(--radius)}
+.card-image-link:hover .collectible-image,.card-image-link:focus-visible .collectible-image{transform:none}
+.story-card h2{font-size:17px;line-height:1.7;margin:16px 0 0;padding:0}
+.story-card p{font-size:14px;color:var(--muted);margin:2px 0 0;padding:0}
+.story-reader h1{font-size:clamp(32px,4.4vw,56px);font-weight:900;line-height:1.5}
+.story-reader .product-photo{background:var(--ivory);border-radius:var(--radius);padding:24px;margin-bottom:32px}
+.guide-card,.guide-note,.about-hero{background:none;border:0;padding:0;min-height:0}
+.guide-grid,.about-columns{gap:clamp(28px,4vw,64px)}
+.guide-card h2,.about-columns h2{font-size:21px;margin:0 0 8px}
+.guide-card p,.about-columns p{font-size:16px;color:var(--muted)}
+.guide-note{margin-top:56px;padding:28px;background:var(--ivory);border-radius:var(--radius)}
+.guide-note>span{display:none}
+.guide-note h2{font-size:18px}.guide-note p{font-size:15px}
+.guide-actions{justify-content:center;margin-top:40px}
+.about-hero{text-align:center;padding-block:clamp(40px,6vw,88px)}
+.about-hero::after{content:none}
+.about-hero h1{font-size:clamp(36px,5vw,68px);font-weight:900;margin-top:0}
+.about-hero>p{font-size:18px;color:var(--muted);margin:0 auto 32px}
+.about-columns article{border:0;padding:0}
+
+/* سبد */
+.checkout h1{font-size:clamp(34px,4vw,52px);font-weight:900}
+.checkout section:not(:empty){border:0;background:var(--ivory);border-radius:var(--radius)}
+.checkout button{border-radius:26px;min-height:48px;padding-inline:26px}
+.checkout .remove{border-radius:8px;min-height:44px;padding-inline:10px}
+.checkout .remove:hover{background:#fff}
+.checkout input,.checkout textarea{border-color:#8f8587;background:#fff}
+#bagMessage{border:0;border-radius:var(--radius)}
+
+/* فوتر */
+.site-footer{background:#fff;color:var(--muted);border-top:1px solid var(--line)}
+.footer-top{border:0;min-height:0;padding-top:40px}
+.footer-brand{width:138px;filter:none}
+.footer-top>p{display:none}
+.footer-social a{width:44px;height:44px;border:0;background:var(--ivory);color:var(--ink)}
+.footer-nav{border:0;padding-block:20px 8px}
+.footer-nav a{font-size:14px;color:var(--ink)}
+.footer-nav a:hover{color:var(--wine)}
+.footer-bottom{font-size:13px;color:var(--muted);padding-block:8px 36px}
+.footer-bottom>span{display:none}
+
+@media(max-width:900px){.main-nav{gap:14px}.main-nav a{font-size:14px}}
+@media(max-width:700px){
+  .header-inner{height:72px;display:grid;grid-template-columns:1fr auto 1fr}
+  .mobile-menu-button{justify-self:start}
+  .header-inner .brand{width:128px;margin:0}
+  .mobile-nav:not([hidden]){grid-template-columns:1fr;border:0;padding:4px 18px 20px}
+  .mobile-nav a{font-size:19px;font-weight:600;padding:10px 0;color:var(--ink)}
+  .filters{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:22px;margin-inline:-18px;padding-inline:18px;scrollbar-width:none}
+  .filter{flex:none}
+  .catalog-bar{grid-template-columns:1fr 1fr}
+  .catalog-search{grid-column:1/-1}
+  .catalog-panel{inset:116px 0 auto}
+  .catalog-more summary{justify-content:center}
+  .product-card h3{font-size:15px}
+  .card-meta{white-space:normal;flex-wrap:wrap;gap:2px 7px}
+  .card-price strong{font-size:15px}
+  .product-detail{padding-top:16px}
+  .guide-card p,.about-columns p,.about-hero>p{font-size:16px}
+  .guide-actions{flex-direction:column}
+  .footer-nav{flex-wrap:wrap;gap:4px 22px}
+}
+.catalog-field select{appearance:none;padding-left:40px;background:var(--ivory) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23665c5e' stroke-width='1.6'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") left 17px center/11px no-repeat}
+@media(max-width:370px){.filters{margin-inline:-14px;padding-inline:14px}}
+
+/* پرسش‌های رایج */
+.faq{max-width:760px;margin:clamp(96px,11vw,160px) auto 0}
+.faq h2{margin:0 0 20px;font-size:clamp(26px,2.6vw,36px);font-weight:800;text-align:center}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;cursor:pointer;list-style:none;font-size:17px;font-weight:650}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;color:var(--wine);font-size:24px;font-weight:400;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq summary:focus-visible{outline:3px solid #b98a3e;outline-offset:4px}
+.faq details p{margin:0 0 22px;color:var(--muted);max-width:62ch;line-height:1.9}

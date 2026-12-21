@@ -1,0 +1,76 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * روش پرداخت کارت به کارت.
+ */
+class CNCR_Gateway extends WC_Payment_Gateway {
+
+	public function __construct() {
+		$this->id                 = 'cncr';
+		$this->method_title       = 'کارت به کارت با رسید';
+		$this->method_description = 'خریدار بعد از ثبت سفارش شماره‌ی کارت را می‌بیند و عکس رسید را بارگذاری می‌کند. سفارش تا بررسی رسید «در انتظار بررسی» می‌ماند و کالا برای دیگران رزرو است.';
+		$this->has_fields         = false;
+		$this->supports           = array( 'products' );
+
+		$this->init_form_fields();
+		$this->init_settings();
+
+		$this->title       = $this->get_option( 'title' );
+		$this->description = $this->get_option( 'description' );
+		$this->enabled     = $this->get_option( 'enabled' );
+
+		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
+	}
+
+	public function init_form_fields() {
+		$this->form_fields = array(
+			'enabled'     => array(
+				'title'   => 'فعال',
+				'type'    => 'checkbox',
+				'label'   => 'پرداخت کارت به کارت فعال باشد',
+				'default' => 'yes',
+			),
+			'title'       => array(
+				'title'   => 'عنوان در صفحه‌ی پرداخت',
+				'type'    => 'text',
+				'default' => 'کارت به کارت',
+			),
+			'description' => array(
+				'title'   => 'توضیح زیر عنوان',
+				'type'    => 'textarea',
+				'default' => 'بعد از ثبت سفارش، شماره‌ی کارت را می‌بینید. مبلغ را واریز کنید و عکس رسید را همان‌جا بفرستید.',
+			),
+			'card_number' => array(
+				'title'       => 'شماره‌ی کارت',
+				'type'        => 'text',
+				'description' => 'به همان شکلی که می‌خواهید دیده شود، مثل 6037 9900 0000 0000',
+			),
+			'card_holder' => array(
+				'title' => 'نام صاحب کارت',
+				'type'  => 'text',
+			),
+			'bank'        => array(
+				'title' => 'بانک',
+				'type'  => 'text',
+			),
+			'cancel_days' => array(
+				'title'       => 'لغو خودکار بعد از (روز)',
+				'type'        => 'number',
+				'default'     => '2',
+				'description' => 'سفارشی که تا این مدت رسید نداشته باشد لغو می‌شود و کالا به ویترین برمی‌گردد. صفر یعنی هرگز.',
+			),
+		);
+	}
+
+	public function process_payment( $order_id ) {
+		$order = wc_get_order( $order_id );
+		$order->update_status( 'on-hold', 'منتظر رسید کارت به کارت.' );
+		wc_reduce_stock_levels( $order_id );
+		WC()->cart->empty_cart();
+		return array(
+			'result'   => 'success',
+			'redirect' => $this->get_return_url( $order ),
+		);
+	}
+}
