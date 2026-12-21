@@ -49,7 +49,7 @@ $stories  = classicnav_page_url_by_template( 'templates/page-stories.php', $shop
 
 	<section class="home-then" aria-labelledby="home-then-title">
 		<p class="home-then-year">۱۳۶۰</p>
-		<h2 id="home-then-title">حدود سیصد اسکناسِ صدریالی، یک سکه‌ی تمام بهار آزادی بود.</h2>
+		<h2 id="home-then-title">حدود سیصدوپنجاه اسکناسِ صدریالی، یک سکه‌ی تمام بهار آزادی بود.</h2>
 		<p>هر قطعه‌ی ویترین قصه‌ی کوتاهی از روزگار خودش دارد.</p>
 		<a class="text-link" href="<?php echo esc_url( $stories ); ?>">خواندن قصه‌ها</a>
 	</section>
