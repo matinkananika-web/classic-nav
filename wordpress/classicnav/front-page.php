@@ -47,13 +47,6 @@ $stories  = classicnav_page_url_by_template( 'templates/page-stories.php', $shop
 		</section>
 	<?php endif; ?>
 
-	<section class="home-then" aria-labelledby="home-then-title">
-		<p class="home-then-year">۱۳۶۰</p>
-		<h2 id="home-then-title">حدود سیصدوپنجاه اسکناسِ صدریالی، یک سکه‌ی تمام بهار آزادی بود.</h2>
-		<p>هر قطعه‌ی ویترین قصه‌ی کوتاهی از روزگار خودش دارد.</p>
-		<a class="text-link" href="<?php echo esc_url( $stories ); ?>">خواندن قصه‌ها</a>
-	</section>
-
 	<?php if ( ! is_user_logged_in() && function_exists( 'wc_get_page_permalink' ) ) : ?>
 		<section class="join wrap" aria-labelledby="join-title">
 			<div class="join-card">
