@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>آزمایش ورود با کد | کلاسیک ناو</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/site.css?v=white1">
+  <link rel="stylesheet" href="assets/white.css?v=6">
+  <link rel="stylesheet" href="assets/otp/login.css?v=1">
+  <link rel="stylesheet" href="assets/otp/otp.css?v=1">
+  <style>.test-note{max-width:440px;margin:0 auto;padding:14px 18px;border-radius:12px;background:#fdf6e3;color:#6b5418;font-size:14px;line-height:1.9;text-align:center}.test-note b{direction:ltr;unicode-bidi:isolate}</style>
+  <script defer src="assets/products.js?v=stories30"></script>
+  <script defer src="assets/site.js?v=white7"></script>
+</head>
+<body data-page="test">
+  <div data-site-header></div>
+  <main id="main-content" class="wrap" style="padding-block:clamp(28px,5vw,64px)">
+    <p class="test-note">این صفحه فقط برای امتحان ظاهر و انیمیشن است و پیامک یا ایمیل واقعی نمی‌فرستد.<br>هر شماره یا ایمیلی بزنید. کد درست: <b>123456</b> · هر کد دیگری غلط حساب می‌شود.</p>
+    <section class="cnl" data-cnl data-redirect="" aria-labelledby="cnl-title">
+	<div class="cnl-card">
+		<h1 id="cnl-title">ورود یا ثبت‌نام</h1>
+		<p class="cnl-intro">با شماره‌ی موبایل یا ایمیل وارد شوید. اگر بار اول است، حسابتان همین‌جا ساخته می‌شود.</p>
+
+		
+			<div class="cnl-tabs" role="tablist" aria-label="روش ورود" data-on="phone">
+				<button type="button" role="tab" id="cnl-tab-phone" aria-selected="true" aria-controls="cnl-send" data-method="phone">شماره‌ی موبایل</button>
+				<button type="button" role="tab" id="cnl-tab-email" aria-selected="false" aria-controls="cnl-send" data-method="email" tabindex="-1">ایمیل</button>
+				<i class="cnl-tabs-ink" aria-hidden="true"></i>
+			</div>
+		
+
+		<form id="cnl-send" class="cnl-form" data-send data-method="phone" novalidate role="tabpanel" aria-labelledby="cnl-tab-phone">
+			
+				<label class="cnl-field" data-field="phone">
+					<span>شماره‌ی موبایل</span>
+					<span class="cnl-input"><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲ ۳۴۵ ۶۷۸۹" dir="ltr"></span>
+				</label>
+			
+			
+				<label class="cnl-field" data-field="email" hidden>
+					<span>ایمیل</span>
+					<span class="cnl-input"><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr"></span>
+				</label>
+			
+			<button class="button button-dark cnl-submit" type="submit">فرستادن کد ورود</button>
+		</form>
+
+		<form class="cnl-form" data-verify novalidate hidden>
+			<p class="cnl-sent">کد ۶ رقمی برای <bdi dir="ltr" data-sent-to></bdi> فرستاده شد.</p>
+			<label class="cnl-field">
+				<span>کد ورود</span>
+				<input name="code" class="cnl-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr">
+			</label>
+			<button class="button button-dark cnl-submit" type="submit">ورود</button>
+			<div class="cnl-again"><button type="button" data-change>تغییر شماره یا ایمیل</button><button type="button" data-resend disabled>فرستادن دوباره <span data-timer></span></button></div>
+		</form>
+
+		<p class="cnl-message" data-message role="status" aria-live="polite"></p>
+		<p class="cnl-privacy">شماره و ایمیل شما فقط برای ورود و پیگیری سفارش استفاده می‌شود.</p>
+	</div>
+</section>
+  </main>
+  <div data-site-footer></div>
+  <script>
+  // سرور ساختگی: کد درست ۱۲۳۴۵۶.
+  window.CNL = { ajax: '/fake-ajax', nonce: 'test' };
+  const realFetch = window.fetch;
+  window.fetch = async (url, opts) => {
+    if (url !== '/fake-ajax') return realFetch(url, opts);
+    const p = new URLSearchParams(opts.body);
+    await new Promise(r => setTimeout(r, 500));
+    const reply = (success, data) => new Response(JSON.stringify({ success, data }));
+    if (p.get('action') === 'cnl_send') {
+      const id = p.get('id');
+      if (p.get('method') === 'phone' && !/^(\+98|0098|0)?9\d{9}$/.test(id.replace(/\s/g, ''))) return reply(false, { message: 'شماره‌ی موبایل را درست وارد کنید؛ مثل ۰۹۱۲۳۴۵۶۷۸۹.' });
+      if (p.get('method') === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id)) return reply(false, { message: 'ایمیل را درست وارد کنید؛ مثل name@example.com.' });
+      return reply(true, { to: id, wait: 20 });
+    }
+    return p.get('code') === '123456' ? reply(true, { redirect: location.pathname + '?done' }) : reply(false, { message: 'کد درست نیست.' });
+  };
+  </script>
+  <script src="assets/otp/otp.js?v=1"></script>
+  <script src="assets/otp/login.js?v=1"></script>
+  <script>
+  if (location.search === '?done') document.querySelector('.cnl-card').innerHTML = '<h1>وارد شدید ✓</h1><p class="cnl-intro">در سایت واقعی، اینجا پنل «حساب من» باز می‌شود.</p><a class="button button-dark cnl-submit" style="display:flex;align-items:center;justify-content:center" href="test-login.html">دوباره امتحان کنید</a>';
+  </script>
+</body>
+</html>
