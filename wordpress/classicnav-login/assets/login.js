@@ -78,7 +78,7 @@
       button.classList.remove('is-checking');
       if (boxes) {
         const shown = boxes.succeed();
-        setTimeout(() => { button.classList.add('is-verified'); button.textContent = '✓ تأیید شد'; }, 480);
+        setTimeout(() => { button.classList.add('is-verified'); button.textContent = '✓ تأیید شد'; }, 360);
         await shown;
       }
       location.assign(data.redirect);

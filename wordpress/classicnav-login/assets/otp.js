@@ -41,14 +41,20 @@ window.OtpBoxes = function OtpBoxes(input, { length = 6, card = null } = {}) {
     wrap.classList.add('is-wrong');
     if (still()) { await wait(400); return reset(true); }
 
-    const step = 85, fall = 240, lean = 34;
+    // زمان‌بندی از روی ویدیوی نمونه (۳۰ فریم در ثانیه): هر خانه ۳ فریم بعد از قبلی می‌افتد.
+    const step = 95, fall = 170, lean = 34;
     const rowBox = row.getBoundingClientRect();
     boxes.forEach((b, k) => {
       b.style.transformOrigin = '100% 100%';
       const last = k === length - 1;
-      anim(b, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${last ? lean - 10 : lean}deg)` }],
-        { duration: fall, delay: k * step, easing: 'cubic-bezier(.55,0,1,.45)' });
-      // رقم از خانه جدا می‌شود و با چرخش پایین می‌افتد.
+      const start = k * step;
+      // خانه وقتی ضربه می‌خورد یک لحظه روشن می‌شود، بعد می‌افتد.
+      anim(b, [
+        { transform: 'rotate(0deg)', background: '#ffd6da', boxShadow: 'inset 0 0 0 1.5px #fff, 0 0 26px 2px #ff6b78' },
+        { transform: 'rotate(0deg)', offset: .25 },
+        { transform: `rotate(${last ? lean - 8 : lean}deg)`, background: '#ff47571f', boxShadow: 'inset 0 0 0 1.5px #ff4757, 0 0 16px -2px #ff4757aa' },
+      ], { duration: fall + 70, delay: start, easing: 'cubic-bezier(.6,0,.9,.5)' });
+      // رقم بالا می‌پرد و با چرخش پایین می‌افتد.
       const digit = b.querySelector('i');
       if (digit) {
         const r = digit.getBoundingClientRect();
@@ -56,37 +62,34 @@ window.OtpBoxes = function OtpBoxes(input, { length = 6, card = null } = {}) {
         ghost.style.left = `${r.left - rowBox.left}px`;
         ghost.style.top = `${r.top - rowBox.top}px`;
         spill.append(ghost);
-        digit.style.opacity = '0';
-        const dx = (Math.random() - .3) * 26, dy = 62 + Math.random() * 18, rot = (Math.random() - .5) * 320;
+        setTimeout(() => { digit.style.opacity = '0'; }, start);
+        const dx = 6 + Math.random() * 22, up = 26 + Math.random() * 16, down = 64 + Math.random() * 14, rot = 120 + Math.random() * 200;
         anim(ghost, [
-          { transform: 'translate(0,0) rotate(0)', opacity: 1 },
-          { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg)`, opacity: 1, offset: .55 },
-          { transform: `translate(${dx * 1.1}px,${dy - 6}px) rotate(${rot * 1.08}deg)`, opacity: 1, offset: .68 },
-          { transform: `translate(${dx * 1.15}px,${dy}px) rotate(${rot * 1.1}deg)`, opacity: 1, offset: .8 },
-          { transform: `translate(${dx * 1.15}px,${dy}px) rotate(${rot * 1.1}deg)`, opacity: 0 },
-        ], { duration: 1500, delay: 60 + k * step, easing: 'cubic-bezier(.45,0,.9,.6)' });
+          { transform: 'translate(0,0) rotate(0)', opacity: 0, easing: 'cubic-bezier(.2,.7,.4,1)' },
+          { transform: `translate(${dx * .4}px,${-up}px) rotate(${rot * .35}deg)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.5,0,.9,.4)' },
+          { transform: `translate(${dx}px,${down}px) rotate(${rot}deg)`, opacity: 1, offset: .78 },
+          { transform: `translate(${dx}px,${down}px) rotate(${rot}deg)`, opacity: 0 },
+        ], { duration: 900, delay: start });
       }
     });
-    // ضربه به آخرین خانه: برق و لرزش کارت.
-    const hit = (length - 1) * step + fall - 30;
+    // آخرین خانه که می‌افتد، کارت می‌لرزد.
+    const hit = (length - 1) * step + fall;
     setTimeout(() => {
-      boxes[length - 1].classList.add('is-hit');
-      setTimeout(() => boxes[length - 1].classList.remove('is-hit'), 180);
       if (card) anim(card, [
-        { transform: 'none' }, { transform: 'translate(7px,-2px) rotate(.9deg)' }, { transform: 'translate(-6px,1px) rotate(-.7deg)' },
-        { transform: 'translate(4px,0) rotate(.4deg)' }, { transform: 'translate(-2px,0)' }, { transform: 'none' },
-      ], { duration: 380, easing: 'ease-out', fill: 'none' });
+        { transform: 'none' }, { transform: 'translate(6px,-2px) rotate(.8deg)' }, { transform: 'translate(-5px,1px) rotate(-.6deg)' },
+        { transform: 'translate(3px,0) rotate(.3deg)' }, { transform: 'none' },
+      ], { duration: 300, easing: 'ease-out', fill: 'none' });
     }, hit);
 
-    // خانه‌ها کمی می‌مانند، بعد از راست یکی‌یکی بلند می‌شوند.
-    await wait(hit + 950);
+    // نیم ثانیه کج می‌مانند، بعد همه با هم (از راست، کمی پشت هم) بلند می‌شوند.
+    await wait(hit + 520);
     boxes.slice().reverse().forEach((b, k) => {
       const now = getComputedStyle(b).transform;
       b.getAnimations().forEach(a => a.cancel());
       anim(b, [{ transform: now === 'none' ? 'none' : now }, { transform: 'rotate(0deg)' }],
-        { duration: 420, delay: k * 70, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'none' });
+        { duration: 230, delay: k * 22, easing: 'cubic-bezier(.3,1.35,.6,1)', fill: 'none' });
     });
-    await wait((length - 1) * 70 + 420);
+    await wait((length - 1) * 22 + 230);
     reset(true);
   }
 
@@ -107,7 +110,7 @@ window.OtpBoxes = function OtpBoxes(input, { length = 6, card = null } = {}) {
     input.disabled = true;
     wrap.classList.remove('is-wrong');
     wrap.classList.add('is-right');
-    await wait(320);
+    await wait(240);
     // نوار سبز بالا می‌پرد، کج می‌شود، پایین می‌کوبد و سر جایش می‌نشیند.
     anim(row, [
       { transform: 'none', offset: 0 },
@@ -116,9 +119,9 @@ window.OtpBoxes = function OtpBoxes(input, { length = 6, card = null } = {}) {
       { transform: 'translateY(10px) rotate(1.5deg)', offset: .52, easing: 'cubic-bezier(.2,.8,.4,1)' },
       { transform: 'translateY(-4px) rotate(-.6deg)', offset: .7 },
       { transform: 'none', offset: 1 },
-    ], { duration: 950, fill: 'none' });
-    setTimeout(() => card?.classList.add('is-verified'), still() ? 0 : 480);
-    await wait(1150);
+    ], { duration: 720, fill: 'none' });
+    setTimeout(() => card?.classList.add('is-verified'), still() ? 0 : 360);
+    await wait(900);
   }
 
   return { wrap, paint, fail, succeed, reset };
