@@ -51,7 +51,8 @@ window.OtpBoxes = function OtpBoxes(input, { length = 6, card = null } = {}) {
       // خانه وقتی ضربه می‌خورد یک لحظه روشن می‌شود، بعد می‌افتد.
       anim(b, [
         { transform: 'rotate(0deg)', background: '#ffd6da', boxShadow: 'inset 0 0 0 1.5px #fff, 0 0 26px 2px #ff6b78' },
-        { transform: 'rotate(0deg)', offset: .25 },
+        { transform: 'rotate(0deg)', offset: .22 },
+        { background: '#ff47571f', boxShadow: 'inset 0 0 0 1.5px #ff4757, 0 0 16px -2px #ff4757aa', offset: .5 },
         { transform: `rotate(${last ? lean - 8 : lean}deg)`, background: '#ff47571f', boxShadow: 'inset 0 0 0 1.5px #ff4757, 0 0 16px -2px #ff4757aa' },
       ], { duration: fall + 70, delay: start, easing: 'cubic-bezier(.6,0,.9,.5)' });
       // رقم بالا می‌پرد و با چرخش پایین می‌افتد.
@@ -62,14 +63,14 @@ window.OtpBoxes = function OtpBoxes(input, { length = 6, card = null } = {}) {
         ghost.style.left = `${r.left - rowBox.left}px`;
         ghost.style.top = `${r.top - rowBox.top}px`;
         spill.append(ghost);
-        setTimeout(() => { digit.style.opacity = '0'; }, start);
+        digit.style.opacity = '0';
         const dx = 6 + Math.random() * 22, up = 26 + Math.random() * 16, down = 64 + Math.random() * 14, rot = 120 + Math.random() * 200;
         anim(ghost, [
-          { transform: 'translate(0,0) rotate(0)', opacity: 0, easing: 'cubic-bezier(.2,.7,.4,1)' },
+          { transform: 'translate(0,0) rotate(0)', opacity: 1, easing: 'cubic-bezier(.2,.7,.4,1)' },
           { transform: `translate(${dx * .4}px,${-up}px) rotate(${rot * .35}deg)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.5,0,.9,.4)' },
           { transform: `translate(${dx}px,${down}px) rotate(${rot}deg)`, opacity: 1, offset: .78 },
           { transform: `translate(${dx}px,${down}px) rotate(${rot}deg)`, opacity: 0 },
-        ], { duration: 900, delay: start });
+        ], { duration: 900, delay: start, fill: 'both' });
       }
     });
     // آخرین خانه که می‌افتد، کارت می‌لرزد.
