@@ -441,7 +441,7 @@
  function render(){
  flow.replaceChildren();notify('');const list=items();
  basketVersion=list.map(item=>item.id).join(',');
- basket.innerHTML=list.length?list.map(p=>`<div class="item">${p.photos.length ? `<img alt="" src="assets/products/${p.id}-${p.photos[0]}-small.webp?v=clean26">` : ''}<div><a href="product.html?id=${p.id}">${p.name}</a><br><span>۱ عدد · ${money(p.price)}</span></div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>مبلغ نهایی پس از تأیید موجودی و هزینهٔ ارسال مشخص می‌شود.</p><button id="next">ادامه سفارش</button>`:'<p>سبد خرید خالی است.</p><a data-empty-shop href="shop.html">ادامه خرید از ویترین</a>';
+ basket.innerHTML=list.length?list.map(p=>`<div class="item">${p.photos.length ? `<img alt="" src="assets/products/${p.id}-${p.photos[0]}-small.webp?v=clean26">` : ''}<div><a href="product.html?id=${p.id}">${p.name}</a><br><span>۱ عدد · ${money(p.price)}</span></div><button class="remove" data-remove="${p.id}" aria-label="حذف ${p.name}">حذف</button></div>`).join('')+`<p>جمع کالاها <strong>${money(list.reduce((s,p)=>s+p.price,0))}</strong></p><p>ارسال با پست پیشتاز رایگان است. پرداخت پس از تأیید موجودی انجام می‌شود.</p><button id="next">ادامه سفارش</button>`:'<p>سبد خرید خالی است.</p><a data-empty-shop href="shop.html">ادامه خرید از ویترین</a>';
  const emptyLink = basket.querySelector('[data-empty-shop]');
  if (emptyLink) emptyLink.href = shopUrl;
  basket.querySelectorAll('[data-remove]').forEach((button, index) => button.onclick = () => {
@@ -494,7 +494,7 @@
  if(!r.ok){if(r.status===400){const msg=(await r.json()).message;notify(msg==='unavailable'?'موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.':msg==='too many'?'سفارش‌های اخیر را بررسی کنید و کمی بعد دوباره تلاش کنید.':'اطلاعات سفارش یا تصویر رسید را بررسی کنید.');return}throw Error()}const o=await r.json();localStorage.navLast=t;if(extra.details){save(items().filter(item=>!extra.details.items.includes(item.id)).map(item=>item.id));render()}
  notify('');flow.replaceChildren();const line=(s,tag='p')=>{const x=document.createElement(tag);x.textContent=s;flow.append(x);return x};
  line('سفارش '+o.code,'h2');line(products.filter(p=>o.items.includes(p.id)).map(p=>p.name).join('، '));
- line(({pending:'در انتظار تأیید موجودی و مبلغ ارسال. فعلاً واریز نکنید.',pay:'مبلغ زیر را فقط یک بار به کارت مقصد واریز کنید و رسید را در همین صفحه بفرستید.',review:'رسید دریافت شد و در انتظار بررسی است. دوباره واریز نکنید.',approved:'واریز تأیید شد. سفارش در حال آماده‌سازی است.',sent:'ارسال شد. '+(o.tracking||''),cancelled:'سفارش لغو شد.'})[o.status]);
+ line(({pending:'در انتظار تأیید موجودی. فعلاً واریز نکنید.',pay:'مبلغ زیر را فقط یک بار به کارت مقصد واریز کنید و رسید را در همین صفحه بفرستید.',review:'رسید دریافت شد و در انتظار بررسی است. دوباره واریز نکنید.',approved:'واریز تأیید شد. سفارش در حال آماده‌سازی است.',sent:'ارسال شد. '+(o.tracking||''),cancelled:'سفارش لغو شد.'})[o.status]);
  if(o.total)line(money(o.total));if(o.status==='review')line('برای پیگیری، شماره سفارش را نگه دارید و با همین مرورگر به سبد خرید برگردید.');
  if(o.status==='pay'){
  line('پرداخت کارت‌به‌کارت','h3');if(o.holder)line(o.holder);const card=line(o.card.match(/.{4}/g).join(' '),'bdi');card.dir='ltr';
