@@ -16,7 +16,7 @@
   // راه‌های ارتباط: واتس‌اپ و تلگرام هر دو با همان شماره.
   const PHONE = '989125251251';
   const waLink = text => `https://wa.me/${PHONE}${text ? '?text=' + encodeURIComponent(text) : ''}`;
-  const tgLink = `https://t.me/+${PHONE}`;
+  const tgLink = 'https://t.me/classicnav';
   const waIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 20l1.1-4A8.6 8.6 0 1 1 8.6 19z"/><path d="M9 8.4c.2-.5.7-.6 1-.3l.8 1.6c.1.3 0 .6-.3.9l-.4.4a6 6 0 0 0 2.9 2.9l.4-.4c.3-.3.6-.4.9-.3l1.6.8c.3.3.2.8-.3 1-1.2.8-3.3.3-5.1-1.5S8.2 9.6 9 8.4z"/></svg>';
   const tgIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.4 2.2L18 7.6l-6.6 7.2 6 4.6z"/><path d="M9.4 13.4 10 19l2.6-3"/></svg>';
   window.CLASSIC_NAV_CONTACT = { waLink, tgLink };
