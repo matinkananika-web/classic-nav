@@ -175,20 +175,22 @@
     renderOrders(); renderAddresses();
   }
 
-  const status = { pending: 'در انتظار تأیید', awaiting_payment: 'در انتظار پرداخت', paid: 'پرداخت شد', receipt: 'رسید رسید؛ در حال بررسی', shipped: 'ارسال شد', delivered: 'تحویل شد', cancelled: 'لغو شد' };
+  // سفارش‌ها با همان شماره‌ی پیگیری‌ای خوانده می‌شوند که سبد خرید در این مرورگر نگه داشته است.
+  const status = { pending: 'در انتظار تأیید موجودی', pay: 'در انتظار پرداخت', review: 'رسید در حال بررسی', approved: 'در حال آماده‌سازی', sent: 'ارسال شد', cancelled: 'لغو شد' };
+  const tokens = () => { try { const all = JSON.parse(localStorage.navOrders || '[]'); return localStorage.navLast && !all.includes(localStorage.navLast) ? [localStorage.navLast, ...all] : all; } catch { return []; } };
+  const lookup = t => fetch(SB + '/rest/v1/rpc/nav_checkout', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ t }) }).then(r => r.ok ? r.json() : null).catch(() => null);
   async function renderOrders() {
     const box = $('[data-orders]');
     box.innerHTML = '<p class="panel-empty">در حال بارگذاری…</p>';
-    let orders = [];
-    try { orders = DEMO ? demoData.orders : await call('/rest/v1/rpc/my_orders', { method: 'POST', body: {} }); }
-    catch { box.innerHTML = '<p class="panel-empty">فهرست سفارش‌ها به‌زودی اینجا نشان داده می‌شود.</p>'; return; }
-    if (!orders?.length) { box.innerHTML = '<div class="panel-empty"><p>هنوز سفارشی ثبت نکرده‌اید.</p><a class="button button-dark" href="shop.html">رفتن به ویترین</a></div>'; return; }
+    const orders = DEMO ? demoData.orders : (await Promise.all(tokens().slice(0, 20).map(lookup))).filter(Boolean);
+    if (!orders.length) { box.innerHTML = '<div class="panel-empty"><p>هنوز سفارشی از این دستگاه ثبت نشده.</p><a class="button button-dark" href="shop.html">رفتن به ویترین</a></div>'; return; }
     box.innerHTML = orders.map(o => `<article class="order">
       <header><strong>سفارش <bdi dir="ltr">${esc(o.code)}</bdi></strong><span class="order-status is-${esc(o.status)}">${status[o.status] || esc(o.status)}</span></header>
-      <p>${new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(o.created_at))} · ${fa(o.total)} تومان</p>
+      ${o.total ? `<p>${fa(o.total)} تومان</p>` : ''}
       <ul>${(o.items || []).map(id => { const p = products.find(x => x.id === id); return `<li><a href="product.html?id=${encodeURIComponent(id)}">${esc(p?.name || id)}</a></li>`; }).join('')}</ul>
       ${o.tracking ? `<p class="order-track">کد رهگیری پست: <bdi dir="ltr">${esc(o.tracking)}</bdi></p>` : ''}
-    </article>`).join('');
+      ${['pay', 'review', 'pending'].includes(o.status) ? '<a class="text-link" href="cart.html">پیگیری و پرداخت در سبد خرید <span>←</span></a>' : ''}
+    </article>`).join('') + '<p class="panel-note">سفارش‌هایی که از این مرورگر ثبت شده‌اند اینجا دیده می‌شوند.</p>';
   }
 
   const savedIds = () => { try { return JSON.parse(localStorage.getItem('classic-nav-saved') || '[]'); } catch { return []; } };

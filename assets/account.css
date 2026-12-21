@@ -80,3 +80,6 @@
   .panel-form .button{justify-self:stretch}
 }
 @media(prefers-reduced-motion:reduce){.auth-form,.panel-body>section{animation:none}.auth-tabs-ink{transition:none}}
+.order-status.is-sent,.order-status.is-approved{background:#e4f0e7;color:#2f6b45}
+.order .text-link{margin-top:12px}
+.panel-note{color:var(--muted);font-size:13px}
