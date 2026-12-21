@@ -1,5 +1,8 @@
-// فیلم صفحه‌ی اول: اسکرول، سکه را جابه‌جا می‌کند و فصل‌های داستان را یکی‌یکی می‌آورد.
+// فیلم صفحه‌ی اول: هر حرکت اسکرول، فقط صحنه‌ی بعدی را شروع می‌کند.
+// خود صحنه با زمان ثابت اجرا می‌شود؛ سرعت دست کاربر روی چرخش سکه اثری ندارد.
 (() => {
+  const SCENE = 2900; // زمان هر صحنه، هزارم ثانیه. عدد بزرگ‌تر یعنی آرام‌تر.
+
   const root = document.documentElement;
   const track = document.querySelector('[data-film]');
   const chapters = [...document.querySelectorAll('[data-chapter]')];
@@ -26,82 +29,151 @@
   const last = chapters.length - 1;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const smooth = v => v * v * v * (v * (v * 6 - 15) + 10);
-  let current = 0, frame = 0, previous = 0;
+  const clock = () => performance.now();
   const active = () => root.classList.contains('film');
-  const target = () => {
-    const box = track.getBoundingClientRect();
-    return clamp(-box.top / Math.max(box.height - innerHeight, 1), 0, 1) * last;
-  };
-  const HOLD = .24;
 
+  // ---- نمایش: current جای فیلم است؛ عدد درست یعنی یک فصل، بین دو عدد یعنی در راه.
+  let current = 0;
   window.coinPose = (w, h) => {
     if (!active()) return null;
     const list = w > h * 1.05 ? wide : tall;
     const unit = w > h * 1.05 ? Math.min(h, w * .6) : Math.min(w, h * .56);
     const i = Math.min(Math.floor(current), last - 1);
-    const t = smooth(clamp((current - i - HOLD) / (1 - HOLD * 2), 0, 1));
+    const t = smooth(clamp((current - i - .03) / .94, 0, 1));
     const a = list[i], b = list[i + 1], mix = k => a[k] + (b[k] - a[k]) * t;
     const pose = { x: mix('x'), y: mix('y'), r: mix('r') * unit, turn: mix('turn') };
     spin.style.transform = `translate(${pose.x * w - pose.r}px, ${pose.y * h - pose.r}px)`;
     spin.style.width = spin.style.height = `${pose.r * 2}px`;
     return pose;
   };
-
   function paint() {
     chapters.forEach((chapter, i) => {
-      const d = current - i;
-      const reach = Math.abs(d);
-      const seen = smooth(clamp((.5 - reach) / .2, 0, 1));
-      // متن از پایین می‌آید و به بالا می‌رود؛ تیتر جلوتر از توضیح.
+      const d = current - i, reach = Math.abs(d);
+      // تیتر جلوتر از توضیح می‌آید؛ متن از پایین وارد و به بالا خارج می‌شود.
       [...chapter.children].filter(part => part.tagName !== 'IMG').forEach((part, k) => {
-        part.style.opacity = i === 0 && d <= 0 ? 1 : smooth(clamp((.5 - reach - k * .025) / .2, 0, 1));
-        part.style.transform = `translate3d(0, ${(-d * (56 + k * 34)).toFixed(2)}px, 0)`;
+        part.style.opacity = smooth(clamp((.36 - reach - k * .035) / .24, 0, 1));
+        part.style.transform = `translate3d(0, ${(-d * (130 + k * 50)).toFixed(2)}px, 0)`;
       });
       if (i === 0) {
         const [first, second] = chapter.querySelectorAll('h1 span');
-        const part = clamp(d, 0, .6);
+        const part = clamp(d * 1.7, 0, .7);
         first.style.transform = `translate3d(${part * 60}%, 0, 0)`;
         second.style.transform = `translate3d(${-part * 60}%, 0, 0)`;
       }
-      chapter.classList.toggle('is-here', seen > .5);
+      chapter.classList.toggle('is-here', reach < .2);
     });
   }
-  function step(now) {
-    const dt = clamp((now - previous) / 1000, 0, .05); previous = now;
-    const to = target();
-    current += (to - current) * (1 - Math.exp(-dt * 9));
-    if (Math.abs(to - current) < .0004) current = to;
+
+  // ---- پخش صحنه با زمان ثابت
+  let goal = 0, from = 0, began = 0, length = 0, frame = 0;
+  const playing = () => current !== goal;
+  function play(i) {
+    i = clamp(i, 0, last);
+    if (i === goal) return;
+    goal = i; from = current; began = clock();
+    length = SCENE * Math.max(1, Math.abs(goal - from)) ** .6;
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+  function step() {
+    const t = clamp((clock() - began) / length, 0, 1);
+    current = t === 1 ? goal : from + (goal - from) * t;
     paint();
-    frame = current === to ? 0 : requestAnimationFrame(step);
+    frame = playing() ? requestAnimationFrame(step) : 0;
   }
-  function wake() {
-    root.classList.toggle('past-film', track.getBoundingClientRect().bottom < 90);
-    if (!frame && active()) { previous = performance.now(); frame = requestAnimationFrame(step); }
+
+  // ---- اسکرول: قاب چسبان است، پس جابه‌جایی فوری اسکرول روی صفحه دیده نمی‌شود.
+  const box = () => track.getBoundingClientRect();
+  const inside = b => b.top <= 1 && b.bottom >= innerHeight - 1;
+  const spot = i => scrollY + box().top + (box().height - innerHeight) * i / last;
+  const pin = i => scrollTo({ top: spot(i), behavior: 'instant' });
+  const nearest = () => { const b = box(); return Math.round(clamp(-b.top / Math.max(b.height - innerHeight, 1), 0, 1) * last); };
+  const busy = () => document.querySelector('dialog[open], [data-menu-toggle][aria-expanded=true]');
+  let gestureAt = -1e9; // آخرین چرخ یا لمس
+
+  // برمی‌گرداند: آیا این حرکت را فیلم گرفت؟
+  function nudge(dir) {
+    if (!active() || busy() || !inside(box())) return false;
+    if (playing()) return true;
+    const next = goal + dir;
+    if (next < 0 || next > last) return false;
+    play(next); pin(next);
+    return true;
   }
-  const goTo = (i, behavior = 'smooth') => {
-    const box = track.getBoundingClientRect();
-    scrollTo({ top: scrollY + box.top + (box.height - innerHeight) * i / last, behavior });
-  };
+
+  let wheelAt = -1e9, wheelSize = 0, spent = false;
+  addEventListener('wheel', event => {
+    if (event.ctrlKey || !active() || busy() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const now = clock(), size = Math.abs(event.deltaY), dir = Math.sign(event.deltaY);
+    // دنباله‌ی لغزش تاچ‌پد حرکت تازه نیست؛ مکث، شتاب دوباره یا تیکِ موس حرکت تازه است.
+    const fresh = now - wheelAt > 130 || size > wheelSize * 1.35 + 4 || (size >= 80 && size === wheelSize);
+    wheelAt = gestureAt = now; wheelSize = size;
+    if (!inside(box())) { spent = false; return; }
+    if (playing()) { spent = true; event.preventDefault(); return; }
+    if (spent && !fresh) { event.preventDefault(); return; }
+    spent = false;
+    if (nudge(dir)) { spent = true; event.preventDefault(); }
+  }, { passive: false });
+
+  let touchY = 0, touchX = 0, taken = false, native = false;
+  addEventListener('touchstart', event => {
+    touchY = event.touches[0].clientY; touchX = event.touches[0].clientX;
+    taken = false; native = event.touches.length > 1;
+  }, { passive: true });
+  addEventListener('touchmove', event => {
+    if (native || !active() || busy() || event.touches.length > 1) return;
+    gestureAt = clock();
+    const dy = touchY - event.touches[0].clientY, dx = touchX - event.touches[0].clientX;
+    if (!inside(box())) return;
+    if (!taken && !playing()) {
+      const next = goal + Math.sign(dy);
+      if (Math.abs(dx) > Math.abs(dy) || (dy && (next < 0 || next > last))) { native = true; return; }
+    }
+    if (event.cancelable) event.preventDefault();
+    if (!taken && Math.abs(dy) > 24 && nudge(Math.sign(dy))) taken = true;
+  }, { passive: false });
+
+  addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input, textarea, select')) return;
+    const space = event.key === ' ' && !event.target.closest?.('a, button');
+    const dir = event.key === 'ArrowDown' || event.key === 'PageDown' || (space && !event.shiftKey) ? 1
+      : event.key === 'ArrowUp' || event.key === 'PageUp' || (space && event.shiftKey) ? -1 : 0;
+    if (dir && nudge(dir)) event.preventDefault();
+  });
+
+  // هر اسکرولی که از راه‌های بالا نیامده: لغزش لمسی، نوار اسکرول، کلید Home، برگشت از پایین صفحه.
+  let wasInside = true;
+  function scrolled() {
+    const b = box(), now = inside(b);
+    root.classList.toggle('past-film', b.bottom < 90);
+    if (!active()) return;
+    if (now) {
+      const byHand = clock() - gestureAt < 900;
+      if (!wasInside && b.top < -1) { if (byHand) { spent = true; play(last); pin(last); } else play(nearest()); }
+      else if (nearest() !== goal) { if (byHand) pin(goal); else play(nearest()); }
+    } else if (b.bottom < innerHeight - 1) play(last);
+    wasInside = now;
+  }
+  addEventListener('scroll', scrolled, { passive: true });
+  addEventListener('resize', () => { if (active() && inside(box())) pin(goal); });
 
   document.querySelector('[data-film-next]').addEventListener('click', event => {
     if (!active()) return;
-    event.preventDefault(); goTo(1);
+    event.preventDefault(); play(1); pin(1);
   });
   // با Tab هم فصلِ همان پیوند دیده شود.
   chapters.forEach((chapter, i) => chapter.addEventListener('focusin', event => {
-    if (active() && event.target.matches(':focus-visible') && Math.abs(target() - i) > .3) goTo(i, 'instant');
+    if (active() && event.target.matches(':focus-visible') && goal !== i) { play(i); pin(i); }
   }));
-  addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', wake);
+
   // بدون فیلم، همه‌ی فصل‌ها باید ساده و خوانا زیر هم دیده شوند.
   function setFilm(on) {
     cancelAnimationFrame(frame); frame = 0;
     root.classList.toggle('film', on);
-    if (!on) chapters.forEach(c => c.querySelectorAll('*').forEach(e => { e.style.opacity = e.style.transform = ''; }));
-    wake();
+    if (on) { current = goal = nearest(); paint(); }
+    else chapters.forEach(c => c.querySelectorAll('*').forEach(e => { e.style.opacity = e.style.transform = ''; }));
+    scrolled();
   }
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => setFilm(!event.matches && root.classList.contains('scene-on')));
   addEventListener('coin-scene-off', () => setFilm(false));
-  if (active()) { current = target(); paint(); }
-  wake();
+  if (active()) setFilm(true); else scrolled();
 })();

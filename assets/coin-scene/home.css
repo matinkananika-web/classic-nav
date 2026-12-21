@@ -41,7 +41,7 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 .film .film-links{justify-content:flex-start}
 
 /* فیلم */
-.film .film-track{height:560vh}
+.film .film-track{height:460vh}
 .film .film-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--velvet-deep)}
 .film .film-still{display:none}
 .film .film-stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s ease}
@@ -111,7 +111,7 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 
 /* قاب بلند: گوشی و تبلت ایستاده */
 @media(max-aspect-ratio:105/100){
-  .film .film-track{height:520vh}
+  .film .film-track{height:460vh}
   .film .chapter-open h1{font-size:min(17.5vw,9.6vh)}
   .film .chapter-open h1 span,.film .chapter-open h1 span:first-child,.film .chapter-open h1 span:last-child{left:0;right:0;width:auto;margin:0}
   .film .chapter-open h1 span:first-child{top:calc(43% - min(39vw,21.8vh) - 1.32em)}
