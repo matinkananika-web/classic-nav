@@ -17,14 +17,14 @@
     { x: .27, y: .53, r: .36, turn: 1 },
     { x: .87, y: .56, r: .62, turn: 2 },
     { x: .17, y: .74, r: .52, turn: 3 },
-    { x: .5, y: 1.04, r: .56, turn: 4 }
+    { x: .5, y: .52, r: .42, turn: 4 }
   ];
   const tall = [
     { x: .5, y: .43, r: .39, turn: 0 },
     { x: .5, y: .33, r: .36, turn: 1 },
     { x: .82, y: .27, r: .62, turn: 2 },
     { x: .16, y: .29, r: .54, turn: 3 },
-    { x: .5, y: .96, r: .62, turn: 4 }
+    { x: .5, y: .47, r: .44, turn: 4 }
   ];
   const last = chapters.length - 1;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -46,16 +46,48 @@
     spin.style.width = spin.style.height = `${pose.r * 2}px`;
     return pose;
   };
+  // متن هر فصل کلمه به کلمه می‌آید؛ پیوندها و دکمه‌ها هر کدام یک «کلمه»‌اند.
+  function splitWords(el) {
+    [...el.childNodes].forEach(node => {
+      if (node.nodeType === 1) { if (!node.matches('a, .w')) splitWords(node); return; }
+      if (node.nodeType !== 3 || !node.textContent.trim()) return;
+      const frag = document.createDocumentFragment();
+      node.textContent.split(/(\s+)/).forEach(bit => {
+        if (!bit) return;
+        if (/^\s+$/.test(bit)) { frag.append(bit); return; }
+        const w = document.createElement('span'); w.className = 'w'; w.textContent = bit; frag.append(w);
+      });
+      node.replaceWith(frag);
+    });
+  }
+  const words = chapters.map(chapter => {
+    chapter.querySelectorAll('h1, h2, p').forEach(splitWords);
+    return [...chapter.querySelectorAll('.w, a')];
+  });
+
   function paint() {
     chapters.forEach((chapter, i) => {
       const d = current - i, reach = Math.abs(d);
-      // تیتر جلوتر از توضیح می‌آید؛ متن از پایین وارد و به بالا خارج می‌شود.
+      const coming = i === goal;
+      // فصلی که می‌رود، یکجا محو می‌شود و بالا می‌رود.
+      const out = coming ? 1 : smooth(clamp((.2 - reach) / .18, 0, 1));
       [...chapter.children].filter(part => part.tagName !== 'IMG').forEach((part, k) => {
-        part.style.opacity = smooth(clamp((.36 - reach - k * .035) / .24, 0, 1));
-        part.style.transform = `translate3d(0, ${(-d * (130 + k * 50)).toFixed(2)}px, 0)`;
+        part.style.opacity = out;
+        part.style.transform = coming ? '' : `translate3d(0, ${(-d * (130 + k * 50)).toFixed(2)}px, 0)`;
+      });
+      // فصلی که می‌آید: از همان لحظه‌ای که سکه شروع به چرخیدن می‌کند، کلمه‌ها یکی‌یکی ظاهر می‌شوند.
+      const shown = coming ? 1 - reach : 1;
+      const list = words[i], n = list.length;
+      list.forEach((w, j) => {
+        const start = .16 + .66 * j / Math.max(n - 1, 1);
+        const v = smooth(clamp((shown - start) / .16, 0, 1));
+        // پیوندی که خودش یک بخش فصل است، محو شدن فصل را هم با خود دارد.
+        const part = w.parentElement === chapter;
+        w.style.opacity = part ? out * v : v;
+        if (coming || !part) w.style.transform = v === 1 ? '' : `translate3d(0, ${((1 - v) * .35).toFixed(3)}em, 0)`;
       });
       if (i === 0) {
-        const [first, second] = chapter.querySelectorAll('h1 span');
+        const [first, second] = chapter.querySelectorAll('h1 > span');
         const part = clamp(d * 1.7, 0, .7);
         first.style.transform = `translate3d(${part * 60}%, 0, 0)`;
         second.style.transform = `translate3d(${-part * 60}%, 0, 0)`;

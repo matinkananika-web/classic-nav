@@ -51,17 +51,18 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 .film .chapter.is-here :is(a,p,h2){pointer-events:auto}
 .film .chapter-open{inset:0}
 .film .chapter-open h1{position:absolute;inset:0;font-size:min(6.8vw,14vh);line-height:1}
-.film .chapter-open h1 span{position:absolute;top:47%;margin-top:-.62em;width:calc(50% - min(33vh,19.8vw) - 5vw);white-space:nowrap}
-.film .chapter-open h1 span:first-child{right:3.2vw;text-align:center}
-.film .chapter-open h1 span:last-child{left:3.2vw;text-align:center}
+.film .chapter-open h1 > span{position:absolute;top:47%;margin-top:-.62em;width:calc(50% - min(33vh,19.8vw) - 5vw);white-space:nowrap}
+.film .chapter-open h1 > span:first-child{right:3.2vw;text-align:center}
+.film .chapter-open h1 > span:last-child{left:3.2vw;text-align:center}
 .film .chapter-foot{position:absolute;inset:auto 44px 40px;display:flex;align-items:center;gap:30px}
 .film .chapter-foot p{margin:0 0 0 auto;color:var(--ivory-ink)}
 .film .chapter-foot :is(a){margin:0}
 .film .chapter-start,.film .chapter-end{top:50%;translate:0 -50%;width:min(41vw,640px)}
 .film .chapter-start{right:max(6vw,calc((100vw - 1280px)/2))}
 .film .chapter-end{left:max(9vw,calc((100vw - 1280px)/2));width:min(36vw,600px)}
-.film .chapter-last{inset:19vh 24px auto;text-align:center}
-.film .chapter-last h2{font-size:clamp(38px,5.4vw,84px)}
+.film .chapter .w{display:inline-block}
+.film .chapter-last{top:52%;inset-inline:24px;translate:0 -50%;text-align:center}
+.film .chapter-last h2{max-width:13ch;margin-inline:auto;font-size:clamp(38px,5.4vw,84px);text-shadow:0 2px 6px #2a0711,0 0 28px #2a0711e6,0 0 60px #2a0711b3}
 
 /* سینی تازه‌ها، روی همان زرشکی */
 .tray{background:var(--velvet);color:var(--ivory-ink);padding-block:clamp(90px,10vw,160px) clamp(90px,10vw,150px)}
@@ -113,14 +114,14 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 @media(max-aspect-ratio:105/100){
   .film .film-track{height:460vh}
   .film .chapter-open h1{font-size:min(17.5vw,9.6vh)}
-  .film .chapter-open h1 span,.film .chapter-open h1 span:first-child,.film .chapter-open h1 span:last-child{left:0;right:0;width:auto;margin:0}
-  .film .chapter-open h1 span:first-child{top:calc(43% - min(39vw,21.8vh) - 1.32em)}
-  .film .chapter-open h1 span:last-child{top:calc(43% + min(39vw,21.8vh) + .28em)}
+  .film .chapter-open h1 > span,.film .chapter-open h1 > span:first-child,.film .chapter-open h1 > span:last-child{left:0;right:0;width:auto;margin:0}
+  .film .chapter-open h1 > span:first-child{top:calc(43% - min(39vw,21.8vh) - 1.32em)}
+  .film .chapter-open h1 > span:last-child{top:calc(43% + min(39vw,21.8vh) + .28em)}
   .film .chapter-foot{inset:auto 22px max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:8px 26px}
   .film .chapter-foot p{grid-column:1/-1;margin:0;font-size:16px;line-height:1.7}
   .film .chapter-start,.film .chapter-end{inset:auto 24px 7svh;translate:none;width:auto}
   .film .chapter h2{font-size:clamp(33px,8.8vw,60px);line-height:1.4}
-  .film .chapter-last{inset:20svh 24px auto}
+  .film .chapter-last{inset:47svh 24px auto;translate:0 -50%}
 }
 @media(max-width:700px){
   .tray-row{padding-inline:18px;scroll-padding-inline:18px}
