@@ -34,8 +34,8 @@ main:focus{outline:none}
 .breadcrumbs{font-size:13px;color:var(--muted)}
 [data-page=shop] .breadcrumbs{display:none}
 .page-title{display:block;text-align:center;margin:clamp(40px,6vw,88px) 0 clamp(32px,4vw,56px)}
-.page-title h1,.guide-title h1{font-size:clamp(38px,5vw,68px);font-weight:900;line-height:1.45;margin:0;letter-spacing:0}
-.page-title p{font-size:clamp(16px,1.4vw,19px);margin-top:4px}
+.page-title h1,.guide-title h1{font-size:clamp(28px,3.2vw,46px);font-weight:900;line-height:1.45;margin:0;letter-spacing:0}
+.page-title p{font-size:clamp(15px,1.1vw,17px);margin-top:4px}
 
 /* ویترین */
 .catalog-tools{margin-bottom:36px}
@@ -78,7 +78,7 @@ main:focus{outline:none}
 .photo-zoom{border:0;border-radius:22px;background:#fff;font-size:14px;padding-inline:18px}
 .gallery-side{border:0;border-radius:10px;background:var(--ivory);font-size:14px}
 .gallery-side[aria-pressed=true]{background:var(--ivory);color:var(--ink);box-shadow:inset 0 0 0 2px var(--wine)}
-.detail-info h1{font-size:clamp(30px,3.6vw,48px);font-weight:850;letter-spacing:0;margin-top:0}
+.detail-info h1{font-size:clamp(22px,2.4vw,32px);font-weight:850;letter-spacing:0;margin-top:0}
 .detail-info>p:not(.shipping-note):not(.product-image-note){font-size:17px;color:var(--muted)}
 .spec-list{border:0;padding:0;column-gap:36px}
 .spec-list>div{min-height:46px;font-size:15px;border-bottom:1px solid var(--line)}
@@ -89,18 +89,18 @@ main:focus{outline:none}
 .product-code button{border:0;border-radius:22px;background:var(--ivory);padding-inline:16px}
 .product-image-note{border:0;border-radius:10px;background:var(--ivory);color:var(--muted);font-size:14px}
 .detail-story{background:none;min-height:0;text-align:center;max-width:720px;margin:0 auto}
-.detail-story h2{font-size:clamp(26px,3.2vw,42px);font-weight:850}
+.detail-story h2{font-size:clamp(22px,2.2vw,30px);font-weight:850}
 .detail-story p{font-size:17px;color:var(--muted)}
 #photo-viewer{background:#fff}
 
 /* قصه‌ها، راهنما، درباره */
-[data-stories]>h1{text-align:center;font-size:clamp(38px,5vw,68px);font-weight:900;line-height:1.45;margin:0 0 clamp(32px,4vw,56px)}
+[data-stories]>h1{text-align:center;font-size:clamp(28px,3.2vw,46px);font-weight:900;line-height:1.45;margin:0 0 clamp(32px,4vw,56px)}
 .story-card .card-image-link{display:block;aspect-ratio:auto;background:none;border-radius:0}
 .story-card .collectible-image.product-photo,.story-card .missing-photo{position:static;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;padding:9%;background:var(--ivory);border-radius:var(--radius)}
 .card-image-link:hover .collectible-image,.card-image-link:focus-visible .collectible-image{transform:none}
 .story-card h2{font-size:17px;line-height:1.7;margin:16px 0 0;padding:0}
 .story-card p{font-size:14px;color:var(--muted);margin:2px 0 0;padding:0}
-.story-reader h1{font-size:clamp(32px,4.4vw,56px);font-weight:900;line-height:1.5}
+.story-reader h1{font-size:clamp(26px,3vw,40px);font-weight:900;line-height:1.5}
 .story-reader .product-photo{background:var(--ivory);border-radius:var(--radius);padding:24px;margin-bottom:32px}
 .guide-card,.guide-note,.about-hero{background:none;border:0;padding:0;min-height:0}
 .guide-grid,.about-columns{gap:clamp(28px,4vw,64px)}
@@ -112,12 +112,12 @@ main:focus{outline:none}
 .guide-actions{justify-content:center;margin-top:40px}
 .about-hero{text-align:center;padding-block:clamp(40px,6vw,88px)}
 .about-hero::after{content:none}
-.about-hero h1{font-size:clamp(36px,5vw,68px);font-weight:900;margin-top:0}
+.about-hero h1{font-size:clamp(28px,3.2vw,46px);font-weight:900;margin-top:0}
 .about-hero>p{font-size:18px;color:var(--muted);margin:0 auto 32px}
 .about-columns article{border:0;padding:0}
 
 /* سبد */
-.checkout h1{font-size:clamp(34px,4vw,52px);font-weight:900}
+.checkout h1{font-size:clamp(26px,2.8vw,38px);font-weight:900}
 .checkout section:not(:empty){border:0;background:var(--ivory);border-radius:var(--radius)}
 .checkout button{border-radius:26px;min-height:48px;padding-inline:26px}
 .checkout .remove{border-radius:8px;min-height:44px;padding-inline:10px}
@@ -143,7 +143,7 @@ main:focus{outline:none}
   .mobile-menu-button{justify-self:start}
   .header-inner .brand{width:128px;margin:0}
   .mobile-nav:not([hidden]){grid-template-columns:1fr;border:0;padding:4px 18px 20px}
-  .mobile-nav a{font-size:19px;font-weight:600;padding:10px 0;color:var(--ink)}
+  .mobile-nav a{font-size:16px;font-weight:600;padding:9px 0;color:var(--ink)}
   .filters{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:22px;margin-inline:-18px;padding-inline:18px;scrollbar-width:none}
   .filter{flex:none}
   .catalog-bar{grid-template-columns:1fr 1fr}
@@ -163,7 +163,7 @@ main:focus{outline:none}
 
 /* پرسش‌های رایج */
 .faq{max-width:760px;margin:clamp(96px,11vw,160px) auto 0}
-.faq h2{margin:0 0 20px;font-size:clamp(26px,2.6vw,36px);font-weight:800;text-align:center}
+.faq h2{margin:0 0 20px;font-size:clamp(22px,2vw,28px);font-weight:800;text-align:center}
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;cursor:pointer;list-style:none;font-size:17px;font-weight:650}
 .faq summary::-webkit-details-marker{display:none}
@@ -231,3 +231,5 @@ main:focus{outline:none}
   .button,.film-button,.order-button,.icon-button,.save-button,.product-card,.nav-menu,.nav-menu a,.filter,.filter::after,.main-nav>a::after{transition-duration:.01ms!important}
   .save-button.is-saved svg{animation:none}
 }
+
+.detail-price strong{font-size:clamp(20px,2vw,26px)}
