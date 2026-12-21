@@ -160,3 +160,14 @@ main:focus{outline:none}
 }
 .catalog-field select{appearance:none;padding-left:40px;background:var(--ivory) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23665c5e' stroke-width='1.6'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") left 17px center/11px no-repeat}
 @media(max-width:370px){.filters{margin-inline:-14px;padding-inline:14px}}
+
+/* پرسش‌های رایج */
+.faq{max-width:760px;margin:clamp(96px,11vw,160px) auto 0}
+.faq h2{margin:0 0 20px;font-size:clamp(26px,2.6vw,36px);font-weight:800;text-align:center}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;cursor:pointer;list-style:none;font-size:17px;font-weight:650}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;color:var(--wine);font-size:24px;font-weight:400;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq summary:focus-visible{outline:3px solid #b98a3e;outline-offset:4px}
+.faq details p{margin:0 0 22px;color:var(--muted);max-width:62ch;line-height:1.9}
