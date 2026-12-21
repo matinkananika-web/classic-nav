@@ -5,7 +5,7 @@
   const $ = s => root.querySelector(s);
   const send = $('[data-send]'), verify = $('[data-verify]'), message = $('[data-message]'), tabs = $('.cnl-tabs');
   const code = $('.cnl-code');
-  const boxes = window.OtpBoxes ? OtpBoxes(code) : null;
+  const boxes = window.OtpBoxes ? OtpBoxes(code, { card: root.querySelector('.cnl-card') }) : null;
   const fa = n => new Intl.NumberFormat('fa-IR').format(n);
   const latin = v => String(v || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   let method = send.dataset.method, target = '', timer = 0;
@@ -45,7 +45,7 @@
       const data = await post('cnl_send');
       $('[data-sent-to]').textContent = data.to;
       send.hidden = true; if (tabs) tabs.hidden = true; verify.hidden = false;
-      say(''); countdown(data.wait || 60); code.value = ''; boxes?.reset(); code.focus();
+      say(''); countdown(data.wait || 60); boxes?.reset(); code.value = ''; code.focus();
     } catch (e) { say(e.message); if (e.wait && !verify.hidden) countdown(e.wait); }
     finally { button.disabled = false; }
   }
@@ -71,16 +71,22 @@
     e.preventDefault();
     if (code.value.length !== 6) { say('کد ۶ رقمی را وارد کنید.'); return; }
     const button = verify.querySelector('[type=submit]');
-    button.disabled = true;
+    const label = button.textContent;
+    button.disabled = true; button.classList.add('is-checking'); say('');
     try {
       const data = await post('cnl_verify', { code: code.value, redirect: root.dataset.redirect || '' });
-      say('');
-      if (boxes) await boxes.succeed();
+      button.classList.remove('is-checking');
+      if (boxes) {
+        const shown = boxes.succeed();
+        setTimeout(() => { button.classList.add('is-verified'); button.textContent = '✓ تأیید شد'; }, 480);
+        await shown;
+      }
       location.assign(data.redirect);
     } catch (err) {
+      button.classList.remove('is-checking');
+      if (boxes) await boxes.fail();
       say(err.message);
-      if (boxes) boxes.fail(() => { button.disabled = false; });
-      else { code.select(); button.disabled = false; }
+      button.textContent = label; button.disabled = false;
     }
   });
 
