@@ -323,7 +323,7 @@ function cns_order_box( string $id, string $title, callable $draw ): void {
 				if ( $order instanceof WC_Order ) {
 					$draw( $order );
 				}
-			}, $screen, 'side', 'default' );
+			}, $screen, 'side', 'high' );
 		}
 	} );
 }
