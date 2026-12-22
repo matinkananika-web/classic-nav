@@ -1,0 +1,208 @@
+<?php
+/**
+ * توابع کمکی قالب: عدد و قیمت، نشانی صفحه‌ها، منو، کارت کالا و آیکون‌ها.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/** عدد لاتین را به رقم فارسی تبدیل می‌کند. */
+function classicnav_fa_digits( $text ) {
+	return strtr( (string) $text, array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ) );
+}
+
+/** عدد با جداکننده‌ی هزارگان فارسی. */
+function classicnav_number( $n ) {
+	return classicnav_fa_digits( number_format( (float) $n, 0, '.', '٬' ) );
+}
+
+function classicnav_money( $amount ) {
+	return classicnav_number( $amount ) . ' تومان';
+}
+
+function classicnav_price_label( array $item ) {
+	return $item['archive'] ? 'آرشیو' : ( $item['price'] ? classicnav_money( $item['price'] ) : 'استعلام قیمت' );
+}
+
+/* ---- نشانی‌ها ---- */
+
+function classicnav_asset( $path ) {
+	return get_template_directory_uri() . '/assets/' . $path;
+}
+
+function classicnav_shop_url() {
+	return function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
+}
+
+function classicnav_account_url() {
+	return function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : wp_login_url();
+}
+
+function classicnav_page_url_by_template( $template, $fallback = '' ) {
+	static $found = array();
+	if ( ! isset( $found[ $template ] ) ) {
+		$pages              = get_pages( array( 'meta_key' => '_wp_page_template', 'meta_value' => $template, 'number' => 1 ) );
+		$found[ $template ] = $pages ? get_permalink( $pages[0] ) : '';
+	}
+	return $found[ $template ] ? $found[ $template ] : $fallback;
+}
+
+function classicnav_stories_url( $id = '' ) {
+	$url = classicnav_page_url_by_template( 'templates/page-stories.php', home_url( '/' ) );
+	return $id ? add_query_arg( 'story', rawurlencode( $id ), $url ) : $url;
+}
+
+function classicnav_contact_url() {
+	return classicnav_page_url_by_template( 'templates/page-contact.php', home_url( '/' ) );
+}
+
+/** راه‌های تماس؛ از «نمایش › سفارشی‌سازی» قابل تغییر است. */
+function classicnav_phone() {
+	return preg_replace( '/\D+/', '', classicnav_en_digits( get_theme_mod( 'classicnav_whatsapp', '989125251251' ) ) );
+}
+
+/** ۹۸۹۱۲۵۲۵۱۲۵۱ → ۰۹۱۲ ۵۲۵ ۱۲۵۱ */
+function classicnav_phone_display() {
+	$local = preg_replace( '/^98/', '0', classicnav_phone() );
+	return classicnav_fa_digits( preg_replace( '/^(\d{4})(\d{3})(\d{4})$/', '$1 $2 $3', $local ) );
+}
+
+function classicnav_whatsapp_url( $text = '' ) {
+	return 'https://wa.me/' . classicnav_phone() . ( $text ? '?text=' . rawurlencode( $text ) : '' );
+}
+
+function classicnav_telegram_url() {
+	return 'https://t.me/' . rawurlencode( ltrim( trim( (string) get_theme_mod( 'classicnav_telegram', 'classicnav' ) ), '@' ) );
+}
+
+function classicnav_instagram_url() {
+	return 'https://www.instagram.com/' . rawurlencode( ltrim( trim( (string) get_theme_mod( 'classicnav_instagram', 'classic.nav' ) ), '@' ) ) . '/';
+}
+
+/* ---- منو ---- */
+
+/** نام صفحه برای سبک‌ها و منو. */
+function classicnav_page_key() {
+	if ( is_front_page() ) {
+		return 'home';
+	}
+	if ( function_exists( 'is_woocommerce' ) ) {
+		if ( is_product() ) {
+			return 'product';
+		}
+		if ( is_shop() || is_product_taxonomy() ) {
+			return 'shop';
+		}
+		if ( is_cart() || is_checkout() ) {
+			return 'cart';
+		}
+		if ( is_account_page() ) {
+			return 'account';
+		}
+	}
+	foreach ( array( 'stories' => 'story', 'guide' => 'guide', 'about' => 'about', 'contact' => 'contact' ) as $file => $key ) {
+		if ( is_page_template( "templates/page-{$file}.php" ) ) {
+			return $key;
+		}
+	}
+	return 'page';
+}
+
+/** پیوندهای منو: فهرست ساخته‌شده در پیشخوان، یا همان چهار پیوند سایت. */
+function classicnav_nav_items() {
+	static $items = null;
+	if ( null !== $items ) {
+		return $items;
+	}
+	$shop  = classicnav_shop_url();
+	$items = array();
+	if ( has_nav_menu( 'primary' ) ) {
+		$menu = wp_get_nav_menu_items( get_nav_menu_locations()['primary'] );
+		_wp_menu_item_classes_by_context( $menu );
+		foreach ( (array) $menu as $link ) {
+			if ( ! $link->menu_item_parent ) {
+				$items[] = array( $link->title, $link->url, in_array( 'current-menu-item', (array) $link->classes, true ), untrailingslashit( $link->url ) === untrailingslashit( $shop ) );
+			}
+		}
+		return $items;
+	}
+	$page = classicnav_page_key();
+	$all  = array(
+		array( 'ویترین', $shop, 'shop' ),
+		array( 'قصه‌ها', classicnav_page_url_by_template( 'templates/page-stories.php' ), 'story' ),
+		array( 'راهنمای اصالت', classicnav_page_url_by_template( 'templates/page-guide.php' ), 'guide' ),
+		array( 'درباره‌ی ما', classicnav_page_url_by_template( 'templates/page-about.php' ), 'about' ),
+	);
+	foreach ( $all as [ $title, $url, $key ] ) {
+		if ( $url ) {
+			$items[] = array( $title, $url, $page === $key, 'shop' === $key );
+		}
+	}
+	return $items;
+}
+
+/** $where: main بالای صفحه با منوی کشویی، mobile منوی گوشی، footer پایین صفحه. */
+function classicnav_nav( $where = 'main' ) {
+	$groups = 'footer' === $where ? array() : classicnav_shop_groups();
+	$html   = '';
+	foreach ( classicnav_nav_items() as [ $title, $url, $current, $is_shop ] ) {
+		$now = $current && 'footer' !== $where ? ' aria-current="page"' : '';
+		$url = esc_url( $url );
+		$t   = esc_html( $title );
+		if ( 'mobile' === $where ) {
+			$html .= "<a href=\"{$url}\"{$now}>{$t}<span>←</span></a>";
+			if ( $is_shop && $groups ) {
+				$html .= '<div class="mobile-groups">';
+				foreach ( $groups as $g ) {
+					$html .= sprintf( '<a href="%s">%s</a>', esc_url( $g['url'] ), esc_html( $g['title'] ) );
+				}
+				$html .= '</div>';
+			}
+		} elseif ( 'main' === $where && $is_shop && $groups ) {
+			$html .= "<div class=\"nav-drop\"><a href=\"{$url}\"{$now} aria-haspopup=\"true\">{$t}<svg class=\"nav-caret\" aria-hidden=\"true\" viewBox=\"0 0 12 12\"><path d=\"M3 4.5 6 7.5 9 4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a><div class=\"nav-menu\" aria-label=\"دسته‌های ویترین\">";
+			foreach ( $groups as $i => $g ) {
+				$html .= sprintf( '<a href="%s" style="--i:%d"><span>%s</span><small>%s</small></a>', esc_url( $g['url'] ), $i, esc_html( $g['title'] ), esc_html( classicnav_number( $g['count'] ) ) );
+			}
+			$html .= '</div></div>';
+		} else {
+			$html .= "<a href=\"{$url}\"{$now}>{$t}</a>";
+		}
+	}
+	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- بالا امن شده است.
+}
+
+/* ---- کارت کالا ---- */
+
+function classicnav_thumbnail( array $item, $decorative = false ) {
+	if ( ! $item['photos'] ) {
+		return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
+	}
+	return sprintf( '<img class="collectible-image product-photo" src="%s" alt="%s" loading="lazy" decoding="async">', esc_url( $item['photos'][0]['small'] ), $decorative ? '' : esc_attr( $item['name'] ) );
+}
+
+function classicnav_card( array $item ) {
+	$url = esc_url( $item['url'] );
+	ob_start();
+	?>
+<article class="product-card" data-category="<?php echo esc_attr( $item['category'] ); ?>" data-price="<?php echo $item['price'] ? esc_attr( $item['price'] ) : 'null'; ?>" data-era="<?php echo esc_attr( $item['era'] ); ?>" data-ruler="<?php echo esc_attr( $item['ruler'] ); ?>" data-name="<?php echo esc_attr( classicnav_search_text( $item ) ); ?>">
+      <a class="card-image-link" href="<?php echo $url; // phpcs:ignore ?>" aria-label="<?php echo esc_attr( 'جزئیات ' . $item['name'] ); ?>"><?php echo classicnav_thumbnail( $item ); // phpcs:ignore ?></a>
+      <button type="button" class="save-button" data-save="<?php echo esc_attr( $item['id'] ); ?>" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed="false"><?php echo classicnav_icon( 'saved' ); // phpcs:ignore ?></button>
+      <div class="card-meta"><span><?php echo esc_html( $item['era'] ); ?></span><i></i><span><?php echo esc_html( $item['year'] ); ?></span></div><h3><a href="<?php echo $url; // phpcs:ignore ?>"><?php echo esc_html( $item['name'] ); ?></a></h3>
+      <?php if ( $item['serial'] ) : ?><p class="card-serial">سریال <bdi><?php echo esc_html( $item['serial'] ); ?></bdi></p><?php endif; ?>
+      <div class="card-purchase"><div class="card-price"><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong></div><?php if ( $item['checkout'] ) : ?><button type="button" class="buy" data-buy="<?php echo esc_attr( $item['id'] ); ?>">افزودن به سبد خرید</button><?php else : ?><a class="buy" href="<?php echo $url; // phpcs:ignore ?>"><?php echo $item['price'] ? 'مشاهدهٔ کالا' : 'استعلام قیمت'; ?></a><?php endif; ?></div>
+    </article>
+	<?php
+	return ob_get_clean();
+}
+
+/* ---- آیکون‌ها ---- */
+
+function classicnav_icon( $name ) {
+	$icons = array(
+		'whatsapp'  => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 20l1.1-4A8.6 8.6 0 1 1 8.6 19z"/><path d="M9 8.4c.2-.5.7-.6 1-.3l.8 1.6c.1.3 0 .6-.3.9l-.4.4a6 6 0 0 0 2.9 2.9l.4-.4c.3-.3.6-.4.9-.3l1.6.8c.3.3.2.8-.3 1-1.2.8-3.3.3-5.1-1.5S8.2 9.6 9 8.4z"/></svg>',
+		'telegram'  => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.4 2.2L18 7.6l-6.6 7.2 6 4.6z"/><path d="M9.4 13.4 10 19l2.6-3"/></svg>',
+		'instagram' => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".8" fill="currentColor" stroke="none"/></svg>',
+		'find'      => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.7 4.7"/></svg>',
+		'saved'     => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.2 20.8V4.7A1.7 1.7 0 0 1 7 3h10a1.7 1.7 0 0 1 1.8 1.7v16.1L12 16.6Z"/></svg>',
+	);
+	return $icons[ $name ] ?? '';
+}

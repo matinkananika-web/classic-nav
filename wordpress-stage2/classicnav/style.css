@@ -1,0 +1,55 @@
+/*
+Theme Name: کلاسیک ناو
+Theme URI: https://classicnav.ir/
+Author: Classic Nav
+Description: قالب اختصاصی کلاسیک ناو برای فروش سکه، اسکناس و اشیای کلکسیونی ایران. سفید، خلوت، راست‌به‌چپ، با پشتیبانی کامل ووکامرس.
+Version: 2.0.0
+Requires at least: 6.4
+Requires PHP: 8.0
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: classicnav
+*/
+
+/* سبک اصلی در assets/site.css و assets/white.css است؛ این فایل فقط برای چیزهایی است که سایت اصلی ندارد: برگه‌های وردپرس، فرم تماس و پنل ووکامرس. */
+
+.screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+.widget_shopping_cart_live_region{top:0}
+
+/* محتوای برگه‌های معمولی */
+.entry{max-width:760px;margin-inline:auto}
+.entry h1{font-size:clamp(28px,3.2vw,46px);font-weight:900;line-height:1.45;text-align:center;margin:clamp(40px,6vw,88px) 0 clamp(28px,3vw,44px)}
+.entry p,.entry li{line-height:1.95}
+
+/* تماس */
+.cn-contact{display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(36px,6vw,96px);max-width:1040px;margin-inline:auto}
+.cn-contact form{display:grid;gap:16px}
+.cn-contact label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.cn-contact input,.cn-contact textarea{border:0;border-radius:14px;background:var(--ivory);padding:14px 16px;font:inherit;font-size:16px;color:var(--ink)}
+.cn-contact textarea{min-height:160px;resize:vertical}
+.cn-contact .cn-hp{position:absolute;inset-inline-start:-9999px}
+.cn-contact aside h2{font-size:20px;margin:0 0 12px}
+.cn-contact aside p{color:var(--muted);line-height:1.9;margin:0 0 18px}
+.cn-notice{max-width:1040px;margin:0 auto 28px;padding:16px 20px;border-radius:14px;background:#eef4ee;color:#264d2c}
+.cn-notice.is-error{background:#f8ecec;color:#7a1f1f}
+@media (max-width:800px){.cn-contact{grid-template-columns:1fr}}
+
+/* سبد، پرداخت و حساب کاربری ووکامرس */
+:where(.entry-wide) .woocommerce table.shop_table{width:100%;border-collapse:collapse}
+:where(.entry-wide) .woocommerce table.shop_table th,:where(.entry-wide) .woocommerce table.shop_table td{padding:14px 8px;border-bottom:1px solid var(--line);text-align:start}
+:where(.entry-wide) .woocommerce .button,:where(.entry-wide) .woocommerce button.button,:where(.entry-wide) .woocommerce input.button,:where(.entry-wide) .woocommerce a.button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--wine);color:#fff;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+:where(.entry-wide) .woocommerce .button:hover{background:#8e2a40}
+:where(.entry-wide) .woocommerce form .form-row{display:grid;gap:6px;margin:0 0 16px}
+:where(.entry-wide) .woocommerce form .form-row input.input-text,:where(.entry-wide) .woocommerce form .form-row textarea,:where(.entry-wide) .woocommerce form .form-row select{border:0;border-radius:14px;background:var(--ivory);padding:14px 16px;font:inherit;font-size:16px}
+.woocommerce-message,.woocommerce-info,.woocommerce-error{list-style:none;margin:0 0 24px;padding:16px 20px;border-radius:14px;background:var(--ivory)}
+.woocommerce-error{background:#f8ecec}
+:where(.entry-wide) .woocommerce ul#payment_methods,.wc_payment_methods{list-style:none;padding:0}
+.wc_payment_method{padding:14px 0;border-bottom:1px solid var(--line)}
+.entry-wide{max-width:1040px}
+
+/* فرم سفارش داخل صفحه‌ی سبد: کلاس checkout را خود ووکامرس لازم دارد، نباید عرض صفحه را دوباره بگیرد. */
+.checkout form.checkout{width:auto;margin:0}
+.checkout .pay-ways{border:0;margin:14px 0 0;padding:0}
+.checkout .pay-ways label{display:flex;align-items:center;gap:8px;min-height:44px}
+.checkout .pay-ways input{width:auto;margin:0}
+.checkout .blockUI{display:none!important}
