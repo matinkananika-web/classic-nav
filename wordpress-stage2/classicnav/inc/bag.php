@@ -14,6 +14,15 @@ function classicnav_bag() {
 	return array_values( array_map( fn( $i ) => $i['id'], array_filter( classicnav_items(), fn( $i ) => in_array( $i['pid'], $pids, true ) ) ) );
 }
 
+/** تعداد یک کالا در سبد؛ صفر یعنی در سبد نیست. */
+function classicnav_bag_quantity( $pid ) {
+	$total = 0;
+	foreach ( function_exists( 'WC' ) && WC()->cart ? WC()->cart->get_cart() : array() as $row ) {
+		$total += $row['product_id'] === $pid ? (int) $row['quantity'] : 0;
+	}
+	return $total;
+}
+
 /** محتوای کادر سبد. */
 function classicnav_basket() {
 	classicnav_quiet( 'cart' );
@@ -28,13 +37,14 @@ function classicnav_basket() {
 			continue;
 		}
 		$html .= sprintf(
-			'<div class="item">%s<div><a href="%s">%s</a>%s<br><span>%s عدد · %s</span></div><button class="remove" data-remove="%s" aria-label="%s">حذف</button></div>',
+			'<div class="item">%s<div><a href="%s">%s</a>%s<br><span>%s عدد · %s</span>%s</div><button class="remove" data-remove="%s" aria-label="%s">حذف</button></div>',
 			$item['photos'] ? '<img alt="" src="' . esc_url( $item['photos'][0]['small'] ) . '">' : '',
 			esc_url( $item['url'] ),
 			esc_html( $item['name'] ),
 			classicnav_hook_html( 'woocommerce_after_cart_item_name', $row, $key ),
 			esc_html( classicnav_number( $row['quantity'] ) ),
 			esc_html( classicnav_money( $row['data']->get_price() ) ),
+			classicnav_quantity( $item, $row['quantity'] ),
 			esc_attr( $item['id'] ),
 			esc_attr( 'حذف ' . $item['name'] )
 		);
@@ -61,6 +71,7 @@ add_action( 'wc_ajax_cn_bag', function () {
 	// phpcs:disable WordPress.Security.NonceVerification -- مثل افزودن به سبد خود ووکامرس؛ فقط سبد همین بازدیدکننده عوض می‌شود.
 	$item = classicnav_item( 'id', sanitize_text_field( wp_unslash( $_POST['id'] ?? '' ) ) );
 	$op   = sanitize_key( $_POST['op'] ?? '' );
+	$qty  = max( 1, absint( $_POST['qty'] ?? 1 ) );
 	// phpcs:enable
 	$cart = WC()->cart;
 	$ok   = false;
@@ -72,7 +83,17 @@ add_action( 'wc_ajax_cn_bag', function () {
 		}
 		$ok = true;
 	} elseif ( $item && 'add' === $op ) {
-		$ok = in_array( $item['id'], classicnav_bag(), true ) || ( $item['checkout'] && apply_filters( 'woocommerce_add_to_cart_validation', true, $item['pid'], 1 ) && $cart->add_to_cart( $item['pid'] ) );
+		$ok = in_array( $item['id'], classicnav_bag(), true ) || ( $item['checkout'] && apply_filters( 'woocommerce_add_to_cart_validation', true, $item['pid'], $qty ) && $cart->add_to_cart( $item['pid'], $qty ) );
+	} elseif ( $item && 'set' === $op ) {
+		// موجودی از خود پایگاه داده خوانده می‌شود، نه از فهرست نگه‌داشته‌شده.
+		$product = wc_get_product( $item['pid'] );
+		if ( $product && $product->is_purchasable() && $product->has_enough_stock( $qty ) && ( 1 === $qty || ! $product->is_sold_individually() ) ) {
+			foreach ( $cart->get_cart() as $key => $row ) {
+				if ( $row['product_id'] === $item['pid'] && apply_filters( 'woocommerce_update_cart_validation', true, $key, $row, $qty ) ) {
+					$ok = $cart->set_quantity( $key, $qty );
+				}
+			}
+		}
 	}
 	wc_clear_notices();
 	$cart->calculate_totals();

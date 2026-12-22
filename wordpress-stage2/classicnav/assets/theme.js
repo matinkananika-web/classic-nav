@@ -261,10 +261,38 @@
   }
   // درخواست‌ها پشت سر هم می‌روند تا دو کلیک سریع روی هم ننویسند.
   let queue = Promise.resolve();
-  const send = (op, id) => queue = queue.catch(() => {}).then(async () => {
-    const response = await fetch(config.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ op, id }) });
+  const send = (op, id, qty = 1) => queue = queue.catch(() => {}).then(async () => {
+    const response = await fetch(config.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ op, id, qty }) });
     if (!response.ok) throw Error();
     return response.json();
+  });
+  // تعداد: پیش از افزودن فقط انتخاب است؛ اگر کالا در سبد باشد، سبد هم عوض می‌شود.
+  const stepper = id => [...document.querySelectorAll('[data-qty]')].find(box => box.dataset.qty === id);
+  const quantity = id => +stepper(id)?.dataset.value || 1;
+  function show(box, value) {
+    box.dataset.value = value;
+    box.querySelector('output').textContent = value.toLocaleString('fa-IR');
+    box.querySelector('[data-step="-1"]').disabled = value <= 1;
+    box.querySelector('[data-step="1"]').disabled = value >= +box.dataset.max;
+  }
+  document.addEventListener('click', async event => {
+    const step = event.target.closest('[data-step]'), box = step?.closest('[data-qty]');
+    if (!box) return;
+    const id = box.dataset.qty, before = +box.dataset.value;
+    const value = Math.min(+box.dataset.max, Math.max(1, before + +step.dataset.step));
+    if (value === before) return;
+    show(box, value);
+    if (!bag.includes(id)) return;
+    const inCart = box.closest('#basket');
+    try {
+      const result = await send('set', id, value);
+      if (!result.ok) throw Error();
+      if (inCart && +box.dataset.value === value) document.dispatchEvent(new CustomEvent('cn-basket', { detail: { html: result.basket, id, step: step.dataset.step } }));
+    } catch {
+      show(box, before);
+      if (inCart) el('notice').textContent = 'این تعداد موجود نیست یا تغییر ذخیره نشد.';
+      else tell('این تعداد موجود نیست یا تغییر ذخیره نشد.');
+    }
   });
   function tell(message, button) {
     feedback.querySelector('span').textContent = message;
@@ -282,7 +310,7 @@
     count(true);
     tell(`${product.name} به سبد خرید اضافه شد.`, button);
     const undo = message => { bag = bag.filter(id => id !== product.id); count(); tell(message); };
-    send('add', product.id).then(result => { if (!result.ok) undo('موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.'); })
+    send('add', product.id, quantity(product.id)).then(result => { if (!result.ok) undo('موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.'); })
       .catch(() => undo('پاسخ فروشگاه دریافت نشد. دوباره تلاش کنید.'));
   });
   feedback?.querySelector('button').addEventListener('click', () => {
@@ -319,6 +347,13 @@
   }
   dress();
   const form = () => flow.querySelector('form.checkout');
+  document.addEventListener('cn-basket', ({ detail }) => {
+    basket.innerHTML = detail.html;
+    notify('');
+    dress();
+    const box = stepper(detail.id);
+    (box?.querySelector(`[data-step="${detail.step}"]:not(:disabled)`) || box?.querySelector('[data-step]:not(:disabled)'))?.focus();
+  });
   basket.addEventListener('click', async event => {
     if (event.target.closest('#next')) {
       if (form()) { flow.querySelector('input').focus({ preventScroll: true }); flow.scrollIntoView({ block: 'nearest' }); }
