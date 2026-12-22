@@ -125,6 +125,10 @@ function cnl_issue_code( string $purpose, string $type, string $value, int $user
 	if ( 1 === wp_rand( 1, 50 ) ) {
 		cnl_clean();
 	}
+	$block = 'phone' === $type ? cnl_mp_login_block( $value ) : '';
+	if ( $block ) {
+		return new WP_Error( 'send', $block . ( 'login' === $purpose && cnl_email_ready() ? ' با ایمیل هم می‌توانید وارد شوید.' : '' ), array( 'status' => 503 ) );
+	}
 	if ( cnl_hit( 'ip|' . cnl_ip(), array( HOUR_IN_SECONDS => cnl_ip_hourly(), DAY_IN_SECONDS => cnl_ip_hourly() * 4 ) ) ) {
 		return new WP_Error( 'limit', 'درخواست‌ها زیاد شد. کمی بعد دوباره امتحان کنید.', array( 'status' => 429 ) );
 	}
@@ -142,6 +146,12 @@ function cnl_issue_code( string $purpose, string $type, string $value, int $user
 		return new WP_Error( 'limit', 'phone' === $type ? 'برای این شماره کد زیادی خواسته شده. بعداً دوباره امتحان کنید.' : 'برای این ایمیل کد زیادی خواسته شده. بعداً دوباره امتحان کنید.', array( 'status' => 429 ) );
 	}
 
+	$daily = 'phone' === $type && cnl_mp_on() ? (int) cnl_mp_options()['daily'] : 0;
+	if ( $daily && cnl_hit( 'sms|all', array( DAY_IN_SECONDS => $daily ) ) ) {
+		cnl_log( 'Daily login SMS cap reached' );
+		return new WP_Error( 'limit', 'سرویس پیامک موقتاً در دسترس نیست. کمی بعد دوباره امتحان کنید.' . ( 'login' === $purpose && cnl_email_ready() ? ' با ایمیل هم می‌توانید وارد شوید.' : '' ), array( 'status' => 503 ) );
+	}
+
 	$code   = (string) random_int( 100000, 999999 );
 	$slot   = cnl_slot( $purpose, $type, $value, $user_id );
 	$stored = $wpdb->query( $wpdb->prepare( 'REPLACE INTO ' . cnl_table( 'codes' ) . ' (slot, hash, tries, expires) VALUES (%s, %s, 0, %d)', $slot, cnl_hash( $code, $slot ), time() + CNL_CODE_TTL ) ); // phpcs:ignore WordPress.DB
@@ -149,7 +159,7 @@ function cnl_issue_code( string $purpose, string $type, string $value, int $user
 	if ( is_wp_error( $sent ) ) {
 		$wpdb->delete( cnl_table( 'codes' ), array( 'slot' => $slot ) ); // phpcs:ignore WordPress.DB
 		cnl_log( 'Code not sent: ' . $sent->get_error_message() );
-		return new WP_Error( 'send', 'phone' === $type ? 'پیامک فرستاده نشد. کمی بعد دوباره امتحان کنید یا با ایمیل وارد شوید.' : 'ایمیل فرستاده نشد. کمی بعد دوباره امتحان کنید.', array( 'status' => 502 ) );
+		return new WP_Error( 'send', 'phone' === $type ? 'پیامک فرستاده نشد. کمی بعد دوباره امتحان کنید' . ( cnl_email_ready() ? ' یا با ایمیل وارد شوید.' : '.' ) : 'ایمیل فرستاده نشد. کمی بعد دوباره امتحان کنید.', array( 'status' => 502 ) );
 	}
 	return true;
 }

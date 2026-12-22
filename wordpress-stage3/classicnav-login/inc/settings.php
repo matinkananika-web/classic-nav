@@ -13,22 +13,40 @@ add_action( 'admin_init', function () {
 	register_setting( 'cnl', CNL_OPTION, array(
 		'type'              => 'array',
 		'sanitize_callback' => function ( $in ) {
+			if ( cnl_saving() ) {
+				return $in; // از cnl_save() آمده و قبلاً بررسی شده است.
+			}
 			$in  = is_array( $in ) ? $in : array();
 			$old = cnl_settings();
-			$out = array();
+			$out = array( 'mp' => $old['mp'] );
 			foreach ( array( 'username', 'sender', 'template', 'param', 'notify_template' ) as $k ) {
-				$out[ $k ] = sanitize_text_field( $in[ $k ] ?? '' );
+				$out[ $k ] = sanitize_text_field( $in[ $k ] ?? $old[ $k ] );
 			}
 			$out['provider'] = in_array( $in['provider'] ?? '', array( 'kavenegar', 'ippanel', 'melipayamak' ), true ) ? $in['provider'] : '';
 			// رمز و کلید در صفحه نشان داده نمی‌شوند؛ خالی یعنی «همان قبلی».
-			$out['password']  = '' !== ( $in['password'] ?? '' ) ? (string) $in['password'] : $old['password'];
-			$out['api_key']   = '' !== ( $in['api_key'] ?? '' ) ? sanitize_text_field( $in['api_key'] ) : $old['api_key'];
+			$out['password']  = cnl_reseal( 'password', '' !== ( $in['password'] ?? '' ) ? cnl_open( (string) $in['password'] ) : $old['password'] );
+			$out['api_key']   = cnl_reseal( 'api_key', '' !== ( $in['api_key'] ?? '' ) ? cnl_open( sanitize_text_field( $in['api_key'] ) ) : $old['api_key'] );
 			$out['ip_hourly'] = max( 5, absint( $in['ip_hourly'] ?? $old['ip_hourly'] ) );
 			$out['email']    = empty( $in['email'] ) ? 'no' : 'yes';
 			return $out;
 		},
 	) );
 } );
+
+/** بخشی از تنظیمات را از کد ذخیره می‌کند؛ بقیه‌ی خانه‌ها دست نمی‌خورند. */
+function cnl_save( array $changes ): void {
+	$new             = array_merge( cnl_settings(), $changes );
+	$new['password'] = cnl_reseal( 'password', $new['password'] );
+	$new['api_key']  = cnl_reseal( 'api_key', $new['api_key'] );
+	cnl_saving( true );
+	update_option( CNL_OPTION, $new );
+	cnl_saving( false );
+}
+function cnl_saving( ?bool $set = null ): bool {
+	static $on = false;
+	$on = $set ?? $on;
+	return $on;
+}
 
 // پیامک آزمایشی از صفحه‌ی تنظیمات.
 add_action( 'admin_post_cnl_test', function () {
@@ -84,17 +102,16 @@ function cnl_settings_page(): void {
 						<option value="melipayamak" <?php selected( 'melipayamak', $s['provider'] ); ?>>ملی‌پیامک</option>
 					</select></td></tr>
 				<tr data-for="kavenegar ippanel"><th scope="row"><label for="cnl-key">کلید API</label></th><td><input id="cnl-key" type="password" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[api_key]" value="" placeholder="<?php echo $s['api_key'] ? '•••••••• (ذخیره شده)' : ''; ?>" autocomplete="new-password"></td></tr>
-				<tr data-for="melipayamak"><th scope="row"><label for="cnl-user">نام کاربری پنل</label></th><td><input id="cnl-user" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[username]" value="<?php echo esc_attr( $s['username'] ); ?>" autocomplete="off"></td></tr>
-				<tr data-for="melipayamak"><th scope="row"><label for="cnl-pass">رمز پنل (یا کلید API)</label></th><td><input id="cnl-pass" type="password" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[password]" value="" placeholder="<?php echo $s['password'] ? '•••••••• (ذخیره شده)' : ''; ?>" autocomplete="new-password"></td></tr>
+				<tr data-for="melipayamak"><th scope="row">تنظیمات ملی‌پیامک</th><td><a href="<?php echo esc_url( admin_url( 'admin.php?page=cnl-melipayamak' ) ); ?>">ووکامرس › پیامک ملی‌پیامک</a>
+					<p class="description">کلید اتصال، کد پترن‌ها، پیامک آزمایشی و گزارش ارسال در آن صفحه است.</p></td></tr>
 				<tr data-for="ippanel"><th scope="row"><label for="cnl-sender">شماره‌ی خط فرستنده</label></th><td><input id="cnl-sender" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[sender]" value="<?php echo esc_attr( $s['sender'] ); ?>" placeholder="3000505"></td></tr>
-				<tr data-for="kavenegar ippanel melipayamak"><th scope="row"><label for="cnl-template">الگوی پیامک</label></th><td><input id="cnl-template" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[template]" value="<?php echo esc_attr( $s['template'] ); ?>">
+				<tr data-for="kavenegar ippanel"><th scope="row"><label for="cnl-template">الگوی پیامک</label></th><td><input id="cnl-template" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[template]" value="<?php echo esc_attr( $s['template'] ); ?>">
 					<p class="description">
 						کاوه‌نگار: «نام الگو» در بخش اعتبارسنجی، با متنی مثل «کد ورود کلاسیک ناو: %token».<br>
-						آی‌پی‌پنل: «کد الگو»، با متنی مثل «کد ورود کلاسیک ناو: %code%».<br>
-						ملی‌پیامک: «کد متن» (bodyId) در بخش خدمات اشتراکی، با متنی مثل «کد ورود کلاسیک ناو: {0}».
+						آی‌پی‌پنل: «کد الگو»، با متنی مثل «کد ورود کلاسیک ناو: %code%».
 					</p></td></tr>
 				<tr data-for="ippanel"><th scope="row"><label for="cnl-param">نام متغیر در الگو</label></th><td><input id="cnl-param" class="small-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[param]" value="<?php echo esc_attr( $s['param'] ); ?>"> <span class="description">پیش‌فرض: code</span></td></tr>
-				<tr data-for="kavenegar ippanel melipayamak"><th scope="row"><label for="cnl-notify">الگوی خبر تغییر شماره</label></th><td><input id="cnl-notify" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[notify_template]" value="<?php echo esc_attr( $s['notify_template'] ); ?>">
+				<tr data-for="kavenegar ippanel"><th scope="row"><label for="cnl-notify">الگوی خبر تغییر شماره</label></th><td><input id="cnl-notify" class="regular-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[notify_template]" value="<?php echo esc_attr( $s['notify_template'] ); ?>">
 					<p class="description">به شماره‌ی <strong>قبلی</strong> فرستاده می‌شود. متن پیشنهادی: «شماره‌ی ورود حساب شما در کلاسیک ناو به شماره‌ی منتهی به %token تغییر کرد. اگر کار شما نبود، فوری با ما تماس بگیرید.» متغیر را مثل الگوی بالا بنویسید.<?php echo '' === $s['notify_template'] ? '<br><strong>تا این خانه خالی است، مشتری بی‌ایمیل از تغییر شماره با پیامک خبردار نمی‌شود.</strong>' : ''; ?></p></td></tr>
 				<tr><th scope="row"><label for="cnl-ip">سقف کد از یک IP در ساعت</label></th><td><input id="cnl-ip" type="number" min="5" class="small-text" dir="ltr" name="<?php echo esc_attr( $name ); ?>[ip_hourly]" value="<?php echo esc_attr( (string) cnl_ip_hourly() ); ?>">
 					<p class="description">در اینترنت همراه، چند مشتری یک IP مشترک دارند؛ خیلی کم نگذارید. جدا از این، هر شماره یا ایمیل در ساعت ۵ و در روز ۱۰ کد می‌گیرد.</p></td></tr>
@@ -102,7 +119,7 @@ function cnl_settings_page(): void {
 			<?php submit_button( 'ذخیره' ); ?>
 		</form>
 
-		<?php if ( cnl_phone_ready() ) : ?>
+		<?php if ( cnl_phone_ready() && ! cnl_mp_on() ) : ?>
 			<h2>پیامک آزمایشی</h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="cnl_test"><?php wp_nonce_field( 'cnl_test' ); ?>

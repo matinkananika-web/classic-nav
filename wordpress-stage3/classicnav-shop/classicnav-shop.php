@@ -2,7 +2,7 @@
 /**
  * Plugin Name: هسته‌ی فروشگاه (کلاسیک ناو)
  * Description: قانون‌های فروشگاه که نباید به قالب وابسته باشند: چهار وضعیت کالا، جلوگیری از خرید کالای استعلامی در سرور، موجودی، شناسنامه‌ی کالا، فرم گیرنده، وضعیت و مهلت سفارش‌ها، پیامک‌های سفارش، کد رهگیری و دسترسی به سفارش، و قفل پرداخت و بازپرداخت. با عوض شدن قالب هم کار می‌کند.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce
@@ -15,7 +15,7 @@
 defined( 'ABSPATH' ) || exit;
 
 const CNS_FILE    = __FILE__;
-const CNS_VERSION = '1.3.0';
+const CNS_VERSION = '1.4.0';
 
 require __DIR__ . '/inc/status.php';
 require __DIR__ . '/inc/stock.php';
@@ -29,6 +29,7 @@ require __DIR__ . '/inc/payment.php';
 require __DIR__ . '/inc/extend.php';
 require __DIR__ . '/inc/limits.php';
 require __DIR__ . '/inc/sms.php';
+require __DIR__ . '/inc/melipayamak.php';
 
 add_action( 'before_woocommerce_init', function () {
 	if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {

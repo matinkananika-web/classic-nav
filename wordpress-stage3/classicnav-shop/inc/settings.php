@@ -65,14 +65,23 @@ function cns_sanitize_options( $in ): array {
 		'sms_mode'      => in_array( $in['sms_mode'] ?? '', array( 'off', 'test', 'live' ), true ) ? $in['sms_mode'] : 'test',
 		'sms'           => array(),
 	);
+	$old = cns_options();
+	if ( ! isset( $in['sms_mode'] ) ) {
+		$out['sms_mode'] = $old['sms_mode'];
+	}
 	foreach ( cns_option_defaults()['hours'] as $status => $default ) {
 		$out['hours'][ $status ] = $num( $in['hours'][ $status ] ?? $default, 8760 );
+	}
+	if ( ! isset( $in['sms'] ) ) {
+		$out['sms'] = $old['sms']; // با ملی‌پیامک، این بخش در صفحه‌ی خودش تنظیم می‌شود.
+		return $out;
 	}
 	foreach ( cns_sms_events() as $key => $event ) {
 		$text = trim( sanitize_textarea_field( $in['sms'][ $key ]['text'] ?? '' ) );
 		$out['sms'][ $key ] = array(
 			'on'   => 'yes' === ( $in['sms'][ $key ]['on'] ?? '' ) ? 'yes' : 'no',
 			'text' => '' === $text ? $event['text'] : $text,
+			'pattern' => preg_replace( '/\D/', '', (string) ( $in['sms'][ $key ]['pattern'] ?? $old['sms'][ $key ]['pattern'] ?? '' ) ),
 		);
 	}
 	return $out;
@@ -88,7 +97,7 @@ foreach ( array( 'update_option_' . CNS_OPTION, 'add_option_' . CNS_OPTION, 'upd
 add_action( 'admin_notices', function () {
 	if ( current_user_can( 'manage_woocommerce' ) && 'yes' === cns_options()['trial'] ) {
 		echo '<div class="notice notice-info"><p>' . esc_html( cns_trial()
-			? 'فروشگاه در حالت آزمایشی است: کالاهای با تعداد تأییدنشده هم قابل خریدند و پیامک واقعی فرستاده نمی‌شود.'
+			? 'فروشگاه در حالت آزمایشی است: کالاهای با تعداد تأییدنشده هم قابل خریدند و پیامک واقعی به مشتری‌ها فرستاده نمی‌شود.'
 			: 'حالت آزمایشی روشن است ولی اثر ندارد، چون سایت برای موتورهای جست‌وجو باز است. کالاهای با تعداد تأییدنشده قابل خرید نیستند.' ) . '</p></div>';
 	}
 } );
@@ -129,11 +138,14 @@ function cns_settings_page(): void {
 			</table>
 
 			<h2>پیامک‌های سفارش</h2>
+			<?php if ( cns_mp() ) : ?>
+				<p>پیامک‌ها با ملی‌پیامک فرستاده می‌شوند. روشن و خاموش کردن، کد پترن‌ها و گزارش ارسال در <a href="<?php echo esc_url( admin_url( 'admin.php?page=cnl-melipayamak' ) ); ?>">ووکامرس › پیامک ملی‌پیامک</a> است.</p>
+			<?php else : ?>
 			<table class="form-table" role="presentation"><tr><th scope="row">حالت ارسال</th><td><select name="<?php echo esc_attr( $name ); ?>[sms_mode]">
 				<option value="off" <?php selected( 'off', $o['sms_mode'] ); ?>>خاموش</option>
 				<option value="test" <?php selected( 'test', $o['sms_mode'] ); ?>>آزمایشی: فقط در یادداشت سفارش نوشته شود</option>
 				<option value="live" <?php selected( 'live', $o['sms_mode'] ); ?>>واقعی: با پنل پیامک فرستاده شود</option>
-			</select><p class="description">پنل پیامک و شماره‌ی خط در «ووکامرس › ورود با کد» وارد می‌شود. تا پنل وارد نشده یا حالت آزمایشی روشن است، پیامک واقعی فرستاده نمی‌شود.</p></td></tr></table>
+			</select><p class="description">ملی‌پیامک در «ووکامرس › پیامک ملی‌پیامک» و پنل‌های دیگر در «ووکامرس › ورود با کد» وارد می‌شوند. تا پنل وارد نشده یا حالت آزمایشی روشن است، پیامک واقعی فرستاده نمی‌شود.</p></td></tr></table>
 			<p>در متن‌ها می‌توانید بنویسید: <?php echo esc_html( implode( ' ', array_keys( cns_sms_words() ) ) ); ?></p>
 			<table class="form-table" role="presentation">
 				<?php foreach ( cns_sms_events() as $key => $event ) : $now = cns_sms_event( $key ); ?>
@@ -143,6 +155,7 @@ function cns_settings_page(): void {
 					</td></tr>
 				<?php endforeach; ?>
 			</table>
+			<?php endif; ?>
 			<?php submit_button( 'ذخیره' ); ?>
 		</form>
 	</div>

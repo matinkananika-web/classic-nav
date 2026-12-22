@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: ورود با کد (کلاسیک ناو)
- * Description: ثبت‌نام و ورود مشتری با شماره‌ی موبایل یا ایمیل و کد یک‌بارمصرف، به‌جای نام کاربری و رمز. پیامک با کاوه‌نگار، آی‌پی‌پنل یا ملی‌پیامک فرستاده می‌شود. تنظیمات: ووکامرس › ورود با کد.
- * Version: 1.4.0
+ * Description: ثبت‌نام و ورود مشتری با شماره‌ی موبایل یا ایمیل و کد یک‌بارمصرف، به‌جای نام کاربری و رمز. پیامک با کاوه‌نگار، آی‌پی‌پنل یا ملی‌پیامک فرستاده می‌شود. تنظیمات: ووکامرس › ورود با کد، و ووکامرس › پیامک ملی‌پیامک.
+ * Version: 1.5.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce
@@ -14,7 +14,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNL_VERSION    = '1.4.0';
+const CNL_FILE       = __FILE__;
+const CNL_VERSION    = '1.5.0';
 const CNL_OPTION     = 'cnl_settings';
 const CNL_PHONE_META = 'cnl_phone';
 const CNL_CODE_TTL   = 600;  // اعتبار کد: ۱۰ دقیقه.
@@ -27,6 +28,8 @@ const CNL_ACC_DAILY  = 16;
 const CNL_IP_BAD     = 60;   // سقف کد اشتباه از یک IP در ساعت.
 
 require __DIR__ . '/inc/store.php';
+require __DIR__ . '/inc/melipayamak.php';
+require __DIR__ . '/inc/melipayamak-page.php';
 require __DIR__ . '/inc/sms.php';
 require __DIR__ . '/inc/settings.php';
 require __DIR__ . '/inc/account.php';
@@ -48,7 +51,7 @@ add_action( 'before_woocommerce_init', function () {
 
 /** تنظیمات با مقدار پیش‌فرض. */
 function cnl_settings(): array {
-	return wp_parse_args( get_option( CNL_OPTION, array() ), array(
+	$s = wp_parse_args( get_option( CNL_OPTION, array() ), array(
 		'provider' => '',
 		'api_key'  => '',
 		'username' => '',
@@ -59,7 +62,11 @@ function cnl_settings(): array {
 		'email'    => 'yes',
 		'notify_template' => '',
 		'ip_hourly'       => 30,
+		'mp'              => array(),
 	) );
+	$s['api_key']  = cnl_open( (string) $s['api_key'] );
+	$s['password'] = cnl_open( (string) $s['password'] );
+	return $s;
 }
 /** سقف درخواست کد از یک IP در ساعت. در اینترنت همراه، چند مشتری یک IP مشترک دارند؛ پس خیلی کم نباشد. */
 function cnl_ip_hourly(): int {
@@ -70,7 +77,7 @@ function cnl_phone_ready(): bool {
 	return match ( $s['provider'] ) {
 		'kavenegar'   => $s['api_key'] && $s['template'],
 		'ippanel'     => $s['api_key'] && $s['sender'] && $s['template'],
-		'melipayamak' => $s['username'] && $s['password'] && $s['template'],
+		'melipayamak' => 'off' !== cnl_mp_mode() && $s['template'] && 'yes' === cnl_mp_options()['login'],
 		default       => false,
 	};
 }

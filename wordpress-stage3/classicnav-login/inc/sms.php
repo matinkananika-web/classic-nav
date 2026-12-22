@@ -45,20 +45,8 @@ function cnl_send_sms( string $phone, string $code, ?array $s = null ) {
 			return $ok ? true : cnl_sms_error( $r, $data['meta']['message'] ?? '' );
 
 		case 'melipayamak':
-			// https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber  (خدمات اشتراکی / الگو)
-			$r    = wp_remote_post( 'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber', $args + array(
-				'body' => array(
-					'username' => $s['username'],
-					'password' => $s['password'],
-					'text'     => $code,
-					'to'       => $local,
-					'bodyId'   => $s['template'],
-				),
-			) );
-			$data = is_wp_error( $r ) ? null : json_decode( wp_remote_retrieve_body( $r ), true );
-			// موفق: شناسه‌ی پیامک (عددی بلند)؛ ناموفق: کد خطای کوتاه.
-			$ok   = strlen( (string) ( $data['Value'] ?? '' ) ) > 15;
-			return $ok ? true : cnl_sms_error( $r, (string) ( $data['StrRetStatus'] ?? $data['Value'] ?? '' ) );
+			$r = cnl_mp_send( 'login', $local, array( $code ) );
+			return is_wp_error( $r ) ? $r : true;
 	}
 	return new WP_Error( 'sms', 'پنل پیامک انتخاب نشده.' );
 }
@@ -66,6 +54,10 @@ function cnl_send_sms( string $phone, string $code, ?array $s = null ) {
 /** خبر تغییر شماره به شماره‌ی قبلی. الگوی جدا می‌خواهد؛ متغیرش چهار رقم آخر شماره‌ی تازه است. */
 function cnl_send_notice_sms( string $phone, string $last4 ) {
 	$s = cnl_settings();
+	if ( cnl_mp_on() ) {
+		$r = cnl_mp_send( 'notify', cnl_local( $phone ), array( $last4 ) );
+		return is_wp_error( $r ) ? $r : true;
+	}
 	if ( ! cnl_phone_ready() || '' === $s['notify_template'] ) {
 		return new WP_Error( 'sms', 'notify template is empty' );
 	}

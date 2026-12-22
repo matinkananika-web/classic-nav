@@ -1,6 +1,7 @@
 <?php
 /**
  * پیامک‌های سفارش. متن و روشن‌بودن هر کدام از «ووکامرس › فروشگاه کلاسیک ناو» عوض می‌شود.
+ * اگر پنل سایت ملی‌پیامک باشد، ارسال با پترن و از melipayamak.php است. برای پنل‌های دیگر:
  * پیش‌فرض «آزمایشی» است: متن فقط در یادداشت خصوصی سفارش نوشته می‌شود و هیچ درخواستی به پنل نمی‌رود.
  */
 
@@ -113,7 +114,7 @@ function cns_sms_tracking( WC_Order $order ): void {
 	if ( '' !== $code && $order->has_status( array( CNS_O_SHIPPED, 'completed' ) ) && $code !== $order->get_meta( '_cns_tracking_sent' ) ) {
 		$order->update_meta_data( '_cns_tracking_sent', $code );
 		$order->save_meta_data();
-		cns_sms( $order, 'tracking' );
+		cns_sms( $order, 'tracking' ); // با ملی‌پیامک، شماره‌ی سفارش و کد رهگیری در همین یک پیامک است.
 	}
 }
 
@@ -121,7 +122,7 @@ function cns_sms_tracking( WC_Order $order ): void {
 
 /** پیامک واقعی فقط با سه شرط: حالت «واقعی»، پنل واردشده، و خاموش بودن حالت آزمایشی فروشگاه. */
 function cns_sms_live(): bool {
-	return 'live' === cns_options()['sms_mode'] && ! cns_trial() && function_exists( 'cnl_settings' ) && ! empty( cnl_settings()['provider'] );
+	return ! cns_mp() && 'live' === cns_options()['sms_mode'] && ! cns_trial() && function_exists( 'cnl_settings' ) && ! empty( cnl_settings()['provider'] );
 }
 
 function cns_sms_text( WC_Order $order, string $key ): string {
@@ -129,6 +130,10 @@ function cns_sms_text( WC_Order $order, string $key ): string {
 }
 
 function cns_sms( WC_Order $order, string $key ): void {
+	if ( cns_mp() ) {
+		cns_mp_queue( $order, $key );
+		return;
+	}
 	$event = cns_sms_event( $key );
 	$phone = preg_replace( '/[\s-]/', '', cns_en_digits( $order->get_billing_phone() ) );
 	if ( 'yes' !== $event['on'] || 'off' === cns_options()['sms_mode'] || ! preg_match( '/^09\d{9}$/', $phone ) ) {
@@ -177,11 +182,6 @@ function cns_sms_provider( string $phone, string $text ) {
 			) );
 			$data = json_decode( wp_remote_retrieve_body( $r ), true );
 			$ok   = true === ( $data['meta']['status'] ?? false );
-			break;
-		case 'melipayamak':
-			$r    = wp_remote_post( 'https://rest.payamak-panel.com/api/SendSMS/SendSMS', $args + array( 'body' => array( 'username' => $s['username'], 'password' => $s['password'], 'to' => $phone, 'from' => $s['sender'], 'text' => $text, 'isFlash' => 'false' ) ) );
-			$data = json_decode( wp_remote_retrieve_body( $r ), true );
-			$ok   = 1 === (int) ( $data['RetStatus'] ?? 0 );
 			break;
 		default:
 			return new WP_Error( 'sms', 'پنل پیامک انتخاب نشده است.' );
