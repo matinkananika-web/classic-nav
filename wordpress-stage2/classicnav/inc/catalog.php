@@ -1,26 +1,26 @@
 <?php
 /**
- * تنظیم‌های ویترین و موجودی کالای تک.
+ * پیوند قالب با افزونه‌ی «هسته‌ی فروشگاه» و تنظیم‌های نمایشی ویترین.
+ * قانون‌های فروش (وضعیت کالا، محدودیت خرید، موجودی) در افزونه است، نه در قالب.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-/**
- * هر قطعه تک است: کالای موجودی که «مدیریت موجودی» ندارد، موقع ذخیره موجودی ۱ می‌گیرد
- * تا بعد از فروش خودکار از ویترین برداشته شود. اگر چند عدد دارید، تعداد را در بخش «موجودی» بنویسید.
- */
-add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $product ) {
-	if ( $product->is_type( 'simple' ) && ! $product->get_manage_stock() && 'instock' === $product->get_stock_status() ) {
-		$product->set_manage_stock( true );
-		$product->set_stock_quantity( 1 );
+/** اگر افزونه خاموش باشد، نمی‌دانیم کدام کالا استعلامی است؛ پس تا روشن شدنش هیچ کالایی فروخته نمی‌شود. */
+if ( ! function_exists( 'cns_status' ) ) {
+	add_filter( 'woocommerce_is_purchasable', '__return_false', 999 );
+	add_action( 'admin_notices', function () {
+		echo '<div class="notice notice-error"><p>افزونه‌ی «هسته‌ی فروشگاه (کلاسیک ناو)» فعال نیست. تا فعال نشود، هیچ کالایی قابل خرید نیست.</p></div>';
+	} );
+}
+
+/** وضعیت کالا برای نمایش: buyable، inquiry، noprice یا sold. */
+function classicnav_status( WC_Product $product ): string {
+	if ( function_exists( 'cns_status' ) ) {
+		return cns_status( $product );
 	}
-}, 20 );
-
-// هر کالا تک است: از هر نمونه یک عدد در هر سفارش.
-add_filter( 'woocommerce_is_sold_individually', '__return_true' );
-
-// کالایی که «فقط استعلام» است با نشانی دستی هم به سبد نمی‌رود.
-add_filter( 'woocommerce_is_purchasable', fn( $ok, $product ) => $ok && 'yes' !== $product->get_meta( '_cn_inquiry' ), 10, 2 );
+	return $product->is_in_stock() ? 'inquiry' : 'sold';
+}
 
 // همه‌ی کالاها در یک صفحه‌اند و فیلترها همان‌جا، بدون بارگذاری دوباره، کار می‌کنند.
 add_filter( 'loop_shop_per_page', fn() => -1 );

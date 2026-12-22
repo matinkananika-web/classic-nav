@@ -16,29 +16,38 @@ function classicnav_bag() {
 
 /** محتوای کادر سبد. */
 function classicnav_basket() {
+	classicnav_quiet( 'cart' );
 	$cart = WC()->cart;
 	if ( $cart->is_empty() ) {
-		return sprintf( '<p>سبد خرید خالی است.</p><a data-empty-shop href="%s">ادامه خرید از ویترین</a>', esc_url( classicnav_shop_url() ) );
+		return classicnav_hook_html( 'woocommerce_cart_is_empty' ) . sprintf( '<p>سبد خرید خالی است.</p><a data-empty-shop href="%s">ادامه خرید از ویترین</a>', esc_url( classicnav_shop_url() ) );
 	}
-	$html = '';
-	foreach ( $cart->get_cart() as $row ) {
+	$html  = classicnav_hook_html( 'woocommerce_before_cart' ) . classicnav_hook_html( 'woocommerce_before_cart_table' ) . classicnav_hook_html( 'woocommerce_before_cart_contents' );
+	foreach ( $cart->get_cart() as $key => $row ) {
 		$item = classicnav_item( 'pid', $row['product_id'] );
 		if ( ! $item ) {
 			continue;
 		}
 		$html .= sprintf(
-			'<div class="item">%s<div><a href="%s">%s</a><br><span>%s عدد · %s</span></div><button class="remove" data-remove="%s" aria-label="%s">حذف</button></div>',
+			'<div class="item">%s<div><a href="%s">%s</a>%s<br><span>%s عدد · %s</span></div><button class="remove" data-remove="%s" aria-label="%s">حذف</button></div>',
 			$item['photos'] ? '<img alt="" src="' . esc_url( $item['photos'][0]['small'] ) . '">' : '',
 			esc_url( $item['url'] ),
 			esc_html( $item['name'] ),
+			classicnav_hook_html( 'woocommerce_after_cart_item_name', $row, $key ),
 			esc_html( classicnav_number( $row['quantity'] ) ),
 			esc_html( classicnav_money( $row['data']->get_price() ) ),
 			esc_attr( $item['id'] ),
 			esc_attr( 'حذف ' . $item['name'] )
 		);
 	}
+	foreach ( array( 'cart_contents', 'cart_coupon', 'cart_actions', 'after_cart_contents', 'after_cart_table', 'before_cart_collaterals', 'cart_collaterals', 'before_cart_totals', 'cart_totals_before_shipping', 'cart_totals_after_shipping', 'cart_totals_before_order_total' ) as $hook ) {
+		$html .= classicnav_hook_html( 'woocommerce_' . $hook );
+	}
 	$html .= sprintf( '<p>جمع کالاها <strong>%s</strong></p>', esc_html( classicnav_money( $cart->get_total( 'edit' ) ) ) );
+	$html .= classicnav_hook_html( 'woocommerce_cart_totals_after_order_total' );
 	$html .= sprintf( '<p>ارسال با پست پیشتاز رایگان است.%s</p><button id="next">ادامه سفارش</button>', classicnav_confirms_first() ? ' پرداخت پس از تأیید موجودی انجام می‌شود.' : '' );
+	foreach ( array( 'proceed_to_checkout', 'after_cart_totals', 'after_cart' ) as $hook ) {
+		$html .= classicnav_hook_html( 'woocommerce_' . $hook );
+	}
 	return $html;
 }
 
@@ -63,7 +72,7 @@ add_action( 'wc_ajax_cn_bag', function () {
 		}
 		$ok = true;
 	} elseif ( $item && 'add' === $op ) {
-		$ok = in_array( $item['id'], classicnav_bag(), true ) || ( $item['checkout'] && $cart->add_to_cart( $item['pid'] ) );
+		$ok = in_array( $item['id'], classicnav_bag(), true ) || ( $item['checkout'] && apply_filters( 'woocommerce_add_to_cart_validation', true, $item['pid'], 1 ) && $cart->add_to_cart( $item['pid'] ) );
 	}
 	wc_clear_notices();
 	$cart->calculate_totals();

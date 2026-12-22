@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CLASSICNAV_ITEMS_CACHE = 'classicnav_items';
+const CLASSICNAV_ITEMS_CACHE = 'classicnav_items_21'; // با عوض شدن شکل داده، نام هم عوض می‌شود.
 
 /** دسته‌های اصلی ویترین: نام دسته در ووکامرس → کلید فیلتر. */
 function classicnav_category_keys() {
@@ -50,7 +50,7 @@ function classicnav_build_item( WC_Product $product ) {
 	usort( $terms, fn( $a, $b ) => (int) ( $b->parent > 0 ) <=> (int) ( $a->parent > 0 ) );
 	$term = $terms[0] ?? null;
 
-	$specs = array();
+	$specs = array(); // [نام، مقدار، آیا ته شناسنامه بیاید (جایگاه ۱۰۰ به بالا)]
 	foreach ( $product->get_attributes() as $attribute ) {
 		if ( ! $attribute instanceof WC_Product_Attribute || ! $attribute->get_visible() ) {
 			continue;
@@ -59,7 +59,7 @@ function classicnav_build_item( WC_Product $product ) {
 			? wc_get_product_terms( $product->get_id(), $attribute->get_name(), array( 'fields' => 'names' ) )
 			: $attribute->get_options();
 		if ( $values ) {
-			$specs[] = array( wc_attribute_label( $attribute->get_name(), $product ), implode( '، ', $values ) );
+			$specs[] = array( wc_attribute_label( $attribute->get_name(), $product ), implode( '، ', $values ), $attribute->get_position() >= 100 );
 		}
 	}
 
@@ -73,7 +73,8 @@ function classicnav_build_item( WC_Product $product ) {
 	}
 
 	$price   = (float) $product->get_price();
-	$archive = ! $product->is_in_stock() || 'hidden' === $product->get_catalog_visibility();
+	$status  = classicnav_status( $product );
+	$archive = 'sold' === $status || 'hidden' === $product->get_catalog_visibility();
 	$sku     = $product->get_sku();
 	$code    = $sku ? strtolower( $sku ) : 'cn-' . $product->get_id();
 	$text    = trim( str_replace( "\r\n", "\n", wp_strip_all_tags( $product->get_description() ) ) );
@@ -92,7 +93,8 @@ function classicnav_build_item( WC_Product $product ) {
 		'description' => trim( wp_strip_all_tags( $product->get_short_description() ) ),
 		'price'       => $price > 0 ? $price : null,
 		'archive'     => $archive,
-		'checkout'    => ! $archive && $price > 0 && $product->is_purchasable() && 'yes' !== $meta( '_cn_inquiry' ),
+		'checkout'    => ! $archive && $price > 0 && $product->is_purchasable(),
+		'one'         => $product->is_sold_individually(),
 		'photos'      => classicnav_item_photos( $product ),
 		'photoNote'   => $meta( '_cn_photo_note' ),
 		'specs'       => $specs,

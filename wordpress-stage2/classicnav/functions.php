@@ -8,12 +8,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '2.0.0' );
+define( 'CLASSICNAV_VERSION', '2.1.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';
 require get_template_directory() . '/inc/items.php';
-require get_template_directory() . '/inc/product-fields.php';
+require get_template_directory() . '/inc/wc-hooks.php';
 require get_template_directory() . '/inc/bag.php';
 require get_template_directory() . '/inc/checkout.php';
 require get_template_directory() . '/inc/head.php';

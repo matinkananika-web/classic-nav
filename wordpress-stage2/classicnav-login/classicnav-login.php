@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ورود با کد (کلاسیک ناو)
  * Description: ثبت‌نام و ورود مشتری با شماره‌ی موبایل یا ایمیل و کد یک‌بارمصرف، به‌جای نام کاربری و رمز. پیامک با کاوه‌نگار، آی‌پی‌پنل یا ملی‌پیامک فرستاده می‌شود. تنظیمات: ووکامرس › ورود با کد.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNL_VERSION    = '1.1.0';
+const CNL_VERSION    = '1.2.0';
 const CNL_OPTION     = 'cnl_settings';
 const CNL_PHONE_META = 'cnl_phone';
 const CNL_CODE_TTL   = 600;  // اعتبار کد: ۱۰ دقیقه.
@@ -172,8 +172,8 @@ function cnl_ajax_verify(): void {
 			wp_send_json_error( array( 'message' => 'ساختن حساب انجام نشد. دوباره امتحان کنید.' ), 500 );
 		}
 	}
-	if ( user_can( $user, 'manage_options' ) ) {
-		// مدیر سایت فقط با رمز وارد می‌شود.
+	if ( cnl_is_staff( $user ) ) {
+		// مدیر سایت، مدیر فروشگاه و همه‌ی کارکنان فقط با رمز وارد می‌شوند.
 		wp_send_json_error( array( 'message' => 'برای این حساب از صفحه‌ی ورود مدیر استفاده کنید.' ), 403 );
 	}
 	wp_set_current_user( $user->ID );
@@ -185,18 +185,22 @@ function cnl_ajax_verify(): void {
 	wp_send_json_success( array( 'redirect' => $to && ! $new ? $to : $redirect ) );
 }
 
+/** هر کسی که به پیشخوان یا مدیریت فروشگاه دسترسی دارد. */
+function cnl_is_staff( WP_User $user ): bool {
+	foreach ( array( 'manage_options', 'manage_woocommerce', 'edit_shop_orders', 'edit_posts', 'edit_products', 'list_users' ) as $cap ) {
+		if ( user_can( $user, $cap ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 function cnl_find_user( string $type, string $value ): ?WP_User {
 	if ( 'email' === $type ) {
 		return get_user_by( 'email', $value ) ?: null;
 	}
 	$found = get_users( array( 'meta_key' => CNL_PHONE_META, 'meta_value' => $value, 'number' => 1 ) ); // phpcs:ignore
-	if ( ! $found ) {
-		// مشتری‌ای که قبلاً با همین شماره خرید کرده و حساب داشته.
-		$found = get_users( array( 'meta_key' => 'billing_phone', 'meta_value' => cnl_local( $value ), 'number' => 1 ) ); // phpcs:ignore
-		if ( $found ) {
-			update_user_meta( $found[0]->ID, CNL_PHONE_META, $value );
-		}
-	}
+	// شماره‌ی صورتحساب تأیید نشده است (شاید شماره‌ی گیرنده‌ی هدیه باشد)؛ پس با آن وارد حساب کسی نمی‌شویم.
 	return $found[0] ?? null;
 }
 

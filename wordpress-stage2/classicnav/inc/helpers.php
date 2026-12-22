@@ -181,14 +181,15 @@ function classicnav_thumbnail( array $item, $decorative = false ) {
 
 function classicnav_card( array $item ) {
 	$url = esc_url( $item['url'] );
+	classicnav_quiet( 'card' );
 	ob_start();
 	?>
-<article class="product-card" data-category="<?php echo esc_attr( $item['category'] ); ?>" data-price="<?php echo $item['price'] ? esc_attr( $item['price'] ) : 'null'; ?>" data-era="<?php echo esc_attr( $item['era'] ); ?>" data-ruler="<?php echo esc_attr( $item['ruler'] ); ?>" data-name="<?php echo esc_attr( classicnav_search_text( $item ) ); ?>">
-      <a class="card-image-link" href="<?php echo $url; // phpcs:ignore ?>" aria-label="<?php echo esc_attr( 'جزئیات ' . $item['name'] ); ?>"><?php echo classicnav_thumbnail( $item ); // phpcs:ignore ?></a>
+<article class="product-card" data-category="<?php echo esc_attr( $item['category'] ); ?>" data-price="<?php echo $item['price'] ? esc_attr( $item['price'] ) : 'null'; ?>" data-era="<?php echo esc_attr( $item['era'] ); ?>" data-ruler="<?php echo esc_attr( $item['ruler'] ); ?>" data-name="<?php echo esc_attr( classicnav_search_text( $item ) ); ?>"><?php classicnav_card_hook( 'woocommerce_before_shop_loop_item', $item ); ?>
+      <?php classicnav_card_hook( 'woocommerce_before_shop_loop_item_title', $item ); ?><a class="card-image-link" href="<?php echo $url; // phpcs:ignore ?>" aria-label="<?php echo esc_attr( 'جزئیات ' . $item['name'] ); ?>"><?php echo classicnav_thumbnail( $item ); // phpcs:ignore ?></a>
       <button type="button" class="save-button" data-save="<?php echo esc_attr( $item['id'] ); ?>" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed="false"><?php echo classicnav_icon( 'saved' ); // phpcs:ignore ?></button>
-      <div class="card-meta"><span><?php echo esc_html( $item['era'] ); ?></span><i></i><span><?php echo esc_html( $item['year'] ); ?></span></div><h3><a href="<?php echo $url; // phpcs:ignore ?>"><?php echo esc_html( $item['name'] ); ?></a></h3>
+      <div class="card-meta"><span><?php echo esc_html( $item['era'] ); ?></span><i></i><span><?php echo esc_html( $item['year'] ); ?></span></div><h3><a href="<?php echo $url; // phpcs:ignore ?>"><?php echo esc_html( $item['name'] ); ?></a></h3><?php classicnav_card_hook( 'woocommerce_shop_loop_item_title', $item ); ?>
       <?php if ( $item['serial'] ) : ?><p class="card-serial">سریال <bdi><?php echo esc_html( $item['serial'] ); ?></bdi></p><?php endif; ?>
-      <div class="card-purchase"><div class="card-price"><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong></div><?php if ( $item['checkout'] ) : ?><button type="button" class="buy" data-buy="<?php echo esc_attr( $item['id'] ); ?>">افزودن به سبد خرید</button><?php else : ?><a class="buy" href="<?php echo $url; // phpcs:ignore ?>"><?php echo $item['price'] ? 'مشاهدهٔ کالا' : 'استعلام قیمت'; ?></a><?php endif; ?></div>
+      <?php classicnav_card_hook( 'woocommerce_after_shop_loop_item_title', $item ); ?><div class="card-purchase"><div class="card-price"><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong></div><?php if ( $item['checkout'] ) : ?><button type="button" class="buy" data-buy="<?php echo esc_attr( $item['id'] ); ?>">افزودن به سبد خرید</button><?php else : ?><a class="buy" href="<?php echo $url; // phpcs:ignore ?>"><?php echo $item['price'] ? 'مشاهدهٔ کالا' : 'استعلام قیمت'; ?></a><?php endif; ?></div><?php classicnav_card_hook( 'woocommerce_after_shop_loop_item', $item ); ?>
     </article>
 	<?php
 	return ob_get_clean();

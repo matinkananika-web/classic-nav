@@ -1,0 +1,38 @@
+<?php
+/**
+ * Plugin Name: هسته‌ی فروشگاه (کلاسیک ناو)
+ * Description: قانون‌های فروشگاه که نباید به قالب وابسته باشند: چهار وضعیت کالا، جلوگیری از خرید کالای استعلامی در سرور، موجودی، شناسنامه‌ی کالا، فرم گیرنده و کد رهگیری. با عوض شدن قالب هم کار می‌کند.
+ * Version: 1.0.0
+ * Requires at least: 6.4
+ * Requires PHP: 8.0
+ * Requires Plugins: woocommerce
+ * WC requires at least: 8.0
+ * Author: Classic Nav
+ * License: GPLv2 or later
+ * Text Domain: classicnav-shop
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const CNS_VERSION = '1.0.0';
+
+require __DIR__ . '/inc/status.php';
+require __DIR__ . '/inc/stock.php';
+require __DIR__ . '/inc/product-fields.php';
+require __DIR__ . '/inc/product-list.php';
+require __DIR__ . '/inc/checkout.php';
+
+add_action( 'before_woocommerce_init', function () {
+	if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, true );
+	}
+} );
+
+/** رقم‌های فارسی و عربی را لاتین می‌کند. */
+function cns_en_digits( $text ): string {
+	return strtr( (string) $text, array_combine(
+		array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹', '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' ),
+		array_merge( range( 0, 9 ), range( 0, 9 ) )
+	) );
+}

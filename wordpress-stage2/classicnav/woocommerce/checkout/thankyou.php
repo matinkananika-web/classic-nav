@@ -2,7 +2,7 @@
 /**
  * وضعیت سفارش بعد از ثبت.
  *
- * @version 8.1.0
+ * @version 11.2.0
  */
 defined( 'ABSPATH' ) || exit;
 

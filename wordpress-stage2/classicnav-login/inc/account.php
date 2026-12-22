@@ -58,7 +58,8 @@ add_action( 'woocommerce_before_edit_account_form', function () {
 // شماره‌ی موبایل در «اطلاعات حساب».
 add_action( 'woocommerce_edit_account_form_start', function () {
 	$user  = wp_get_current_user();
-	$phone = get_user_meta( $user->ID, CNL_PHONE_META, true );
+	$phone = cnl_phone( (string) get_user_meta( $user->ID, 'billing_phone', true ) );
+	$phone = $phone ? $phone : get_user_meta( $user->ID, CNL_PHONE_META, true );
 	?>
 	<p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide">
 		<label for="cnl_phone">شماره‌ی موبایل</label>
@@ -89,10 +90,6 @@ add_action( 'woocommerce_save_account_details_errors', function ( WP_Error $erro
 		$errors->add( 'cnl_phone', 'شماره‌ی موبایل درست نیست.' );
 		return;
 	}
-	$taken = get_users( array( 'meta_key' => CNL_PHONE_META, 'meta_value' => $phone, 'exclude' => array( $user->ID ), 'number' => 1, 'fields' => 'ID' ) ); // phpcs:ignore
-	if ( $taken ) {
-		$errors->add( 'cnl_phone', 'این شماره به حساب دیگری وصل است.' );
-	}
 }, 10, 2 );
 
 add_action( 'woocommerce_save_account_details', function ( $user_id ) {
@@ -100,11 +97,9 @@ add_action( 'woocommerce_save_account_details', function ( $user_id ) {
 	if ( ! $phone ) {
 		return;
 	}
-	$old = get_user_meta( $user_id, CNL_PHONE_META, true );
-	update_user_meta( $user_id, CNL_PHONE_META, $phone );
-	if ( ! get_user_meta( $user_id, 'billing_phone', true ) || $old !== $phone ) {
-		update_user_meta( $user_id, 'billing_phone', cnl_local( $phone ) );
-	}
+	// این شماره با کد تأیید نشده است؛ فقط شماره‌ی تماس سفارش‌هاست و با آن نمی‌شود وارد حساب شد.
+	// شماره‌ی ورود (CNL_PHONE_META) فقط هنگام ورود با کد ثبت می‌شود.
+	update_user_meta( $user_id, 'billing_phone', cnl_local( $phone ) );
 } );
 
 // نام نمایشی از نام و نام خانوادگی ساخته می‌شود.
