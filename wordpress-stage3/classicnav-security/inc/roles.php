@@ -57,9 +57,10 @@ add_action( 'wp_ajax_woocommerce_update_api_key', function () {
 	cnsec_log( 'settings_changed', 0, 'کلید API ووکامرس' );
 }, 1 );
 add_filter( 'rest_pre_dispatch', function ( $result, $server, $request ) {
-	$sensitive = preg_match( '#^/wc(-admin)?/[^/]*/?(payment_gateways|webhooks|settings|options|offline-payment-methods)|^/wc-admin/(settings|options)#', $request->get_route() );
+	$sensitive = preg_match( '#^/wc(-admin)?/[^/]*/?(payment_gateways|webhooks|settings|options|offline-payment-methods)|^/wc-admin/(settings|options)#i', $request->get_route() );
 	if ( null === $result && 'GET' !== $request->get_method() && $sensitive && is_user_logged_in() && ! current_user_can( 'manage_options' ) ) {
-		return new WP_Error( 'cnsec_admin_only', 'این بخش فقط برای مدیر کل سایت باز است.', array( 'status' => 403 ) );
+		// پاسخ کامل، نه WP_Error؛ درخواست‌های گروهی (batch) با WP_Error از کار می‌افتند.
+		return rest_convert_error_to_response( new WP_Error( 'cnsec_admin_only', 'این بخش فقط برای مدیر کل سایت باز است.', array( 'status' => 403 ) ) );
 	}
 	return $result;
 }, 10, 3 );
