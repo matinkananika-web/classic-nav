@@ -67,3 +67,24 @@ add_action( 'woocommerce_create_refund', function () {
 		throw new Exception( 'بازپرداخت فقط با مدیر کل یا مسئول مالی است.' );
 	}
 }, 1 );
+
+/**
+ * اگر هنگام برگرداندن پشتیبانِ uploads، رسیدی دوباره به پوشه‌ی عمومی آمد: نسخه‌ای که عین آن در پوشه‌ی خصوصی هست از پوشه‌ی عمومی برداشته می‌شود.
+ * رسیدی که در پوشه‌ی خصوصی نیست، اول آن‌جا کپی و با اثر انگشت فایل مقایسه می‌شود؛ پس هیچ رسیدی از بین نمی‌رود.
+ */
+function cncr_bridge_guard(): void {
+	$dir = cncr_dir();
+	foreach ( $dir ? glob( cncr_old_dir() . '/*' ) : array() as $from ) {
+		if ( ! is_file( $from ) || 'index.php' === basename( $from ) ) {
+			continue;
+		}
+		$to = $dir . '/' . basename( $from );
+		if ( ! file_exists( $to ) && copy( $from, $to ) ) {
+			chmod( $to, 0600 ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		if ( is_file( $to ) && hash_file( 'sha256', $from ) === hash_file( 'sha256', $to ) ) {
+			unlink( $from ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+}
+add_action( 'init', 'cncr_bridge_guard' );
