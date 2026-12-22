@@ -1,0 +1,24 @@
+// مرحله‌ی تازه‌ی «تأیید هویت» در مرورگر واقعی گوشی: کد مالک، کد تازه، کد غلط، انصراف، خروج
+const {chromium}=require('playwright'),fs=require('fs'),{execFileSync}=require('child_process');
+const B='http://127.0.0.1:8102',ok=(t,c,x='')=>console.log(c?'✓':'✗ FAIL',t,c?'':x),lines=k=>fs.readFileSync(`/tmp/${k}-cn_new.jsonl`,'utf8').trim().split('\n').map(JSON.parse);
+const sms=p=>lines('sms').filter(l=>l.body.receptor===p).pop().body.token,sql=q=>execFileSync('mysql',['-uroot','cn_new','-N','-e',q]).toString().trim();
+const OUT=process.argv[2]||'/tmp/shots3';fs.mkdirSync(OUT,{recursive:true});
+execFileSync('/home/user/stage2/wp',['new','eval','update_option("cnl_settings",["provider"=>"kavenegar","api_key"=>"SECRETKEY99","template"=>"y","email"=>"yes","ip_hourly"=>300]);']);
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:800},deviceScaleFactor:2,locale:'fa-IR'});const g=await c.newPage();const errs=[];g.on('pageerror',e=>errs.push(e.message));
+const A='09121230001',N='09121230002';
+await g.goto(B+'/my-account/');await g.waitForTimeout(400);await g.screenshot({path:OUT+'/login.png',fullPage:true});
+const ph=g.locator('input[type=tel],input[name=phone]').first();await ph.fill(A);await ph.press('Enter');await g.waitForSelector('.cnl-code:visible');await g.locator('.cnl-code').pressSequentially(sms(A));await g.waitForURL(/edit-account/,{timeout:15000});await g.waitForLoadState();
+await g.goto(B+'/my-account/edit-account/');ok('مرورگر: ورود با کد و دیدن شماره‌ی ورود در فرم',(await g.inputValue('[name=cnl_phone]')).replace(/\s/g,'')===A,await g.inputValue('[name=cnl_phone]'));
+await g.screenshot({path:OUT+'/details.png',fullPage:true});
+const start=async()=>{await g.goto(B+'/my-account/edit-account/');await g.fill('[name=account_first_name]','آزمون');await g.fill('[name=account_last_name]','تست');await g.fill('[name=cnl_phone]',N);await g.click('[name=save_account_details]');await g.waitForURL(/verify=1/)};
+await start();ok('مرورگر: ذخیره‌ی شماره‌ی تازه به «تأیید هویت» می‌رود',(await g.innerText('[data-title]'))==='تأیید هویت');await g.waitForTimeout(500);await g.screenshot({path:OUT+'/change1.png',fullPage:true});
+await g.click('[data-cancel]');await g.waitForURL(u=>!/verify=1/.test(u));ok('مرورگر: انصراف، شماره‌ی قبلی را نگه داشت',sql(`select count(*) from wp_cnl_phones where phone='+98${A.slice(1)}'`)==='1');
+sql('delete from wp_cnl_hits');await start();await g.click('[data-go]');await g.waitForSelector('[data-verify]:visible');await g.waitForTimeout(500);await g.screenshot({path:OUT+'/change2.png',fullPage:true});
+const good=sms(A),bad=good==='999999'?'888888':'999999';await g.locator('.cnl-code').pressSequentially(bad);await g.waitForFunction(()=>document.querySelector('[data-message]').textContent.trim().length>0);ok('مرورگر: کد غلط پیام فارسی داد و جلو نرفت',(await g.innerText('[data-title]'))==='تأیید هویت',await g.innerText('[data-message]'));await g.screenshot({path:OUT+'/change-bad.png',fullPage:true});
+await g.waitForTimeout(700);await g.fill('.cnl-code','');await g.locator('.cnl-code').pressSequentially(good);await g.waitForFunction(()=>/تازه/.test(document.querySelector('[data-title]').textContent));ok('مرورگر: بعد از کد اول، کد دوم خودکار به شماره‌ی تازه رفت',!!sms(N));await g.waitForTimeout(500);await g.screenshot({path:OUT+'/change3.png',fullPage:true});
+ok('مرورگر: تا کد دوم، شماره‌ی قبلی معتبر است',sql(`select count(*) from wp_cnl_phones where phone='+98${A.slice(1)}'`)==='1');
+await g.locator('.cnl-code').pressSequentially(sms(N));await g.waitForURL(u=>!/verify=1/.test(u),{timeout:15000});await g.waitForLoadState();await g.goto(B+'/my-account/edit-account/');ok('مرورگر: شماره عوض شد',(await g.inputValue('[name=cnl_phone]'))===N);
+await g.goto(B+'/shop/');await g.evaluate(()=>localStorage.setItem('navLastOrder','http://127.0.0.1:8102/checkout/order-received/1/'));await g.goto(B+'/my-account/');await g.locator('a[href*="customer-logout"]').first().click();await g.waitForLoadState();
+ok('مرورگر: خروج، نشانی آخرین سفارش را از دستگاه پاک کرد',await g.evaluate(()=>localStorage.getItem('navLastOrder'))===null);await g.goBack().catch(()=>{});await g.waitForTimeout(800);ok('مرورگر: دکمه‌ی برگشت بعد از خروج، حساب را نشان نمی‌دهد',!(await g.content()).includes('customer-logout')&&!(await g.content()).includes(N));
+ok('مرورگر: خطای اسکریپت نیست',!errs.length,errs.join());
+await b.close()})().catch(e=>{console.log('✗ FAIL',e.message.slice(0,600));process.exit(1)});

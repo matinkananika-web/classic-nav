@@ -1,0 +1,28 @@
+/* خانه‌های کد ورود، روی کارت تیره */
+.otp{--otp-box:#ffffff0d;--otp-line:#ffffff1f;--otp-ink:#f7efe9;--otp-gold:#e2b65a;--otp-red:#ff4757;--otp-green:#3ddc84;--otp-ease:cubic-bezier(.23,1,.32,1);position:relative;direction:ltr}
+.otp .otp-input{position:absolute;inset:0;z-index:3;width:100%;height:100%;padding:0;border:0;outline:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;cursor:text;-webkit-text-fill-color:transparent}
+.otp .otp-input::selection{background:transparent}
+.otp-row{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;transition:gap .24s var(--otp-ease)}
+.otp b{will-change:transform;position:relative;display:grid;place-items:center;height:60px;border-radius:11px;background:var(--otp-box);box-shadow:inset 0 0 0 1px var(--otp-line);color:var(--otp-ink);font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;transition:background-color .25s ease,box-shadow .25s ease,color .25s ease,border-radius .32s var(--otp-ease)}
+.otp b i{font-style:normal;animation:otp-pop .26s var(--otp-ease)}
+.otp b.is-active{box-shadow:inset 0 0 0 1.5px var(--otp-gold),0 0 18px -4px #e2b65a88}
+.otp b.is-active:empty::after{content:"";width:2px;height:26px;border-radius:1px;background:var(--otp-gold);animation:otp-blink 1s steps(1) infinite}
+@keyframes otp-pop{from{opacity:0;transform:translateY(7px) scale(.6)}}
+@keyframes otp-blink{50%{opacity:0}}
+.otp-spill{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+.otp-spill i{position:absolute;font-style:normal;font-size:25px;font-weight:700;color:var(--otp-red);text-shadow:0 0 10px #ff475799;line-height:1;will-change:transform}
+
+/* کد غلط: نئون قرمز */
+.otp.is-wrong b{background:#ff47571f;box-shadow:inset 0 0 0 1.5px var(--otp-red),0 0 16px -2px #ff4757aa;color:var(--otp-red)}
+.otp.is-wrong b.is-hit{background:#ffd0d5;box-shadow:inset 0 0 0 1.5px #fff,0 0 30px 4px #ff6b78;transition:none}
+.otp.is-wrong b.is-active{box-shadow:inset 0 0 0 1.5px var(--otp-gold),0 0 16px -2px #ff4757aa}
+
+/* کد درست: نوار سبز */
+.otp.is-right .otp-row{gap:0}
+.otp.is-right b{background:#3ddc8414;box-shadow:inset 0 0 0 1.5px var(--otp-green),0 0 18px -4px #3ddc84aa;color:#eafff2;border-radius:0}
+.otp.is-right b:first-child{border-radius:11px 0 0 11px}
+.otp.is-right b:last-child{border-radius:0 11px 11px 0}
+.otp.is-right b+b{box-shadow:inset 0 0 0 1.5px var(--otp-green),inset 1.5px 0 0 var(--otp-green)}
+
+@media(max-width:380px){.otp-row{gap:6px}.otp b{height:54px;font-size:22px}}
+@media(prefers-reduced-motion:reduce){.otp-row,.otp b{transition:none}.otp b i{animation:none}}
