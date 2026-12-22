@@ -15,4 +15,6 @@ for p in login card-receipt shop security; do ln -sfn $S3/classicnav-$p $P/class
 ./wp new plugin activate two-factor classicnav-security
 pkill -USR2 -x php-fpm8.3; sleep 1
 curl -s -o /dev/null http://127.0.0.1:8102/
+# حالت آزمایشی روشن و محدودیت سفارش خاموش، چون این تست‌ها ده‌ها سفارش پشت هم می‌سازند (محدودیت‌ها در test_shop.py تست می‌شوند)
+./wp new option update cns_options '{"trial":"yes","open_customer":0,"open_ip":0,"noshow":0}' --format=json
 mysqldump -uroot cn_new > s3.sql

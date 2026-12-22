@@ -1,12 +1,13 @@
 # درخواست‌های دور دوم: ارسال دوباره‌ی رسید، تأیید نشدن خودکار پرداخت، سقف کد هر حساب، بازیابی حساب
 from lib import *
+OPEN=('on-hold','cn-stock','cn-pay','cn-review')
 wp('update_option("cnl_settings",["provider"=>"kavenegar","api_key"=>"SECRETKEY99","template"=>"y","notify_template"=>"n","email"=>"yes","ip_hourly"=>300]);')
 for n,r in (('boss','administrator'),('fin','cn_finance'),('ord','cn_orders')): staff(n,r); enroll(n)
 png=open('/tmp/r.png','rb').read(); jpg=open('/tmp/r.jpg','rb').read(); g=requests.Session(); o,u=order(g,'coin-naser'); g.get(u); P=B+f'/checkout/order-received/{o}/'
 wp(f'$o=wc_get_order({o});$o->set_billing_email("g@example.test");$o->update_meta_data("_cncr_confirmed",time());$o->save();')
 def up(data): n=re.search(r'name="cncr_nonce" value="(\w+)"',g.get(P).text).group(1); return g.post(B+'/wp-admin/admin-post.php',data={'action':'cncr_upload','order_id':o,'cncr_nonce':n,'back':P},files={'cncr_file':('r.png',data,'image/png')})
 meta=lambda k: wp(f'echo wp_json_encode(wc_get_order({o})->get_meta("{k}"));'); st=lambda: wp(f'echo wc_get_order({o})->get_status();'); paid=lambda: wp(f'echo wc_get_order({o})->get_date_paid()?"yes":"no";')
-up(png); ok('رسید: بارگذاری عکس، پرداخت را خودکار تأیید نمی‌کند',st()=='on-hold' and paid()=='no',st())
+up(png); ok('رسید: بارگذاری عکس، پرداخت را خودکار تأیید نمی‌کند',st() in OPEN and paid()=='no',st())
 fin,_=full('fin'); od,_=full('ord'); E=B+f'/wp-admin/admin.php?page=wc-orders&action=edit&id={o}'
 def save(s,**k):
     h=s.get(E).text; f=h[h.index('<form name="order"'):]; f=f[:f.index('</form>')]; d=[]
@@ -18,10 +19,10 @@ def save(s,**k):
     for m in re.finditer(r'<textarea\b[^>]*name="([^"]+)"[^>]*>(.*?)</textarea>',f,re.S): d.append((m.group(1),html.unescape(m.group(2))))
     r=s.post(E,data=[x for x in d if x[0] not in k]+list(k.items())); assert r.status_code==200,(r.status_code,re.sub(r'<style.*?</style>|<[^>]+>|\s+',' ',r.text,flags=re.S)[:600]); return r
 ok('رسید: مسئول سفارش دکمه‌ی نتیجه‌ی بررسی را ندارد','cncr_reject' not in od.get(E).text and 'cncr_reject' in fin.get(E).text)
-save(od,cncr_reject='1',cncr_reason='x'); save(od,cncr_approve='1'); ok('رسید: درخواست ساختگی مسئول سفارش هم اثری ندارد',st()=='on-hold' and meta('_cncr_receipt')!='""')
+save(od,cncr_reject='1',cncr_reason='x'); save(od,cncr_approve='1'); ok('رسید: درخواست ساختگی مسئول سفارش هم اثری ندارد',st() in OPEN and meta('_cncr_receipt')!='""')
 old=json.loads(meta('_cncr_receipt')); r=save(fin,cncr_reject='1',cncr_reason='مبلغ در عکس دیده نمی‌شود'); ok('رسید: مسئول مالی رسید اشتباه را رد کرد و ثبت شد',meta('_cncr_receipt')=='""' and log('receipt_rejected')==1,r.status_code)
 h=g.get(P).text; ok('رسید: خریدار دلیل و فرم ارسال دوباره را می‌بیند','مبلغ در عکس دیده نمی‌شود' in h and 'cncr_file' in h and 'دوباره واریز نکنید' in h); ok('رسید: خریدار با ایمیل خبردار شد',any('مبلغ در عکس' in l['message'] for l in lines('mail') if l['to']=='g@example.test'))
-wp(f'$o=wc_get_order({o});$o->update_meta_data("_cncr_confirmed",time()-20*86400);$o->set_date_created(time()-20*86400);$o->save();do_action("cncr_cancel_unpaid");'); ok('رسید: سفارشی که رسید داشته، خودکار لغو نمی‌شود',st()=='on-hold',st())
+wp(f'$o=wc_get_order({o});$o->update_meta_data("_cncr_confirmed",time()-20*86400);$o->set_date_created(time()-20*86400);$o->save();do_action("cncr_cancel_unpaid");'); ok('رسید: سفارشی که رسید داشته، خودکار لغو نمی‌شود',st() in OPEN,st())
 d=wp('echo cncr_dir();'); up(jpg); new=json.loads(meta('_cncr_receipt')); ok('رسید: رسید تازه رسید و قبلی نگه داشته شد',new.endswith('.jpg') and os.path.exists(f'{d}/{old}') and os.path.exists(f'{d}/{new}'))
 l=[html.unescape(x) for x in re.findall(r'href="([^"]*cncr_view[^"]*)"',fin.get(E).text)]; ok('رسید: مسئول مالی هر دو رسید را می‌بیند، غریبه هیچ‌کدام را',sorted(len(fin.get(x).content) for x in l)==sorted([len(png),len(jpg)]) and all(requests.get(x).status_code==403 and od.get(x).status_code==403 for x in l),l)
 save(fin,cncr_approve='1'); ok('رسید: پرداخت فقط با دکمه‌ی مسئول مالی تأیید شد',st()=='processing' and paid()=='yes' and log('receipt_approved')==1,st())

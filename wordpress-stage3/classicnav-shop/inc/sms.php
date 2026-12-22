@@ -115,32 +115,36 @@ function cns_sms_live(): bool {
 	return 'live' === cns_options()['sms_mode'] && ! cns_trial() && function_exists( 'cnl_settings' ) && ! empty( cnl_settings()['provider'] );
 }
 
+function cns_sms_text( WC_Order $order, string $key ): string {
+	return trim( preg_replace( '/[ \t]+/u', ' ', strtr( cns_sms_event( $key )['text'], cns_sms_words( $order ) ) ) );
+}
+
 function cns_sms( WC_Order $order, string $key ): void {
 	$event = cns_sms_event( $key );
 	$phone = preg_replace( '/[\s-]/', '', cns_en_digits( $order->get_billing_phone() ) );
 	if ( 'yes' !== $event['on'] || 'off' === cns_options()['sms_mode'] || ! preg_match( '/^09\d{9}$/', $phone ) ) {
 		return;
 	}
-	$text = trim( preg_replace( '/[ \t]+/u', ' ', strtr( $event['text'], cns_sms_words( $order ) ) ) );
 	if ( ! cns_sms_live() ) {
-		$order->add_order_note( "پیامک آزمایشی «{$event['label']}» (فرستاده نشد):\n" . $text );
+		$order->add_order_note( "پیامک آزمایشی «{$event['label']}» (فرستاده نشد):\n" . preg_replace( '/([?&]key=)[^&\s]+/', '$1…', cns_sms_text( $order, $key ) ) ); // کلید لینک امن در یادداشت نمی‌ماند.
 		return;
 	}
 	// بیرون از درخواست خریدار فرستاده می‌شود تا کندی پنل پیامک، سفارش را معطل نکند.
-	as_enqueue_async_action( 'cns_sms_deliver', array( $order->get_id(), $key, $text ), 'classicnav' );
+	as_enqueue_async_action( 'cns_sms_deliver', array( $order->get_id(), $key ), 'classicnav' );
 }
 
-add_action( 'cns_sms_deliver', function ( $order_id, $key, $text ) {
+add_action( 'cns_sms_deliver', function ( $order_id, $key ) {
 	$order = wc_get_order( $order_id );
 	if ( ! $order || ! cns_sms_live() ) {
 		return;
 	}
+	$text   = cns_sms_text( $order, $key );
 	$phone  = preg_replace( '/[\s-]/', '', cns_en_digits( $order->get_billing_phone() ) );
 	$result = apply_filters( 'cns_sms_send', null, $phone, $text, $key, $order );
 	$result = null === $result ? cns_sms_provider( $phone, $text ) : $result;
 	$label  = cns_sms_event( $key )['label'];
 	$order->add_order_note( is_wp_error( $result ) ? "پیامک «{$label}» فرستاده نشد: " . $result->get_error_message() : "پیامک «{$label}» به پنل پیامک داده شد." );
-}, 10, 3 );
+}, 10, 2 );
 
 /** @return true|WP_Error */
 function cns_sms_provider( string $phone, string $text ) {
