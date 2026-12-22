@@ -4,17 +4,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 get_header();
-$shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
 ?>
-<main id="main-content" tabindex="-1" class="wrap page-main">
-	<header class="page-title guide-title"><div><h1>سکه‌ای در خانه پیدا کرده‌اید؟</h1><p>چند بررسی اولیه برای شناخت بهتر آن؛ اصالت را فقط با یک نشانه نمی‌شود تعیین کرد.</p></div></header>
-	<section class="guide-grid">
-		<article class="guide-card"><h2>وزن را اندازه بگیرید</h2><p>از ترازوی دقیق استفاده کنید و وزن را با مشخصات همان سال و همان نوع سکه مقایسه کنید. سایش و تفاوت قالب می‌تواند اثر بگذارد.</p></article>
-		<article class="guide-card"><h2>قطر و ضخامت</h2><p>با کولیس اندازه بگیرید. اندازه را با مرجع معتبر مقایسه کنید و تنها با شباهت ظاهری تصمیم نگیرید.</p></article>
-		<article class="guide-card"><h2>لبه و نوشته‌ها</h2><p>لبه، جزئیات نقش، فاصله‌ی نوشته‌ها و کیفیت ضرب را زیر نور مناسب نگاه کنید؛ به سکه سایش یا خراش اضافه نکنید.</p></article>
-	</section>
-	<aside class="guide-note"><div><h2>این بررسی‌ها تشخیص قطعی نیستند</h2><p>برای ارزیابی، اطلاعات دقیق هر نمونه را با کاتالوگ تخصصی و نظر کارشناس مجرب بسنجید. عکس سکه را از رو و پشت و کنار نور خوب ثبت کنید.</p></div></aside>
-	<div class="guide-actions"><?php echo classicnav_ask_links(); // phpcs:ignore ?><a class="text-link" href="<?php echo esc_url( $shop ); ?>">دیدن ویترین کالاها</a></div>
-</main>
+<main id="main-content" tabindex="-1" class="wrap page-main"><nav class="breadcrumbs"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">خانه</a><span>›</span><span>راهنمای اصالت</span></nav><header class="page-title guide-title"><div><span class="eyebrow"><i></i> راهنمای جمع‌آوری</span><h1>سکه‌ای در خانه پیدا کرده‌اید؟</h1><p>چند بررسی اولیه برای شناخت بهتر آن؛ اصالت را فقط با یک نشانه نمی‌شود تعیین کرد.</p></div><span class="title-flower">✳</span></header><section class="guide-grid"><article class="guide-card"><span class="guide-number">۰۱</span><span class="guide-icon">⊙</span><h2>وزن را اندازه بگیرید</h2><p>از ترازوی دقیق استفاده کنید و وزن را با مشخصات همان سال و همان نوع سکه مقایسه کنید. سایش و تفاوت قالب می‌تواند اثر بگذارد.</p></article><article class="guide-card"><span class="guide-number">۰۲</span><span class="guide-icon">↔</span><h2>قطر و ضخامت</h2><p>با کولیس اندازه بگیرید. اندازه را با مرجع معتبر مقایسه کنید و تنها با شباهت ظاهری تصمیم نگیرید.</p></article><article class="guide-card"><span class="guide-number">۰۳</span><span class="guide-icon">⌁</span><h2>لبه و نوشته‌ها</h2><p>لبه، جزئیات نقش، فاصله‌ی نوشته‌ها و کیفیت ضرب را زیر نور مناسب نگاه کنید؛ به سکه سایش یا خراش اضافه نکنید.</p></article></section><aside class="guide-note"><span>◇</span><div><h2>این بررسی‌ها تشخیص قطعی نیستند</h2><p>برای ارزیابی، اطلاعات دقیق هر نمونه را با کاتالوگ تخصصی و نظر کارشناس مجرب بسنجید. عکس سکه را از رو و پشت و کنار نور خوب ثبت کنید.</p></div></aside><div class="guide-actions"><a class="button button-dark" href="<?php echo esc_url( classicnav_instagram_url() ); ?>" target="_blank" rel="noopener noreferrer">پرسیدن در دایرکت <span>↗</span></a><a class="button button-quiet guide-wa" href="<?php echo esc_url( classicnav_whatsapp_url() ); ?>" target="_blank" rel="noopener noreferrer">پرسیدن در واتس‌اپ <span>↗</span></a><a class="text-link" href="<?php echo esc_url( classicnav_shop_url() ); ?>">دیدن ویترین کالاها ←</a></div></main>
 <?php
 get_footer();

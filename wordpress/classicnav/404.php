@@ -1,14 +1,3 @@
-<?php
-defined( 'ABSPATH' ) || exit;
-get_header();
-$shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
-?>
-<main id="main-content" tabindex="-1" class="wrap page-main">
-	<div class="entry" style="text-align:center">
-		<h1>این صفحه پیدا نشد</h1>
-		<p>شاید نشانی عوض شده باشد. کالاها همه در ویترین هستند.</p>
-		<a class="button button-dark" href="<?php echo esc_url( $shop ); ?>">رفتن به ویترین</a>
-	</div>
-</main>
-<?php
-get_footer();
+<?php defined( 'ABSPATH' ) || exit; ?>
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><link rel="icon" type="image/svg+xml" href="<?php echo esc_url( classicnav_asset( 'mark.svg' ) ); ?>"><?php wp_head(); ?><style>.not-found{min-height:65vh;display:grid;place-content:center;text-align:center;padding:35px 0}.not-found>span{font-size:14px;color:var(--gold)}.not-found h1{font-size:42px;margin:6px}.not-found p{color:var(--muted);margin:0 0 15px}</style></head><body><main class="wrap not-found"><span>کلاسیک ناو</span><h1>این صفحه پیدا نشد</h1><p>شاید آدرس تغییر کرده باشد.</p><a class="button button-dark" href="<?php echo esc_url( home_url( '/' ) ); ?>">بازگشت به صفحه‌ی اصلی</a></main></body></html>

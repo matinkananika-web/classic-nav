@@ -36,7 +36,7 @@ $errors = array(
 		<aside>
 			<h2>سریع‌تر جواب بگیرید</h2>
 			<p>برای سؤال کوتاه درباره‌ی یک کالا، در واتس‌اپ یا تلگرام پیام بدهید.</p>
-			<?php echo classicnav_ask_links( '', false ); // phpcs:ignore ?>
+			<?php echo classicnav_ask_links(); // phpcs:ignore ?>
 		</aside>
 	</div>
 </main>

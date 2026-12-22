@@ -54,6 +54,13 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 				'title' => 'بانک',
 				'type'  => 'text',
 			),
+			'confirm_first' => array(
+				'title'       => 'اول تأیید موجودی',
+				'type'        => 'checkbox',
+				'label'       => 'شماره‌ی کارت بعد از تأیید شما نشان داده شود',
+				'default'     => 'yes',
+				'description' => 'مثل سایت فعلی: خریدار اول «در انتظار تأیید موجودی» را می‌بیند. در صفحه‌ی سفارش دکمه‌ی «موجودی تأیید شد» را بزنید تا شماره‌ی کارت را ببیند.',
+			),
 			'cancel_days' => array(
 				'title'       => 'لغو خودکار بعد از (روز)',
 				'type'        => 'number',

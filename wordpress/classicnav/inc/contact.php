@@ -44,22 +44,13 @@ function classicnav_handle_contact() {
 add_action( 'admin_post_nopriv_cn_contact', 'classicnav_handle_contact' );
 add_action( 'admin_post_cn_contact', 'classicnav_handle_contact' );
 
-/** پیوندهای پرسیدن درباره‌ی یک کالا یا هر سؤال دیگر. */
-function classicnav_ask_links( $topic = '', $with_form = true ) {
-	$links = array();
-	$text  = $topic ? 'سلام، درباره‌ی «' . $topic . '» سؤال دارم.' : '';
-	if ( $wa = classicnav_whatsapp_url( $text ) ) {
-		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s واتس‌اپ</a>', esc_url( $wa ), classicnav_icon( 'whatsapp' ) );
-	}
-	if ( $tg = classicnav_telegram_url() ) {
-		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s تلگرام</a>', esc_url( $tg ), classicnav_icon( 'telegram' ) );
-	}
-	if ( $with_form ) {
-		$form = classicnav_contact_url();
-		if ( $topic ) {
-			$form = add_query_arg( 'about', rawurlencode( $topic ), $form );
-		}
-		$links[] = sprintf( '<a href="%s">%s فرم تماس</a>', esc_url( $form ), classicnav_icon( 'mail' ) );
-	}
-	return '<div class="cn-ask">' . implode( '', $links ) . '</div>';
+/** پیوندهای واتس‌اپ و تلگرام کنار فرم تماس. */
+function classicnav_ask_links() {
+	return sprintf(
+		'<div class="ask-row"><a href="%s" target="_blank" rel="noopener noreferrer">%sواتس‌اپ</a><a href="%s" target="_blank" rel="noopener noreferrer">%sتلگرام</a></div>',
+		esc_url( classicnav_whatsapp_url() ),
+		classicnav_icon( 'whatsapp' ),
+		esc_url( classicnav_telegram_url() ),
+		classicnav_icon( 'telegram' )
+	);
 }

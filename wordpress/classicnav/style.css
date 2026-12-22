@@ -3,7 +3,7 @@ Theme Name: کلاسیک ناو
 Theme URI: https://classicnav.ir/
 Author: Classic Nav
 Description: قالب اختصاصی کلاسیک ناو برای فروش سکه، اسکناس و اشیای کلکسیونی ایران. سفید، خلوت، راست‌به‌چپ، با پشتیبانی کامل ووکامرس.
-Version: 1.2.0
+Version: 2.0.0
 Requires at least: 6.4
 Requires PHP: 8.0
 License: GNU General Public License v2 or later
@@ -11,50 +11,15 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: classicnav
 */
 
-/* سبک اصلی در assets/site.css و assets/white.css است؛ این فایل فقط برای اصلاح‌های مخصوص وردپرس و ووکامرس است. */
+/* سبک اصلی در assets/site.css و assets/white.css است؛ این فایل فقط برای چیزهایی است که سایت اصلی ندارد: برگه‌های وردپرس، فرم تماس و پنل ووکامرس. */
 
-.screen-reader-text,.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+.screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+.widget_shopping_cart_live_region{top:0}
 
 /* محتوای برگه‌های معمولی */
 .entry{max-width:760px;margin-inline:auto}
-.entry h1{font-size:clamp(34px,4.4vw,60px);font-weight:900;line-height:1.45;text-align:center;margin:clamp(40px,6vw,88px) 0 clamp(28px,3vw,44px)}
+.entry h1{font-size:clamp(28px,3.2vw,46px);font-weight:900;line-height:1.45;text-align:center;margin:clamp(40px,6vw,88px) 0 clamp(28px,3vw,44px)}
 .entry p,.entry li{line-height:1.95}
-
-/* هدر: شمارنده‌ی سبد */
-.bag{position:relative}
-.bag small{position:absolute;top:4px;inset-inline-end:2px;min-width:18px;height:18px;border-radius:9px;background:var(--wine);color:#fff;font-size:11px;line-height:18px;text-align:center}
-
-/* جست‌وجو */
-.cn-search{display:flex;gap:10px;margin-top:8px}
-.cn-search input{flex:1;height:48px;border:0;border-radius:24px;background:var(--ivory);padding:0 18px;font:inherit;font-size:16px}
-.cn-search button{height:48px;border:0;border-radius:24px;background:var(--wine);color:#fff;padding:0 24px;font:inherit;cursor:pointer}
-
-/* ویترین */
-.cn-filters{display:flex;flex-wrap:wrap;justify-content:center;gap:4px clamp(10px,2vw,26px);margin-bottom:22px}
-.cn-filters a{display:inline-flex;align-items:center;min-height:44px;padding:8px 4px;border-bottom:2px solid transparent;color:var(--muted);text-decoration:none;font-size:16px}
-.cn-filters a:hover{color:var(--ink)}
-.cn-filters a[aria-current=page]{color:var(--ink);border-color:var(--wine);font-weight:650}
-.catalog-panel .button{grid-column:1/-1}
-.cn-clear{text-align:center;margin:14px 0 0}
-.cn-count{text-align:center;color:var(--muted);font-size:14px;margin:18px 0 28px}
-.woocommerce-pagination ul{display:flex;justify-content:center;gap:8px;list-style:none;padding:0;margin:56px 0 0}
-.woocommerce-pagination a,.woocommerce-pagination span{display:inline-flex;min-width:44px;height:44px;align-items:center;justify-content:center;border-radius:22px;background:var(--ivory);color:var(--ink);text-decoration:none}
-.woocommerce-pagination .current{background:var(--wine);color:#fff}
-
-/* صفحه‌ی کالا */
-.detail-info form.cart{display:flex;gap:12px;margin:0}
-.detail-info form.cart .quantity{display:none}
-.detail-info form.cart button{flex:1}
-.cn-ask{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.cn-ask a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:24px;background:var(--ivory);color:var(--ink);text-decoration:none;font-size:15px}
-.cn-ask a:hover{background:#eceae8}
-.cn-story-full{max-width:760px;margin:clamp(80px,9vw,140px) auto 0;scroll-margin-top:100px}
-.cn-story-full h2{font-size:clamp(28px,3vw,42px);font-weight:900;line-height:1.5;text-align:center;margin:0 0 24px}
-.cn-story-full p{line-height:2;font-size:17px}
-
-/* قصه‌ها */
-.cn-stories .product-card h2{font-size:17px;margin:14px 0 4px;line-height:1.6}
-.cn-stories .product-card p{margin:0;color:var(--muted);font-size:14px}
 
 /* تماس */
 .cn-contact{display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(36px,6vw,96px);max-width:1040px;margin-inline:auto}
@@ -70,16 +35,21 @@ Text Domain: classicnav
 @media (max-width:800px){.cn-contact{grid-template-columns:1fr}}
 
 /* سبد، پرداخت و حساب کاربری ووکامرس */
-.woocommerce table.shop_table{width:100%;border-collapse:collapse}
-.woocommerce table.shop_table th,.woocommerce table.shop_table td{padding:14px 8px;border-bottom:1px solid var(--line);text-align:start}
-.woocommerce .button,.woocommerce button.button,.woocommerce input.button,.woocommerce a.button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--wine);color:#fff;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
-.woocommerce .button:hover{background:#8e2a40}
-.woocommerce form .form-row{display:grid;gap:6px;margin:0 0 16px}
-.woocommerce form .form-row input.input-text,.woocommerce form .form-row textarea,.woocommerce form .form-row select{border:0;border-radius:14px;background:var(--ivory);padding:14px 16px;font:inherit;font-size:16px}
+:where(.entry-wide) .woocommerce table.shop_table{width:100%;border-collapse:collapse}
+:where(.entry-wide) .woocommerce table.shop_table th,:where(.entry-wide) .woocommerce table.shop_table td{padding:14px 8px;border-bottom:1px solid var(--line);text-align:start}
+:where(.entry-wide) .woocommerce .button,:where(.entry-wide) .woocommerce button.button,:where(.entry-wide) .woocommerce input.button,:where(.entry-wide) .woocommerce a.button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--wine);color:#fff;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+:where(.entry-wide) .woocommerce .button:hover{background:#8e2a40}
+:where(.entry-wide) .woocommerce form .form-row{display:grid;gap:6px;margin:0 0 16px}
+:where(.entry-wide) .woocommerce form .form-row input.input-text,:where(.entry-wide) .woocommerce form .form-row textarea,:where(.entry-wide) .woocommerce form .form-row select{border:0;border-radius:14px;background:var(--ivory);padding:14px 16px;font:inherit;font-size:16px}
 .woocommerce-message,.woocommerce-info,.woocommerce-error{list-style:none;margin:0 0 24px;padding:16px 20px;border-radius:14px;background:var(--ivory)}
 .woocommerce-error{background:#f8ecec}
-.woocommerce ul#payment_methods,.wc_payment_methods{list-style:none;padding:0}
+:where(.entry-wide) .woocommerce ul#payment_methods,.wc_payment_methods{list-style:none;padding:0}
 .wc_payment_method{padding:14px 0;border-bottom:1px solid var(--line)}
 .entry-wide{max-width:1040px}
-.detail-era{margin:0 0 6px;color:var(--muted);font-size:15px}
-.footer-social{display:flex;gap:8px}
+
+/* فرم سفارش داخل صفحه‌ی سبد: کلاس checkout را خود ووکامرس لازم دارد، نباید عرض صفحه را دوباره بگیرد. */
+.checkout form.checkout{width:auto;margin:0}
+.checkout .pay-ways{border:0;margin:14px 0 0;padding:0}
+.checkout .pay-ways label{display:flex;align-items:center;gap:8px;min-height:44px}
+.checkout .pay-ways input{width:auto;margin:0}
+.checkout .blockUI{display:none!important}

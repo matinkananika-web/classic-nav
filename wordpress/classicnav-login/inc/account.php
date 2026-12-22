@@ -28,7 +28,7 @@ add_action( 'wp_enqueue_scripts', function () {
 			'nonce' => wp_create_nonce( 'cnl' ),
 		) );
 	}
-} );
+}, 30 ); // بعد از سبک قالب، تا ترتیب سبک‌ها همان سایت اصلی باشد.
 
 // فهرست کنار پنل: «دانلودها» برای فروشگاه سکه لازم نیست.
 add_filter( 'woocommerce_account_menu_items', function ( $items ) {
