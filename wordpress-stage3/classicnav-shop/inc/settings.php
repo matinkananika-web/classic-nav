@@ -112,7 +112,7 @@ function cns_settings_page(): void {
 			</td></tr></table>
 
 			<h2>مهلت وضعیت‌های سفارش (ساعت)</h2>
-			<p>صفر یعنی بدون مهلت. فقط سفارشی که موجودی‌اش تأیید نشده و امکان پرداخت نداشته، بعد از مهلت خودکار لغو می‌شود. بقیه فقط علامت «مهلت گذشته» می‌گیرند و به شما ایمیل می‌شود.</p>
+			<p>صفر یعنی بدون مهلت. فقط سفارشی که موجودی‌اش تأیید نشده و امکان پرداخت نداشته، بعد از مهلت خودکار لغو می‌شود. بقیه فقط علامت «مهلت گذشته» می‌گیرند و به شما ایمیل می‌شود. مهلت یک سفارش خاص را در صفحه‌ی همان سفارش تمدید کنید.</p>
 			<table class="form-table" role="presentation">
 				<?php foreach ( cns_option_defaults()['hours'] as $status => $default ) : ?>
 					<tr><th scope="row"><?php echo esc_html( wc_get_order_status_name( $status ) ); ?></th><td><?php $num( "[hours][$status]", $o['hours'][ $status ] ); ?> <?php echo 'cn-stock' === $status ? 'لغو خودکار و آزاد شدن کالا' : 'خبر به مدیر برای بررسی'; ?></td></tr>

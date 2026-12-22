@@ -25,6 +25,7 @@ add_action( 'edit_user_profile', function ( WP_User $user ) {
 		<tr><th><label for="cnl_new_phone">شماره‌ی ورود تازه</label></th><td><input type="tel" name="cnl_new_phone" id="cnl_new_phone" dir="ltr" class="regular-text" autocomplete="off"><p class="description">شماره‌ی فعلی: <bdi dir="ltr"><?php echo esc_html( $phone ? cnl_mask( 'phone', $phone ) : 'ندارد' ); ?></bdi></p></td></tr>
 		<tr><th><label for="cnl_new_phone2">تکرار شماره</label></th><td><input type="tel" name="cnl_new_phone2" id="cnl_new_phone2" dir="ltr" class="regular-text" autocomplete="off"></td></tr>
 		<tr><th><label for="cnl_reason">چطور هویت مشتری را بررسی کردید؟</label></th><td><input type="text" name="cnl_reason" id="cnl_reason" class="regular-text" maxlength="150" autocomplete="off"></td></tr>
+		<tr><th><label for="cnl_reauth"><?php echo apply_filters( 'cnl_reauth_uses_code', false ) ? 'کد ۶ رقمی برنامه‌ی کدساز خودتان' : 'رمز پیشخوان خودتان'; ?></label></th><td><input type="password" name="cnl_reauth" id="cnl_reauth" dir="ltr" class="regular-text" autocomplete="off"></td></tr>
 	</table>
 	<?php
 } );
@@ -48,6 +49,14 @@ add_action( 'user_profile_update_errors', function ( WP_Error $errors, $update, 
 		$errors->add( 'cnl_reason', 'بنویسید هویت مشتری را چطور بررسی کردید. شماره عوض نشد.' );
 	}
 	if ( $errors->has_errors() ) {
+		return;
+	}
+	// مدیر دوباره ثابت می‌کند خودش است؛ وگرنه هر کس پشت پیشخوان باز بنشیند حساب مشتری را می‌گیرد.
+	$proof = is_string( $_POST['cnl_reauth'] ?? null ) ? wp_unslash( $_POST['cnl_reauth'] ) : ''; // phpcs:ignore WordPress.Security
+	$tries = cnl_hit( 'reauth' . get_current_user_id(), array( HOUR_IN_SECONDS => 5 ) );
+	if ( $tries || '' === $proof || ! apply_filters( 'cnl_reauth_ok', wp_check_password( $proof, wp_get_current_user()->user_pass, get_current_user_id() ), $proof ) ) {
+		do_action( 'classicnav_audit', 'recover_denied', array( 'user' => $user->ID ) );
+		$errors->add( 'cnl_reauth', $tries ? 'تلاش زیاد بود. یک ساعت بعد دوباره امتحان کنید. شماره عوض نشد.' : 'کد یا رمز خودتان درست نبود. شماره عوض نشد.' );
 		return;
 	}
 	$old = cnl_phone_of( $user->ID );

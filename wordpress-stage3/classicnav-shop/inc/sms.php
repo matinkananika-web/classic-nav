@@ -10,7 +10,8 @@ function cns_sms_events(): array {
 	return array(
 		'placed'    => array( 'label' => 'ثبت سفارش', 'text' => '{نام} عزیز، سفارش {شماره} در کلاسیک ناو ثبت شد. تا تأیید موجودی مبلغی واریز نکنید.' ),
 		'stock'     => array( 'label' => 'تأیید موجودی', 'text' => 'موجودی سفارش {شماره} تأیید شد. مبلغ: {مبلغ}. پرداخت و ارسال رسید: {پیوند}' ),
-		'deadline'  => array( 'label' => 'اعلام مهلت پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} {مهلت} است. اگر پرداخت کرده‌اید، رسید را بفرستید.' ),
+		'deadline'  => array( 'label' => 'مهلت پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} {مهلت} است.' ),
+		'remind'    => array( 'label' => 'یادآوری پایان مهلت پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} رو به پایان است: {مهلت}. اگر پرداخت کرده‌اید، رسید را بفرستید: {پیوند}' ),
 		'receipt'   => array( 'label' => 'دریافت رسید', 'text' => 'رسید سفارش {شماره} رسید و در حال بررسی است. دوباره واریز نکنید.' ),
 		'approved'  => array( 'label' => 'تأیید رسید', 'text' => 'رسید سفارش {شماره} تأیید شد.', 'on' => 'no' ), // هم‌زمان با «تأیید پرداخت» است.
 		'rejected'  => array( 'label' => 'رد رسید', 'text' => 'رسید سفارش {شماره} تأیید نشد. {دلیل} رسید درست را دوباره بفرستید: {پیوند}' ),
@@ -73,6 +74,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 	$paid = array( 'processing', CNS_O_READY, CNS_O_SHIPPED, 'completed' );
 	if ( CNS_O_PAY === $to && CNS_O_REVIEW !== $from ) {
 		cns_sms( $order, 'stock' );
+		cns_sms_deadline( $order );
 	} elseif ( CNS_O_REVIEW === $to ) {
 		cns_sms( $order, 'receipt' );
 	} elseif ( in_array( $to, $paid, true ) && ! in_array( $from, $paid, true ) && CNS_O_RETURNED !== $from ) {
@@ -91,7 +93,14 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 	}
 }, 20, 4 );
 
-add_action( 'cns_pay_reminder', fn( $order ) => cns_sms( $order, 'deadline' ) );
+/** مهلت پرداخت: وقتی پرداخت باز می‌شود و وقتی مدیر مهلت را تمدید می‌کند. */
+function cns_sms_deadline( WC_Order $order ): void {
+	if ( $order->has_status( CNS_O_PAY ) && cns_due( $order ) ) {
+		cns_sms( $order, 'deadline' );
+	}
+}
+add_action( 'cns_deadline_extended', 'cns_sms_deadline' );
+add_action( 'cns_pay_reminder', fn( $order ) => cns_sms( $order, 'remind' ) );
 add_action( 'cncr_receipt_rejected', function ( WC_Order $order, $reason = '' ) {
 	$order->update_meta_data( '_cns_reject_reason', sanitize_text_field( (string) $reason ) );
 	$order->save_meta_data();

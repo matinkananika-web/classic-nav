@@ -21,7 +21,7 @@ add_filter( 'authenticate', function ( $user, $name ) {
 		|| ( $known && cnsec_failures( 'user_id = %d AND ip = %s', array( $known->ID, $ip ), 15 * MINUTE_IN_SECONDS ) >= 5 )
 		|| ( $known && cnsec_failures( 'user_id = %d', array( $known->ID ), HOUR_IN_SECONDS ) >= 50 );
 	if ( $over ) {
-		cnsec_log( 'login_blocked', $known ? $known->ID : 0 );
+		do_action( 'cnsec_login_blocked', $known ? $known : null );
 		return new WP_Error( 'cnsec_blocked', 'ورود ناموفق زیاد بود. ۱۵ دقیقه بعد دوباره امتحان کنید.' );
 	}
 	if ( is_wp_error( $user ) && in_array( $user->get_error_code(), array( 'invalid_username', 'invalid_email', 'incorrect_password', 'invalidcombo' ), true ) ) {

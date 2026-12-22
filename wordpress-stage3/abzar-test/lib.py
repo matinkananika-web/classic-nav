@@ -47,5 +47,7 @@ F=dict(billing_first_name='آزمون',billing_last_name='تست',billing_addres
 def order(s,sku,**k):
     s.post(B+'/?wc-ajax=cn_bag',data={'op':'add','id':sku}); n=re.search(r'name="woocommerce-process-checkout-nonce" value="(\w+)"',s.get(B+'/checkout/').text).group(1)
     r=s.post(B+'/?wc-ajax=checkout',data={**F,**k,'woocommerce-process-checkout-nonce':n}).json(); assert r['result']=='success',r; return r['order_id'],r['redirect']
+def pay(o,why='واریز در صورت‌حساب دیده شد'): return wp(f'wp_set_current_user(1);$r=cns_confirm_payment(wc_get_order({o}),"{why}");echo is_wp_error($r)?$r->get_error_message():"ok";')
+def fresh_totp(name): wp(f'delete_user_meta(get_user_by("login","{name}")->ID,"_two_factor_totp_last_successful_login");'); return totp(KEY)
 def done(): 
     f=[n for n,c in res if not c]; print(len(res)-len(f),'/',len(res),f); json.dump(res,open('/tmp/res-'+os.path.basename(sys.argv[0])+'.json','w'),ensure_ascii=False)

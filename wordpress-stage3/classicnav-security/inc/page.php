@@ -20,8 +20,8 @@ function cnsec_page(): void {
 	$event = sanitize_key( $_GET['event'] ?? '' );
 	$page  = max( 1, absint( $_GET['paged'] ?? 1 ) );
 	// phpcs:enable
-	$event = isset( cnsec_events()[ $event ] ) ? $event : '';
-	$where = $event ? $wpdb->prepare( 'WHERE event = %s', $event ) : '';
+	$event = isset( cnsec_events()[ $event ] ) || 'money' === $event ? $event : '';
+	$where = 'money' === $event ? 'WHERE ' . cnsec_money_sql() : ( $event ? $wpdb->prepare( 'WHERE event = %s', $event ) : '' );
 	$total = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cnsec_table() . " $where" ); // phpcs:ignore WordPress.DB
 	$rows  = $wpdb->get_results( 'SELECT * FROM ' . cnsec_table() . " $where ORDER BY id DESC LIMIT 50 OFFSET " . ( $page - 1 ) * 50 ); // phpcs:ignore WordPress.DB
 	$staff = array_filter( get_users( array( 'role__not_in' => array( 'customer', 'subscriber' ) ) ), 'cnsec_is_staff' );
@@ -45,13 +45,13 @@ function cnsec_page(): void {
 			<?php foreach ( cnsec_roles() as [ $name, , $about ] ) : ?>
 				<li><strong><?php echo esc_html( $name ); ?>:</strong> <?php echo esc_html( $about ); ?></li>
 			<?php endforeach; ?>
-			<li><strong>مدیر فروشگاه:</strong> سفارش، رسید و کالا؛ بدون کاربران، روش پرداخت و کلیدهای API</li>
+			<li><strong>مدیر فروشگاه:</strong> سفارش، دیدن رسید و کالا؛ بدون تأیید پرداخت، بازپرداخت، کاربران، روش پرداخت و کلیدهای API</li>
 		</ul>
 
 		<h2>فعالیت‌های حساس</h2>
-		<p>هر ردیف <?php echo (int) CNSEC_KEEP_DAYS; ?> روز می‌ماند.</p>
+		<p>هر ردیف <?php echo (int) CNSEC_KEEP_DAYS; ?> روز می‌ماند. کارهای مالی پاک نمی‌شوند.</p>
 		<form method="get"><input type="hidden" name="page" value="cnsec">
-			<select name="event"><option value="">همه</option>
+			<select name="event"><option value="">همه</option><option value="money" <?php selected( $event, 'money' ); ?>>فقط کارهای مالی</option>
 				<?php foreach ( cnsec_events() as $key => $label ) : ?>
 					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $event, $key ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>

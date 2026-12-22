@@ -54,6 +54,21 @@ function cnsec_events(): array {
 		'receipt_denied'    => 'تلاش بی‌اجازه برای دیدن رسید',
 		'receipt_deleted'   => 'رسید بانکی پاک شد',
 		'receipt_approved'  => 'پرداخت با رسید تأیید شد',
+		'payment_confirmed' => 'پرداخت بدون رسید تأیید شد',
+		'payment_gateway'   => 'پرداخت در درگاه آنلاین تأیید شد',
+		'payment_revoked'   => 'تأیید پرداخت پس گرفته شد',
+		'payment_denied'    => 'تلاش برای پرداخت‌شده کردن سفارش بدون تأیید؛ رد شد',
+		'refund_deleted'    => 'ردیف بازپرداخت پاک شد',
+		'refund_denied'     => 'تلاش بی‌اجازه برای بازپرداخت؛ رد شد',
+		'deadline_extended' => 'مهلت سفارش تمدید شد',
+		'login_new_device'  => 'ورود کارمند از دستگاه تازه',
+		'login_backup_code' => 'ورود کارمند با کد پشتیبان',
+		'recover_mode'      => 'ورود کارمند در حالت بازیابی (بدون مرحله‌ی دوم)',
+		'recover_denied'    => 'بازیابی حساب مشتری رد شد؛ مدیر هویت خودش را ثابت نکرد',
+		'backup_made'       => 'پشتیبان رمزگذاری‌شده ساخته شد',
+		'backup_downloaded' => 'پشتیبان رمزگذاری‌شده دانلود شد',
+		'backup_deleted'    => 'فایل پشتیبان پاک شد',
+		'receipt_restored'  => 'رسیدها از پشتیبان برگشتند',
 		'receipt_rejected'  => 'رسید پذیرفته نشد و رسید تازه خواسته شد',
 		'receipt_moved'     => 'رسیدهای قبلی منتقل شد',
 		'product_changed'   => 'قیمت، موجودی یا وضعیت کالا عوض شد',
@@ -61,6 +76,11 @@ function cnsec_events(): array {
 		'settings_denied'   => 'تلاش بی‌اجازه برای تغییر تنظیم پرداخت',
 		'plugin_changed'    => 'افزونه یا قالب عوض شد',
 	);
+}
+
+/** کارهای مالی برای همیشه می‌مانند. */
+function cnsec_money_sql(): string {
+	return "event IN ('receipt_approved','receipt_rejected','receipt_deleted','payment_confirmed','payment_gateway','payment_revoked','payment_denied','order_refunded','refund_deleted','refund_denied')";
 }
 
 function cnsec_ip(): string {
@@ -89,7 +109,9 @@ function cnsec_log( string $event, int $user = 0, string $note = '' ): void {
 
 add_action( 'cnsec_clean', function () {
 	global $wpdb;
-	$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . cnsec_table() . ' WHERE at < %d', time() - CNSEC_KEEP_DAYS * DAY_IN_SECONDS ) ); // phpcs:ignore WordPress.DB
+	$old = time() - CNSEC_KEEP_DAYS * DAY_IN_SECONDS;
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . cnsec_table() . ' WHERE at < %d AND NOT ' . cnsec_money_sql(), $old ) ); // phpcs:ignore WordPress.DB
+	$wpdb->query( $wpdb->prepare( 'UPDATE ' . cnsec_table() . " SET ip = '' WHERE at < %d AND ip <> ''", $old ) ); // phpcs:ignore WordPress.DB -- کار مالی می‌ماند، نشانی اینترنتی نه.
 } );
 
 /* ---- رویدادها ---- */
@@ -158,13 +180,12 @@ foreach ( array( 'added_user_meta', 'updated_user_meta', 'deleted_user_meta' ) a
 unset( $cnsec_hook );
 
 add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to ) {
-	if ( cnsec_actor_is_staff() ) {
+	if ( $from !== $to && cnsec_actor_is_staff() ) {
 		cnsec_log( 'order_status', 0, "سفارش $id: " . wc_get_order_status_name( $from ) . ' ← ' . wc_get_order_status_name( $to ) );
 	}
 }, 10, 3 );
 add_action( 'woocommerce_before_delete_order', fn( $id ) => cnsec_log( 'order_deleted', 0, "سفارش $id برای همیشه" ) );
 add_action( 'woocommerce_before_trash_order', fn( $id ) => cnsec_log( 'order_deleted', 0, "سفارش $id به زباله‌دان" ) );
-add_action( 'woocommerce_order_refunded', fn( $id ) => cnsec_log( 'order_refunded', 0, "سفارش $id" ) );
 
 add_action( 'woocommerce_before_product_object_save', function ( WC_Product $product ) {
 	if ( ! $product->get_id() || ! cnsec_actor_is_staff() ) {

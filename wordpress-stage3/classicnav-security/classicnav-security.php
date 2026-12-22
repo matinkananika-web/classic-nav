@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: امنیت فروشگاه (کلاسیک ناو)
- * Description: ورود دومرحله‌ای اجباری برای کارکنان، نقش‌های جدا برای هر وظیفه، سقف رمز اشتباه و ثبت فعالیت‌های حساس. خود ورود دومرحله‌ای با افزونه‌ی رسمی Two Factor انجام می‌شود. در ظاهر سایت اثری ندارد.
- * Version: 1.0.0
+ * Description: ورود دومرحله‌ای اجباری برای کارکنان، نقش‌های جدا برای هر وظیفه، سقف رمز اشتباه، خبر ورود مشکوک و ثبت فعالیت‌های حساس. خود ورود دومرحله‌ای با افزونه‌ی رسمی Two Factor انجام می‌شود. در ظاهر سایت اثری ندارد.
+ * Version: 1.1.0
  * Requires at least: 7.0
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce, two-factor
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNSEC_VERSION = '1.0.0';
+const CNSEC_VERSION = '1.1.0';
 
 // ویرایش کد از داخل پیشخوان بسته است.
 defined( 'DISALLOW_FILE_EDIT' ) || define( 'DISALLOW_FILE_EDIT', true );
@@ -22,6 +22,7 @@ require __DIR__ . '/inc/log.php';
 require __DIR__ . '/inc/roles.php';
 require __DIR__ . '/inc/twofactor.php';
 require __DIR__ . '/inc/login.php';
+require __DIR__ . '/inc/alerts.php';
 require __DIR__ . '/inc/page.php';
 
 add_action( 'before_woocommerce_init', function () {

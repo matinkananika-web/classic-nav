@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ورود با کد (کلاسیک ناو)
  * Description: ثبت‌نام و ورود مشتری با شماره‌ی موبایل یا ایمیل و کد یک‌بارمصرف، به‌جای نام کاربری و رمز. پیامک با کاوه‌نگار، آی‌پی‌پنل یا ملی‌پیامک فرستاده می‌شود. تنظیمات: ووکامرس › ورود با کد.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNL_VERSION    = '1.3.0';
+const CNL_VERSION    = '1.4.0';
 const CNL_OPTION     = 'cnl_settings';
 const CNL_PHONE_META = 'cnl_phone';
 const CNL_CODE_TTL   = 600;  // اعتبار کد: ۱۰ دقیقه.

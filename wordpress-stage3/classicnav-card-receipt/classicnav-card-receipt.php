@@ -2,7 +2,7 @@
 /**
  * Plugin Name: کارت به کارت با رسید (کلاسیک ناو)
  * Description: روش پرداخت «کارت به کارت» برای ووکامرس. خریدار بعد از ثبت سفارش شماره‌ی کارت را می‌بیند و عکس رسید را در صفحه‌ی سفارش بارگذاری می‌کند؛ مدیر رسید را در صفحه‌ی سفارش می‌بیند.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce, classicnav-shop
@@ -21,6 +21,7 @@ const CNCR_MAX_MB = 5;
 require __DIR__ . '/storage.php';
 require __DIR__ . '/retention.php';
 require __DIR__ . '/review.php';
+require __DIR__ . '/backup.php';
 
 // سازگاری با ذخیره‌سازی جدید سفارش‌ها (HPOS) و صفحه‌ی پرداخت بلوکی.
 add_action( 'before_woocommerce_init', function () {
@@ -54,6 +55,12 @@ add_action( 'woocommerce_blocks_loaded', function () {
 
 function cncr_gateway() {
 	return WC()->payment_gateways()->payment_gateways()['cncr'] ?? null;
+}
+
+/** سفارش تازه، با قفلی که نمی‌گذارد لغو خودکار هم‌زمان با این کار انجام شود. */
+function cncr_lock( int $order_id ): ?WC_Order {
+	$order = function_exists( 'cns_lock_order' ) ? cns_lock_order( $order_id ) : wc_get_order( $order_id );
+	return $order instanceof WC_Order ? $order : null;
 }
 
 /** آیا شماره‌ی کارت فقط بعد از تأیید موجودی نشان داده می‌شود؟ */
@@ -156,6 +163,10 @@ function cncr_handle_upload() {
 	if ( ! $ext ) {
 		$go( 'type' );
 	}
+	$order = cncr_lock( $order_id );
+	if ( ! $order || 'pay' !== cncr_stage( $order ) ) {
+		$go( 'ok' ); // همین لحظه رسید دیگری رسیده یا سفارش بسته شده است.
+	}
 	$name = cncr_store( $_FILES['cncr_file']['tmp_name'], $ext );
 	if ( ! $name ) {
 		$go( 'fail' );
@@ -221,7 +232,7 @@ add_action( 'admin_post_nopriv_cncr_view', fn() => wp_die( 'اجازه‌ی دی
 add_action( 'admin_post_cncr_confirm', function () {
 	$order_id = absint( $_GET['order_id'] ?? 0 );
 	check_admin_referer( 'cncr_confirm_' . $order_id );
-	$order = current_user_can( 'edit_shop_orders' ) ? wc_get_order( $order_id ) : null;
+	$order = current_user_can( 'edit_shop_orders' ) ? cncr_lock( $order_id ) : null;
 	if ( ! $order ) {
 		wp_die( 'اجازه‌ی این کار را ندارید.', 403 );
 	}

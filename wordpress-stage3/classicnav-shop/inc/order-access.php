@@ -103,7 +103,7 @@ add_action( 'wp_logout', function () {
 			cns_cookie( $name, '', time() - DAY_IN_SECONDS );
 		}
 	}
-	// صفحه‌ی بعدی نشانی آخرین سفارش را هم از حافظه‌ی مرورگر پاک می‌کند.
+	// صفحه‌ی بعدی نشانی آخرین سفارش، کالاهای ذخیره‌شده و جست‌وجو را هم از حافظه‌ی مرورگر پاک می‌کند.
 	if ( ! headers_sent() ) {
 		setcookie( 'cns_out', '1', array( 'expires' => time() + HOUR_IN_SECONDS, 'path' => COOKIEPATH ? COOKIEPATH : '/', 'domain' => (string) COOKIE_DOMAIN, 'secure' => is_ssl(), 'samesite' => 'Lax' ) );
 	}
@@ -112,7 +112,7 @@ add_action( 'wp_head', function () {
 	// همیشه نوشته می‌شود تا با صفحه‌های کش‌شده هم کار کند.
 	$path = wp_json_encode( COOKIEPATH ? COOKIEPATH : '/' );
 	$host = COOKIE_DOMAIN ? wp_json_encode( ';domain=' . COOKIE_DOMAIN ) : '""';
-	echo "<script>if(/(^|; )cns_out=1/.test(document.cookie)){try{localStorage.removeItem('navLastOrder')}catch(e){}document.cookie='cns_out=;max-age=0;path='+{$path}+{$host}}</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo "<script>if(/(^|; )cns_out=1/.test(document.cookie)){try{localStorage.removeItem('navLastOrder');localStorage.removeItem('classic-nav-saved');sessionStorage.removeItem('classic-nav-shop')}catch(e){}document.cookie='cns_out=;max-age=0;path='+{$path}+{$host}}</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 }, 1 );
 
 // صفحه‌های حساب در حافظه‌ی مرورگر نمی‌مانند تا دکمه‌ی «عقب» بعد از خروج چیزی نشان ندهد.

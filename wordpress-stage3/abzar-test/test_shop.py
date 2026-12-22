@@ -8,7 +8,12 @@ def fresh(): reset(); php('update_option("cns_options",["trial"=>"yes"]);')
 def setstock(k,n,conf='no'): php(f'$p=wc_get_product({P[k]["id"]});$p->set_stock_quantity({n});$p->update_meta_data("_cn_stock_confirmed","{conf}");$p->save();')
 def mk(k,phone='09120000001',st='cn-stock',q=1): return int(php(f'$o=wc_create_order(["status"=>"pending"]);$o->add_product(wc_get_product({P[k]["id"]}),{q});$o->set_billing_phone("{phone}");$o->set_billing_first_name("آزمون");$o->set_payment_method("cncr");$o->calculate_totals();$o->save();$o->update_status("{st}");echo $o->get_id();'))
 def st(o): return php(f'echo wc_get_order({o})->get_status();')
-def to(o,s): php(f'wc_get_order({o})->update_status("{s}");')
+PAID=['processing','cn-ready','cn-shipped','completed']
+def paynow(o): return php(f'$r=cns_confirm_payment(wc_get_order({o}),"آزمون: واریز دیده شد");echo is_wp_error($r)?$r->get_error_message():"ok";')
+def to(o,s):
+    if s=='refunded': php(f'wc_create_refund(["order_id"=>{o},"amount"=>wc_get_order({o})->get_remaining_refund_amount(),"reason"=>"آزمون بازپرداخت"]);'); return
+    if s in PAID+['cn-returned'] and st(o) not in PAID: paynow(o)
+    if s!='processing': php(f'wc_get_order({o})->update_status("{s}");')
 def age(o,h): php(f'$o=wc_get_order({o});$o->update_meta_data("_cns_since",time()-{h}*3600);$o->save();')
 def tick(): php('do_action("cns_deadlines_tick");')
 def notes(o): return php(f'foreach(wc_get_order_notes(["order_id"=>{o}]) as $n)echo $n->content,"\\n---\\n";')
@@ -38,11 +43,11 @@ def statuses():
     a=mk('COIN-AHMAD'); to(a,'cancelled'); b=mk('COIN-AHMAD','09120000002'); to(a,'cn-stock'); ok('سفارش لغوشده وقتی کالا فروخته شده زنده نمی‌شود',st(a)=='cancelled' and state('COIN-AHMAD')[1]==0,(st(a),state('COIN-AHMAD')))
     to(b,'cancelled'); to(a,'cn-stock'); ok('وقتی کالا هست زنده می‌شود',st(a)=='cn-stock' and state('COIN-AHMAD')[1]==0)
     ok('یادداشت پیامک لغو','«لغو سفارش»' in notes(b))
-    h=php(f'$o=wc_get_order({a});$o->update_meta_data("_cn_tracking","00123");$o->save();$o->update_status("cn-shipped");'); ok('کد رهگیری با صفر اول','سفارش' in notes(a) and '00123' in notes(a))
+    h=php(f'$o=wc_get_order({a});$o->update_meta_data("_cn_tracking","00123");$o->save();cns_confirm_payment($o,"آزمون");wc_get_order({a})->update_status("cn-shipped");'); ok('کد رهگیری با صفر اول','سفارش' in notes(a) and '00123' in notes(a))
 def deadlines():
     fresh(); a=mk('COIN-REZA'); age(a,23); tick(); ok('۲۳ ساعت: لغو نشد',st(a)=='cn-stock'); age(a,25); tick(); ok('۲۵ ساعت بدون تأیید: لغو و آزاد شد',st(a)=='cancelled' and state('COIN-REZA')[:2]==['buyable',1])
     a=mk('COIN-REZA'); php(f'$o=wc_get_order({a});$o->update_meta_data("_cncr_receipt","x.jpg");$o->save();'); age(a,99); tick(); ok('با رسید لغو نشد، علامت خورد',st(a)=='cn-stock' and 'منتظر بررسی' in notes(a))
-    b=mk('COIN-AHMAD'); to(b,'cn-pay'); age(b,37); tick(); ok('یادآوری مهلت پرداخت یک بار',notes(b).count('«اعلام مهلت پرداخت»')==1); tick(); ok('تکرار نشد',notes(b).count('«اعلام مهلت پرداخت»')==1,notes(b))
+    b=mk('COIN-AHMAD'); to(b,'cn-pay'); age(b,37); tick(); ok('یادآوری مهلت پرداخت یک بار',notes(b).count('«یادآوری پایان مهلت پرداخت»')==1); tick(); ok('تکرار نشد',notes(b).count('«یادآوری پایان مهلت پرداخت»')==1,notes(b))
     age(b,999); tick(); tick(); ok('مهلت پرداخت گذشته: لغو نشد، یک علامت',st(b)=='cn-pay' and notes(b).count('منتظر بررسی')==1)
     to(b,'cn-stock'); age(b,999); tick(); ok('شماره کارت دیده شده و برگشته: لغو نشد',st(b)=='cn-stock')
     for s in ['cn-review','processing','cn-ready','cn-shipped','cn-returned']: to(b,s); age(b,9999); tick(); ok('مهلت گذشته در '+s+' لغو نشد',st(b)==s)
@@ -74,16 +79,16 @@ def nosms():
 
 def staffguard():
     fresh(); [ (lib.staff(n,r),lib.enroll(n)) for n,r in (('ord','cn_orders'),('fin','cn_finance'))]; o=mk('COIN-REZA'); php(f'$o=wc_get_order({o});$o->set_payment_method("cncr");$o->save();')
-    def pick(n,status):
+    def pick(n,status,**k):
         s,_=lib.full(n); u=B+f'/wp-admin/admin.php?page=wc-orders&action=edit&id={o}'; h=s.get(u).text; f=h[h.index('<form name="order"'):]; f=f[:f.index('</form>')]; d=[]
         for m in re.finditer(r'<input\b[^>]*>',f):
             a=dict(re.findall(r'([\w-]+)="([^"]*)"',m.group(0)))
             if a.get('name') and a.get('type') not in('submit','button','file','checkbox','radio'): d.append((lib.html.unescape(a['name']),lib.html.unescape(a.get('value',''))))
         for m in re.finditer(r'<select\b[^>]*name="([^"]+)"[^>]*>(.*?)</select>',f,re.S): v=re.search(r'<option(?=[^>]*selected)[^>]*value="([^"]*)"',m.group(2)); d.append((m.group(1),v.group(1) if v else ''))
-        r=s.post(u,data=[x for x in d if x[0]!='order_status']+[('order_status','wc-'+status)]); return r.status_code if r.ok else print('  ذخیره نشد',r.status_code,re.sub('<style.*?</style>|<[^>]+>','',r.text,flags=re.S).split()[:40])
+        r=s.post(u,data=[x for x in d if x[0]!='order_status']+[('order_status','wc-'+status)]+list(k.items())); return r.status_code if r.ok else print('  ذخیره نشد',r.status_code,re.sub('<style.*?</style>|<[^>]+>','',r.text,flags=re.S).split()[:40])
     pick('ord','cn-pay'); ok('مسئول سفارش: تأیید موجودی از فهرست، شماره‌ی کارت را هم باز کرد',st(o)=='cn-pay' and php(f'echo wc_get_order({o})->get_meta("_cncr_confirmed")?1:0;')=='1',st(o))
     for x in ('processing','cn-ready','cn-shipped','completed'): pick('ord',x); ok('مسئول سفارش نمی‌تواند پرداخت را تأیید کند: '+x,st(o)=='cn-pay' and php(f'echo wc_get_order({o})->get_date_paid()?1:0;')=='0',st(o))
-    ok('تلاشش در یادداشت سفارش ثبت شد','تأیید پرداخت فقط با' in notes(o)); pick('fin','processing'); ok('مسئول مالی پرداخت را تأیید کرد',st(o)=='processing' and php(f'echo wc_get_order({o})->get_date_paid()?1:0;')=='1',st(o))
+    ok('تلاشش در یادداشت سفارش ثبت شد','پرداخت این سفارش تأیید نشده' in notes(o)); pick('fin','processing'); ok('مسئول مالی هم با عوض کردن وضعیت، پرداخت را تأیید نمی‌کند',st(o)=='cn-pay',st(o)); pick('fin','cn-pay',cns_confirm='واریز دیده شد',cns_confirm_go='1'); ok('مسئول مالی با دکمه و دلیل، پرداخت را تأیید کرد',st(o)=='processing' and php(f'echo wc_get_order({o})->get_date_paid()?1:0;')=='1',st(o))
     pick('ord','cn-shipped'); ok('بعد از تأیید پرداخت، مسئول سفارش ارسال را ثبت می‌کند',st(o)=='cn-shipped',st(o))
     a=mk('COIN-AHMAD'); php(f'$o=wc_get_order({a});$o->set_payment_method("cncr");$o->update_meta_data("_cncr_receipt","x.jpg");$o->save();$o->update_status("cn-review");cncr_reject(wc_get_order({a}),"ناخوانا");'); ok('رد رسید، سفارش را به انتظار پرداخت برگرداند',st(a)=='cn-pay',st(a)); age(a,9999); tick(); ok('سفارش با رسید ردشده خودکار لغو نمی‌شود',st(a)=='cn-pay',st(a))
 

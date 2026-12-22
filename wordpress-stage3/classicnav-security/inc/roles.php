@@ -6,13 +6,14 @@
 defined( 'ABSPATH' ) || exit;
 
 const CNSEC_RECEIPTS = 'cn_view_receipts';
+const CNSEC_MONEY    = 'cn_confirm_payments'; // تأیید پرداخت و بازپرداخت
 
 function cnsec_roles(): array {
 	$base   = array( 'read', 'view_admin_dashboard' );
 	$orders = array( 'read_shop_order', 'edit_shop_order', 'edit_shop_orders', 'edit_others_shop_orders', 'edit_private_shop_orders', 'edit_published_shop_orders', 'read_private_shop_orders' );
 	return array(
-		'cn_orders'   => array( 'مسئول سفارش‌ها', array_merge( $base, $orders ), 'دیدن و پیگیری سفارش‌ها و کد رهگیری؛ بدون رسید بانکی، کالا و تنظیمات' ),
-		'cn_finance'  => array( 'مسئول مالی', array_merge( $base, $orders, array( CNSEC_RECEIPTS ) ), 'سفارش‌ها به‌علاوه‌ی دیدن رسید بانکی؛ بدون کالا و تنظیمات' ),
+		'cn_orders'   => array( 'مسئول سفارش‌ها', array_merge( $base, $orders ), 'دیدن و پیگیری سفارش‌ها و کد رهگیری؛ بدون رسید بانکی، تأیید پرداخت، کالا و تنظیمات' ),
+		'cn_finance'  => array( 'مسئول مالی', array_merge( $base, $orders, array( CNSEC_RECEIPTS, CNSEC_MONEY ) ), 'سفارش‌ها به‌علاوه‌ی رسید بانکی، تأیید پرداخت و بازپرداخت؛ بدون کالا و تنظیمات' ),
 		'cn_products' => array( 'مسئول کالاها', array_merge( $base, array( 'upload_files', 'read_product', 'edit_product', 'edit_products', 'edit_others_products', 'edit_private_products', 'edit_published_products', 'publish_products', 'read_private_products', 'assign_product_terms', 'edit_product_terms', 'manage_product_terms' ) ), 'کالا، قیمت، موجودی، قصه و عکس؛ بدون سفارش و اطلاعات مشتری و بدون پاک کردن کالا' ),
 	);
 }
@@ -28,6 +29,9 @@ function cnsec_roles_install(): void {
 			$role->add_cap( CNSEC_RECEIPTS );
 		}
 	}
+	// پول فقط با مدیر کل و مسئول مالی است؛ مدیر فروشگاه رسید را می‌بیند ولی تأیید نمی‌کند.
+	get_role( 'administrator' )?->add_cap( CNSEC_MONEY );
+	get_role( 'shop_manager' )?->remove_cap( CNSEC_MONEY );
 }
 
 /** «مدیر فروشگاه» فروش را اداره می‌کند، نه کاربران و ظاهر سایت را. با خاموش کردن افزونه به حالت قبل برمی‌گردد. */

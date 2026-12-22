@@ -19,6 +19,7 @@ const CNS_SINCE    = '_cns_since';     // زمان ورود به وضعیت فع
 const CNS_OVERDUE  = '_cns_overdue';   // مهلت گذشته و به مدیر خبر داده شده
 const CNS_REMINDED = '_cns_reminded';
 const CNS_PAY_SEEN = '_cns_pay_seen';  // خریدار یک بار شماره‌ی کارت را دیده؛ پس شاید پول داده باشد
+const CNS_EXTRA    = '_cns_extra';     // مهلت تمدیدشده‌ی همین وضعیت: زمان پایان
 const CNS_NOSHOW   = '_cns_noshow';    // موجودی تأیید شد ولی پرداخت نشد و لغو شد
 
 function cns_new_order_statuses(): array {
@@ -79,20 +80,28 @@ foreach ( array( CNS_O_STOCK, CNS_O_PAY, CNS_O_REVIEW, CNS_O_READY, CNS_O_SHIPPE
 	add_action( 'woocommerce_order_status_' . $cns_status, 'wc_release_stock_for_order', 11 );
 }
 
-/** پرداخت کارت به کارت را فقط کسی تأیید می‌کند که اجازه‌ی دیدن رسید دارد؛ از فهرست وضعیت‌ها هم نمی‌شود دور زد. */
-add_action( 'woocommerce_before_order_object_save', function ( $order ) {
-	if ( ! $order instanceof WC_Order || ! $order->get_id() || empty( $order->get_changes()['status'] ) || 'cncr' !== $order->get_payment_method() ) {
+/**
+ * برگشت کالا به موجودی فقط یک بار، حتی اگر دو درخواست هم‌زمان همان سفارش را لغو کنند.
+ * تابع ووکامرس علامت «کم شده» را می‌خواند، موجودی را زیاد می‌کند و بعد علامت را برمی‌دارد؛ قفل نمی‌گذارد کسی وسط این سه کار برسد.
+ */
+function cns_restock_once( $order_id ): void {
+	global $wpdb;
+	$lock = "cns_s_{$wpdb->prefix}" . absint( $order_id );
+	if ( ! (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 15)', $lock ) ) ) { // phpcs:ignore WordPress.DB
+		wc_get_logger()->error( "Stock of order $order_id was not restored: lock timeout.", array( 'source' => 'classicnav-shop' ) );
 		return;
 	}
-	$from = $order->get_data()['status'];
-	$paid = wc_get_is_paid_statuses();
-	if ( in_array( $order->get_status(), $paid, true ) && ! in_array( $from, $paid, true ) && CNS_O_RETURNED !== $from
-		&& current_user_can( 'edit_shop_orders' ) && function_exists( 'cncr_can_view_receipts' ) && ! cncr_can_view_receipts() ) {
-		$order->set_status( $from );
-		$order->set_date_paid( null );
-		$order->add_order_note( 'وضعیت عوض نشد: تأیید پرداخت فقط با «مسئول مالی» یا مدیر است.' );
+	clean_post_cache( $order_id );
+	wp_cache_delete( 'order-items-' . $order_id, 'orders' );
+	wc_maybe_increase_stock_levels( $order_id );
+	$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); // phpcs:ignore WordPress.DB
+}
+add_action( 'plugins_loaded', function () { // ووکامرس شاید بعد از این افزونه بارگذاری شود.
+	foreach ( array( 'cancelled', 'pending', 'failed' ) as $status ) {
+		remove_action( 'woocommerce_order_status_' . $status, 'wc_maybe_increase_stock_levels' );
+		add_action( 'woocommerce_order_status_' . $status, 'cns_restock_once' );
 	}
-}, 5 );
+} );
 
 /** سفارش لغوشده فقط وقتی دوباره زنده می‌شود که کالایش هنوز موجود باشد. */
 add_action( 'woocommerce_before_order_object_save', function ( $order ) {
@@ -122,7 +131,7 @@ add_filter( 'woocommerce_order_actions', function ( $actions, $order = null ) {
 }, 10, 2 );
 add_action( 'woocommerce_order_action_cns_restock', function ( WC_Order $order ) {
 	if ( $order->has_status( array( CNS_O_RETURNED, 'refunded' ) ) ) {
-		wc_maybe_increase_stock_levels( $order->get_id() );
+		cns_restock_once( $order->get_id() );
 	}
 } );
 
@@ -140,6 +149,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 	$order->update_meta_data( CNS_SINCE, time() );
 	$order->delete_meta_data( CNS_OVERDUE );
 	$order->delete_meta_data( CNS_REMINDED );
+	$order->delete_meta_data( CNS_EXTRA );
 	if ( CNS_O_PAY === $to ) {
 		$order->update_meta_data( CNS_PAY_SEEN, 1 );
 		if ( ! $order->get_meta( '_cncr_confirmed' ) ) {
@@ -207,11 +217,6 @@ add_action( 'cncr_receipt_rejected', function ( WC_Order $order ) {
 		$order->update_status( CNS_O_PAY );
 	}
 } );
-add_action( 'cncr_receipt_approved', function ( WC_Order $order ) {
-	if ( $order->has_status( array( CNS_O_PAY, CNS_O_REVIEW, 'on-hold' ) ) ) {
-		$order->update_status( 'processing' );
-	}
-} );
 
 /* ---- مهلت‌ها ---- */
 
@@ -222,7 +227,7 @@ function cns_due( WC_Order $order ): int {
 	if ( ! $since && $order->get_date_modified() ) {
 		$since = $order->get_date_modified()->getTimestamp(); // سفارش‌های پیش از این نسخه
 	}
-	return $hours && $since ? $since + $hours * HOUR_IN_SECONDS : 0;
+	return $hours && $since ? max( $since + $hours * HOUR_IN_SECONDS, (int) $order->get_meta( CNS_EXTRA ) ) : 0;
 }
 
 add_filter( 'cron_schedules', function ( $list ) { // phpcs:ignore WordPress.WP.CronInterval
@@ -236,9 +241,21 @@ add_action( 'init', function () {
 } );
 register_deactivation_hook( CNS_FILE, fn() => wp_clear_scheduled_hook( 'cns_deadlines_tick' ) );
 
-add_action( 'cns_deadlines_tick', function () {
+add_action( 'cns_deadlines_tick', 'cns_deadlines_run' );
+
+/** @param bool $only_release فقط آزاد کردن کالای سفارش‌های بی‌پاسخ، بدون یادآوری و خبر. */
+function cns_deadlines_run( $only_release = false ): void {
+	global $wpdb;
+	$only_release = true === $only_release;
+	if ( ! (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', 'cns_tick_' . $wpdb->prefix ) ) ) { // phpcs:ignore WordPress.DB
+		return; // همین کار در درخواست دیگری در حال انجام است.
+	}
+	update_option( CNS_TICK, time(), true );
 	$late = array();
 	foreach ( array_filter( cns_deadlines() ) as $status => $hours ) {
+		if ( $only_release && CNS_O_STOCK !== $status ) {
+			continue;
+		}
 		foreach ( wc_get_orders( array( 'status' => $status, 'limit' => -1, 'return' => 'ids' ) ) as $id ) {
 			$order = wc_get_order( $id );
 			$due   = $order && $order->has_status( $status ) ? cns_due( $order ) : 0;
@@ -254,8 +271,8 @@ add_action( 'cns_deadlines_tick', function () {
 				continue;
 			}
 			if ( CNS_O_STOCK === $status && ! cns_maybe_paid( $order ) ) {
-				$order->update_status( 'cancelled', sprintf( 'موجودی در %d ساعت تأیید نشد؛ سفارش خودکار لغو و کالا آزاد شد.', $hours ) );
-			} elseif ( ! $order->get_meta( CNS_OVERDUE ) ) {
+				cns_release( $id );
+			} elseif ( ! $only_release && ! $order->get_meta( CNS_OVERDUE ) ) {
 				$order->update_meta_data( CNS_OVERDUE, 1 );
 				$order->save_meta_data();
 				$order->add_order_note( 'مهلت وضعیت «' . wc_get_order_status_name( $status ) . '» گذشت. سفارش لغو نشد و منتظر بررسی شماست.' );
@@ -263,8 +280,36 @@ add_action( 'cns_deadlines_tick', function () {
 			}
 		}
 	}
+	$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', 'cns_tick_' . $wpdb->prefix ) ); // phpcs:ignore WordPress.DB
 	if ( $late ) {
 		wp_mail( get_option( 'admin_email' ), 'سفارش‌هایی که مهلتشان گذشته است', implode( "\n\n", $late ) );
+	}
+}
+
+/** لغو یک سفارش بی‌پاسخ. همه‌ی شرط‌ها زیر قفل و با اطلاعات تازه دوباره دیده می‌شود، چون شاید مدیر همین لحظه تأییدش کرده باشد. */
+function cns_release( int $order_id ): bool {
+	$order = cns_lock_order( $order_id );
+	$due   = $order && $order->has_status( CNS_O_STOCK ) && ! cns_maybe_paid( $order ) ? cns_due( $order ) : 0;
+	$done  = $due && time() >= $due && $order->update_status( 'cancelled', 'موجودی تا پایان مهلت تأیید نشد؛ سفارش خودکار لغو و کالا آزاد شد.' );
+	cns_unlock_order( $order_id );
+	return (bool) $done;
+}
+
+/**
+ * سایت کم‌بازدید: زمان‌بند وردپرس فقط با بازدید کار می‌کند و گاهی روی هاست خاموش است.
+ * اگر بیش از ۲۰ دقیقه اجرا نشده باشد، اولین بازدید (پیش از ساخته شدن صفحه) خودش کالاهای مانده را آزاد می‌کند.
+ */
+const CNS_TICK = 'cns_last_tick';
+add_action( 'wp_loaded', function () {
+	if ( ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI ) && time() - (int) get_option( CNS_TICK, 0 ) > 20 * MINUTE_IN_SECONDS ) {
+		cns_deadlines_run( true );
+	}
+}, 5 );
+add_action( 'cns_deadlines_tick', fn() => update_option( 'cns_last_cron', time(), true ), 20 );
+add_action( 'admin_notices', function () {
+	$last = (int) get_option( 'cns_last_cron', 0 );
+	if ( $last && time() - $last > 3 * HOUR_IN_SECONDS && current_user_can( 'manage_options' ) ) {
+		echo '<div class="notice notice-warning"><p>' . esc_html( 'زمان‌بند سایت از ' . human_time_diff( $last ) . ' پیش اجرا نشده است. لغو خودکار با بازدید سایت انجام می‌شود، ولی یادآوری مهلت‌ها عقب می‌افتد. در DirectAdmin یک Cron Job بسازید؛ روشش در راهنمای نصب است.' ) . '</p></div>';
 	}
 } );
 
