@@ -24,7 +24,7 @@ const CNS_NOSHOW   = '_cns_noshow';    // موجودی تأیید شد ولی پ
 function cns_new_order_statuses(): array {
 	return array(
 		CNS_O_STOCK    => 'در انتظار تأیید موجودی',
-		CNS_O_PAY      => 'موجودی تأیید شده، در انتظار پرداخت',
+		CNS_O_PAY      => 'موجودی تأیید شده و در انتظار پرداخت',
 		CNS_O_REVIEW   => 'در انتظار بررسی رسید',
 		CNS_O_READY    => 'آماده ارسال',
 		CNS_O_SHIPPED  => 'ارسال شده',
@@ -270,6 +270,14 @@ function cns_due_cell( $column, $order ): void {
 }
 add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'cns_due_cell', 10, 2 );
 add_action( 'manage_shop_order_posts_custom_column', 'cns_due_cell', 10, 2 );
+
+// نام وضعیت‌ها بلند است و نباید بریده شود.
+add_action( 'admin_head', function () {
+	$screen = get_current_screen();
+	if ( $screen && in_array( $screen->id, array( 'woocommerce_page_wc-orders', 'edit-shop_order' ), true ) ) {
+		echo '<style>.wp-list-table .order-status{height:auto}.wp-list-table .order-status span{white-space:normal}</style>';
+	}
+} );
 
 $cns_bulk = function ( $actions ) {
 	$actions[ 'mark_' . CNS_O_READY ]   = 'تغییر وضعیت به آماده ارسال';
