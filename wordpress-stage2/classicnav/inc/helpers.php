@@ -170,26 +170,6 @@ function classicnav_nav( $where = 'main' ) {
 	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- بالا امن شده است.
 }
 
-/* ---- انتخاب تعداد ---- */
-
-/** فقط برای کالایی که بیش از یک عدد موجود دارد؛ وگرنه خالی. */
-function classicnav_quantity( array $item, $now = 1 ) {
-	if ( ! $item['checkout'] || $item['max'] < 2 ) {
-		return '';
-	}
-	$now = max( 1, min( (int) $now, $item['max'] ) );
-	return sprintf(
-		'<div class="cn-qty" data-qty="%1$s" data-max="%2$d" data-value="%3$d" role="group" aria-label="%4$s"><button type="button" data-step="-1" aria-label="یک عدد کمتر"%5$s>−</button><output aria-live="polite">%6$s</output><button type="button" data-step="1" aria-label="یک عدد بیشتر"%7$s>+</button></div>',
-		esc_attr( $item['id'] ),
-		$item['max'],
-		$now,
-		esc_attr( 'تعداد ' . $item['name'] ),
-		disabled( $now, 1, false ),
-		esc_html( classicnav_number( $now ) ),
-		disabled( $now, $item['max'], false )
-	);
-}
-
 /* ---- کارت کالا ---- */
 
 function classicnav_thumbnail( array $item, $decorative = false ) {

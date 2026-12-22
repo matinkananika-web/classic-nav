@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CLASSICNAV_ITEMS_CACHE = 'classicnav_items_22'; // با عوض شدن شکل داده، نام هم عوض می‌شود.
+const CLASSICNAV_ITEMS_CACHE = 'classicnav_items_21'; // با عوض شدن شکل داده، نام هم عوض می‌شود.
 
 /** دسته‌های اصلی ویترین: نام دسته در ووکامرس → کلید فیلتر. */
 function classicnav_category_keys() {
@@ -95,7 +95,6 @@ function classicnav_build_item( WC_Product $product ) {
 		'archive'     => $archive,
 		'checkout'    => ! $archive && $price > 0 && $product->is_purchasable(),
 		'one'         => $product->is_sold_individually(),
-		'max'         => $product->is_sold_individually() ? 1 : max( 1, (int) $product->get_stock_quantity() ),
 		'photos'      => classicnav_item_photos( $product ),
 		'photoNote'   => $meta( '_cn_photo_note' ),
 		'specs'       => $specs,
@@ -140,7 +139,7 @@ function classicnav_item( $key, $value ) {
 function classicnav_forget_items() {
 	delete_transient( CLASSICNAV_ITEMS_CACHE );
 }
-foreach ( array( 'woocommerce_new_product', 'woocommerce_update_product', 'woocommerce_product_set_stock', 'woocommerce_product_set_stock_status', 'cns_rules_changed', 'edited_product_cat', 'created_product_cat', 'delete_product_cat', 'permalink_structure_changed', 'switch_theme', 'after_switch_theme', 'edit_attachment', 'delete_attachment' ) as $classicnav_hook ) {
+foreach ( array( 'woocommerce_new_product', 'woocommerce_update_product', 'woocommerce_product_set_stock', 'woocommerce_product_set_stock_status', 'edited_product_cat', 'created_product_cat', 'delete_product_cat', 'permalink_structure_changed', 'switch_theme', 'after_switch_theme', 'edit_attachment', 'delete_attachment' ) as $classicnav_hook ) {
 	add_action( $classicnav_hook, 'classicnav_forget_items' );
 }
 foreach ( array( 'save_post_product', 'trashed_post', 'untrashed_post', 'deleted_post' ) as $classicnav_hook ) {

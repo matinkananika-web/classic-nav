@@ -2,7 +2,7 @@
 /**
  * Plugin Name: کارت به کارت با رسید (کلاسیک ناو)
  * Description: روش پرداخت «کارت به کارت» برای ووکامرس. خریدار بعد از ثبت سفارش شماره‌ی کارت را می‌بیند و عکس رسید را در صفحه‌ی سفارش بارگذاری می‌کند؛ مدیر رسید را در صفحه‌ی سفارش می‌بیند.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce, classicnav-shop
@@ -164,7 +164,7 @@ function cncr_handle_upload() {
 	// بارگذاری رسید وضعیت پرداخت سفارش را عوض نمی‌کند؛ پرداخت را فقط آدم بعد از دیدن واریز تأیید می‌کند.
 	$order->update_meta_data( CNCR_META, $name );
 	$order->update_meta_data( CNCR_TIME, time() );
-	$order->add_order_note( 'خریدار رسید کارت به کارت را بارگذاری کرد. رسید را در کادر «رسید کارت به کارت» ببینید و اگر پول رسیده، وضعیت را «در حال انجام» کنید.' );
+	$order->add_order_note( 'خریدار رسید کارت به کارت را بارگذاری کرد. رسید را در کادر «رسید کارت به کارت» ببینید و اگر پول رسیده، در همان کادر پرداخت را تأیید کنید.' );
 	$order->save();
 
 	do_action( 'cncr_receipt_uploaded', $order );

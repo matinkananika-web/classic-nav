@@ -52,20 +52,9 @@ add_action( 'woocommerce_product_options_stock_fields', function () {
 	woocommerce_wp_checkbox( array(
 		'id'          => CNS_STOCK_CONFIRMED,
 		'label'       => 'تعداد تأیید شده',
-		'description' => 'تعداد بالا را شمرده‌ام و درست است',
+		'description' => 'تعداد بالا را شمرده‌ام و درست است. تا این تیک نخورد، کالا در نسخه‌ی نهایی قابل خرید نیست.',
 	) );
 } );
-add_action( 'woocommerce_product_options_inventory_product_data', function () {
-	// جای گزینه‌ی «تک‌فروشی» خود ووکامرس را می‌گیرد.
-	echo '<style>._sold_individually_field{display:none!important}</style><div class="options_group">';
-	woocommerce_wp_checkbox( array(
-		'id'          => CNS_MULTI,
-		'label'       => 'چند عدد در یک سفارش',
-		'description' => 'یک خریدار بتواند بیش از یک عدد بخرد (خاموش: هر سفارش یک عدد)',
-	) );
-	echo '</div>';
-} );
-
 // phpcs:disable WordPress.Security.NonceVerification -- ووکامرس nonce و دسترسی را پیش از این قلاب بررسی کرده است.
 add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $product ) {
 	if ( ! isset( $_POST[ CNS_STATUS ] ) ) {
@@ -80,7 +69,6 @@ add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $p
 		$product->update_meta_data( '_cn_sources', sanitize_textarea_field( wp_unslash( $_POST['_cn_sources'] ) ) );
 	}
 	$product->update_meta_data( CNS_STOCK_CONFIRMED, isset( $_POST[ CNS_STOCK_CONFIRMED ] ) ? 'yes' : 'no' );
-	$product->update_meta_data( CNS_MULTI, isset( $_POST[ CNS_MULTI ] ) ? 'yes' : 'no' );
 
 	$wanted = sanitize_key( wp_unslash( $_POST[ CNS_STATUS ] ) );
 	cns_set_status( $product, $wanted );

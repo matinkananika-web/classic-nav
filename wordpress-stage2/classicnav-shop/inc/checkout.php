@@ -63,7 +63,7 @@ add_action( 'woocommerce_checkout_create_order', function ( WC_Order $order, $da
 	}
 }, 10, 2 );
 
-/** کد رهگیری پست در صفحه‌ی ویرایش سفارش؛ بعد از «ارسال شده» به خریدار نشان داده می‌شود. */
+/** کد رهگیری پست در صفحه‌ی ویرایش سفارش؛ بعد از «تکمیل شده» به خریدار نشان داده می‌شود. */
 add_action( 'woocommerce_admin_order_data_after_shipping_address', function ( WC_Order $order ) {
 	woocommerce_wp_text_input( array( 'id' => '_cn_tracking', 'label' => 'کد رهگیری پست', 'value' => $order->get_meta( '_cn_tracking' ), 'wrapper_class' => 'form-field-wide' ) );
 } );
@@ -74,5 +74,4 @@ add_action( 'woocommerce_process_shop_order_meta', function ( $order_id ) {
 	$order = wc_get_order( $order_id );
 	$order->update_meta_data( '_cn_tracking', sanitize_text_field( wp_unslash( $_POST['_cn_tracking'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	$order->save();
-	cns_sms_tracking( $order );
 }, 60 );

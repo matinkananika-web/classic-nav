@@ -35,21 +35,6 @@ add_action( 'admin_print_styles-edit.php', function () {
 	echo '<style>.post-type-product .wp-list-table .column-cns_status{width:13ch;word-break:normal}</style>';
 } );
 
-/** تأیید یک‌جای تعداد، بعد از شمردن. */
-add_filter( 'bulk_actions-edit-product', fn( $a ) => $a + array( 'cns_confirm' => 'تعداد فعلی تأیید شود' ) );
-add_filter( 'handle_bulk_actions-edit-product', function ( $url, $action, $ids ) {
-	if ( 'cns_confirm' === $action && current_user_can( 'edit_products' ) ) {
-		foreach ( $ids as $id ) {
-			$product = wc_get_product( $id );
-			if ( $product && current_user_can( 'edit_post', $id ) && $product->managing_stock() ) {
-				$product->update_meta_data( CNS_STOCK_CONFIRMED, 'yes' );
-				$product->save();
-			}
-		}
-	}
-	return $url;
-}, 10, 3 );
-
 add_action( 'restrict_manage_posts', function ( $type ) {
 	if ( 'product' !== $type ) {
 		return;

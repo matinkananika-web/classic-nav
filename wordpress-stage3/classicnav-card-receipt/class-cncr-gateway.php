@@ -65,7 +65,7 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 				'title'       => 'لغو خودکار بعد از (روز)',
 				'type'        => 'number',
 				'default'     => '2',
-				'description' => 'سفارشی که تا این مدت رسید نداشته باشد لغو می‌شود و کالا به ویترین برمی‌گردد. صفر یعنی هرگز.',
+				'description' => 'فقط وقتی «هسته‌ی فروشگاه» خاموش باشد. مهلت‌ها در «ووکامرس › فروشگاه کلاسیک ناو» تنظیم می‌شوند.',
 			),
 		);
 	}
@@ -77,7 +77,7 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 
 	public function process_payment( $order_id ) {
 		$order = wc_get_order( $order_id );
-		$order->update_status( 'on-hold', 'منتظر رسید کارت به کارت.' );
+		$order->update_status( apply_filters( 'cncr_new_order_status', 'on-hold', $order ), 'منتظر رسید کارت به کارت.' );
 		WC()->cart->empty_cart();
 		return array(
 			'result'   => 'success',

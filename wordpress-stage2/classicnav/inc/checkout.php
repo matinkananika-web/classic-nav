@@ -28,26 +28,14 @@ add_filter( 'woocommerce_order_button_text', fn() => 'ادامه به پرداخ
 
 /** متن وضعیت سفارش برای خریدار. */
 function classicnav_order_status( WC_Order $order ) {
-	$tracking = $order->get_meta( '_cn_tracking' );
-	if ( $order->has_status( 'cn-shipped' ) ) {
-		return trim( 'ارسال شد. ' . $tracking );
-	}
 	if ( $order->has_status( 'completed' ) ) {
-		return trim( 'سفارش تکمیل شد. ' . $tracking );
-	}
-	if ( $order->has_status( 'cn-ready' ) ) {
-		return 'واریز تأیید شد. سفارش آماده‌ی ارسال است.';
-	}
-	if ( $order->has_status( 'cn-returned' ) ) {
-		return 'کالای این سفارش مرجوع شد.';
-	}
-	if ( $order->has_status( 'refunded' ) ) {
-		return 'وجه این سفارش بازگردانده شد.';
+		$tracking = $order->get_meta( '_cn_tracking' );
+		return trim( 'ارسال شد. ' . $tracking );
 	}
 	if ( $order->has_status( 'processing' ) ) {
 		return 'واریز تأیید شد. سفارش در حال آماده‌سازی است.';
 	}
-	if ( $order->has_status( 'cancelled' ) ) {
+	if ( $order->has_status( array( 'cancelled', 'refunded' ) ) ) {
 		return 'سفارش لغو شد.';
 	}
 	if ( 'cncr' === $order->get_payment_method() && function_exists( 'cncr_stage' ) ) {

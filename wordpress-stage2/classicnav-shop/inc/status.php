@@ -43,20 +43,11 @@ function cns_status( WC_Product $product ): string {
 	return (float) $product->get_regular_price() > 0 ? CNS_INQUIRY : CNS_NOPRICE;
 }
 
-/** آیا مدیر تعداد این کالا را شمرده و تأیید کرده است؟ */
-function cns_stock_confirmed( WC_Product $product ): bool {
-	if ( $product->is_type( 'variation' ) ) {
-		$product = wc_get_product( $product->get_parent_id() );
-	}
-	return $product && 'yes' === $product->get_meta( CNS_STOCK_CONFIRMED );
-}
-
 /** آیا همین حالا می‌شود این کالا را خرید؟ */
 function cns_can_buy( WC_Product $product ): bool {
 	return CNS_BUYABLE === cns_status( $product )
 		&& (float) $product->get_price() > 0
 		&& $product->managing_stock()
-		&& ( cns_trial() || cns_stock_confirmed( $product ) )
 		&& $product->is_in_stock();
 }
 

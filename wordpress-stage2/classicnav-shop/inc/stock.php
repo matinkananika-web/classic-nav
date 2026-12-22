@@ -6,9 +6,10 @@
 defined( 'ABSPATH' ) || exit;
 
 const CNS_STOCK_CONFIRMED = '_cn_stock_confirmed'; // آیا مدیر تعداد را تأیید کرده است؟
+const CNS_MULTI           = '_cn_multi';           // آیا یک خریدار می‌تواند بیش از یک عدد بخرد؟
 
-// انتخاب تعداد فقط برای کالایی است که بیش از یک عدد موجود دارد. گزینه‌ی «تک‌فروشی» خود ووکامرس هم محترم است.
-add_filter( 'woocommerce_is_sold_individually', fn( $one, $product ) => $one || ! $product->managing_stock() || (int) $product->get_stock_quantity() <= 1, 10, 2 );
+// پیش‌فرض سایت: از هر نمونه یک عدد در هر سفارش. مدیر می‌تواند برای هر کالا بازش کند.
+add_filter( 'woocommerce_is_sold_individually', fn( $one, $product ) => 'yes' !== $product->get_meta( CNS_MULTI ), 10, 2 );
 
 // پیش‌فروش و سفارش بیشتر از موجودی هیچ‌وقت مجاز نیست.
 add_filter( 'woocommerce_product_backorders_allowed', '__return_false', 999 );

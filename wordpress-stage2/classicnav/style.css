@@ -3,7 +3,7 @@ Theme Name: کلاسیک ناو
 Theme URI: https://classicnav.ir/
 Author: Classic Nav
 Description: قالب اختصاصی کلاسیک ناو برای فروش سکه، اسکناس و اشیای کلکسیونی ایران. سفید، خلوت، راست‌به‌چپ، با پشتیبانی کامل ووکامرس.
-Version: 2.2.0
+Version: 2.1.0
 Requires at least: 6.4
 Requires PHP: 8.0
 License: GNU General Public License v2 or later
@@ -53,20 +53,3 @@ Text Domain: classicnav
 .checkout .pay-ways label{display:flex;align-items:center;gap:8px;min-height:44px}
 .checkout .pay-ways input{width:auto;margin:0}
 .checkout .blockUI{display:none!important}
-
-/* انتخاب تعداد؛ فقط برای کالای با موجودی بیشتر از یک عدد. */
-.cn-qty{display:inline-flex;align-items:center;gap:4px;margin-top:19px;border-radius:24px;background:var(--ivory)}
-.cn-qty output{min-width:34px;text-align:center;font-weight:650}
-.cn-qty button,.checkout .cn-qty button{width:48px;min-height:48px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--wine);font:inherit;font-size:22px;line-height:1;cursor:pointer}
-.cn-qty button:disabled{opacity:.35;cursor:default}
-.checkout .cn-qty{display:flex;width:max-content;margin-top:8px;background:#fff}
-.checkout .cn-qty button{width:44px;min-height:44px}
-@media(hover:hover){.cn-qty button:not(:disabled):hover,.checkout .cn-qty button:not(:disabled):hover{background:var(--line);color:var(--wine)}}
-
-/* گوشی‌های خیلی باریک (کمتر از ۳۴۴ پیکسل): سربرگ در عرض صفحه جا شود. */
-@media(max-width:343px){
-  .header-inner{gap:0}
-  .header-actions{gap:0}
-  .header-actions .icon-button{width:40px}
-  .header-inner:has(.saved-trigger:not([hidden])) .brand{width:88px}
-}

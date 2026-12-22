@@ -192,7 +192,7 @@ add_action( 'woocommerce_before_product_object_save', function ( WC_Product $pro
 
 /** تنظیم‌های حساس؛ فقط نام خانه‌های عوض‌شده ثبت می‌شود، نه مقدارشان. */
 add_action( 'updated_option', function ( $name, $old, $new ) {
-	$watched = array( 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', 'siteurl', 'home', 'cnl_settings', 'cncr_storage', 'two_factor_enabled_providers' );
+	$watched = array( 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', 'siteurl', 'home', 'cnl_settings', 'cns_options', 'cncr_storage', 'two_factor_enabled_providers' );
 	if ( ! in_array( $name, $watched, true ) && ! preg_match( '/^woocommerce_[a-z0-9_-]+_settings$/', $name ) ) {
 		return;
 	}
