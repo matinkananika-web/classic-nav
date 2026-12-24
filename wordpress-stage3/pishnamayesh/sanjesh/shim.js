@@ -2,7 +2,7 @@
 (() => {
   const shell = document.currentScript?.hasAttribute('data-shell');
   const [design, page] = shell ? location.hash.slice(1).split('/') : [location.pathname.split('/').pop().split('-')[0]];
-  const wanted = new URLSearchParams(location.search).get('v');
+  const wanted = (location.hash.match(/^#v-(new|back)$/) || [])[1];
   let store;
   try { store = window.localStorage; store.setItem('cnp', '1'); } catch {
     const data = new Map();

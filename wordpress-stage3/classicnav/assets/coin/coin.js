@@ -27,12 +27,24 @@
     sideName.textContent = faces[shown].label;
   }
 
+  // گوشی اول دو عکس سبک می‌گیرد تا سکه زود دیده شود. اینجا عکس‌های کامل خواسته می‌شوند؛ عکس سبک تا رسیدنشان می‌ماند.
+  const arriving = new Map();
+  function sharpen() {
+    hero.querySelectorAll('[data-coin-first]').forEach(first => {
+      const img = first.parentElement.querySelector('img');
+      if (matchMedia(first.media).matches) arriving.set(img, new Promise(ok => { img.addEventListener('load', ok, { once: true }); img.addEventListener('error', ok, { once: true }); }));
+      first.remove();
+    });
+  }
+  const full = async img => { await arriving.get(img); await img.decode().catch(() => {}); return img.currentSrc; };
+
   /* ---- حالت ساده ---- */
   let live = false;
   spin.addEventListener('click', event => {
     if (live && event.detail) return; // با موس و انگشت، خود حرکت تصمیم می‌گیرد؛ این‌جا فقط صفحه‌کلید و حالت ساده.
     touched();
     if (live) return flip(1);
+    sharpen();
     showSide(1 - shown);
     photo.srcset = faces[shown].srcset;
   });
@@ -235,9 +247,8 @@ void main(){
     }
     async function prepare() {
       const main = compile(SCENE), helper = compile(RELIEF);
-      const cloth = image(hero.querySelector('[data-coin-cloth]').currentSrc);
-      await photo.decode().catch(() => {});
-      const front = photo.currentSrc, pictures = Promise.all([image(front), image(sameSize(faces[1].srcset, front))]);
+      const cloth = full(hero.querySelector('[data-coin-cloth]')).then(image);
+      const front = await full(photo), pictures = Promise.all([image(front), image(sameSize(faces[1].srcset, front))]);
       pictures.catch(() => {}); cloth.catch(() => {});
       scene = await ready(main); await ready(helper);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -349,8 +360,10 @@ void main(){
   const soon = () => {
     if (begun) return;
     begun = true;
+    sharpen();
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1000 }) : setTimeout(go, 100);
   };
+  if (calm.matches) addEventListener('load', sharpen, { once: true });
   if (!calm.matches) { document.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true }); setTimeout(soon, 2500); }
   else calm.addEventListener('change', () => { if (!live && !calm.matches) go(); }, { once: true });
 })();

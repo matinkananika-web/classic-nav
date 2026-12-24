@@ -112,7 +112,7 @@ add_action( 'wp_head', function () {
 	// همیشه نوشته می‌شود تا با صفحه‌های کش‌شده هم کار کند.
 	$path = wp_json_encode( COOKIEPATH ? COOKIEPATH : '/' );
 	$host = COOKIE_DOMAIN ? wp_json_encode( ';domain=' . COOKIE_DOMAIN ) : '""';
-	echo "<script>if(/(^|; )cns_out=1/.test(document.cookie)){try{localStorage.removeItem('navLastOrder');localStorage.removeItem('classic-nav-saved');sessionStorage.removeItem('classic-nav-shop')}catch(e){}document.cookie='cns_out=;max-age=0;path='+{$path}+{$host}}</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo "<script>if(/(^|; )cns_out=1/.test(document.cookie)){try{localStorage.removeItem('navLastOrder');localStorage.removeItem('classic-nav-saved');localStorage.removeItem('classic-nav-seen');sessionStorage.removeItem('classic-nav-shop')}catch(e){}document.cookie='cns_out=;max-age=0;path='+{$path}+{$host}}</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 }, 1 );
 
 // صفحه‌های حساب در حافظه‌ی مرورگر نمی‌مانند تا دکمه‌ی «عقب» بعد از خروج چیزی نشان ندهد.
