@@ -3,10 +3,11 @@
 from lib import *
 NEW,OLD=sys.argv[1:3]; C=ST+'/sites/new/wp-content'; BK='/tmp/cn-backup3'; DB=re.search(r"'(cn_\w+)'",open(os.path.dirname(os.path.abspath(__file__))+'/lib.py').read())[1]
 run=lambda *a: subprocess.run([ST+'/wp','new',*a],capture_output=True,text=True); sh=lambda c: subprocess.run(c,shell=True,check=True)
+def admin(): return wp('''$u=get_users(['role'=>'administrator','number'=>1])[0]; update_user_meta($u->ID,'_two_factor_totp_key','JBSWY3DPEHPK3PXP'); update_user_meta($u->ID,'_two_factor_enabled_providers',['Two_Factor_Totp']); update_user_meta($u->ID,'_two_factor_provider','Two_Factor_Totp');$m=WP_Session_Tokens::get_instance($u->ID); $x=time()+7200; $tk=$m->create($x); $s=$m->get($tk); $s['two-factor-login']=time(); $s['two-factor-provider']='Two_Factor_Totp'; $m->update($tk,$s);echo AUTH_COOKIE.'='.rawurlencode(wp_generate_auth_cookie($u->ID,$x,'auth',$tk)).'; '.LOGGED_IN_COOKIE.'='.rawurlencode(wp_generate_auth_cookie($u->ID,$x,'logged_in',$tk));''')
 def put(d,again=False):
     a=run('plugin','install',d+'/classicnav-shop.zip','--force'); b=run('theme','install',d+'/classicnav-theme.zip','--force')
     if again: run('plugin','deactivate','classicnav-shop'); run('plugin','activate','classicnav-shop')
-    requests.get(B+'/wp-login.php'); wp('do_action("admin_init");'); wp('for($i=0;$i<9&&!cns_index_catch_up(20);$i++);'); return a.returncode==0==b.returncode
+    requests.get(B+'/wp-login.php'); r=requests.get(B+'/wp-admin/edit.php?post_type=product',headers={'Cookie':admin()}); assert 'wp-list-table' in r.text,r.url; wp('for($i=0;$i<9&&!cns_index_catch_up(20);$i++);'); return a.returncode==0==b.returncode
 ver=lambda: wp('$t=wp_get_theme("classicnav");$t->cache_delete();echo CNS_VERSION,"/",wp_get_theme("classicnav")->get("Version");')
 snap=lambda: wp('$o=[];foreach(wc_get_products(["limit"=>-1,"orderby"=>"ID"]) as $p)$o[]=[$p->get_id(),$p->get_name(),$p->get_regular_price(),$p->get_stock_quantity(),cns_status($p),$p->get_meta("_cn_serial"),$p->get_image_id(),get_post_field("post_content",$p->get_id()),get_permalink($p->get_id())];echo md5(json_encode($o))," ",count($o);')
 orders=lambda: wp('$o=[];foreach(wc_get_orders(["limit"=>-1,"type"=>"shop_order","orderby"=>"ID"]) as $x)$o[]=[$x->get_id(),$x->get_status(),$x->get_total()];echo json_encode($o);')
