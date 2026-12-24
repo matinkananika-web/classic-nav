@@ -53,6 +53,16 @@ function classicnav_prime( array $ids ): void {
 	_prime_post_caches( $ids, true, true );
 	$images = array_filter( array_map( fn( $id ) => (int) get_post_meta( $id, '_thumbnail_id', true ), $ids ) );
 	$images && _prime_post_caches( array_unique( $images ), false, true );
+
+	// ووکامرس مشخصات هر کالا را جدا می‌خواند؛ همه را با یک پرس‌وجو در حافظه‌ی همین درخواست می‌گذاریم.
+	global $wpdb;
+	$meta = array_fill_keys( $ids, array() );
+	foreach ( $wpdb->get_results( "SELECT post_id, meta_id, meta_key, meta_value FROM $wpdb->postmeta WHERE post_id IN (" . implode( ',', array_map( 'intval', $ids ) ) . ') ORDER BY meta_id' ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL
+		$id = (int) $row->post_id;
+		unset( $row->post_id );
+		$meta[ $id ][] = $row;
+	}
+	WC_Data::prime_raw_meta_data_cache( $meta, 'products' );
 }
 
 /* ---- آنچه بازدیدکننده خواسته است ---- */

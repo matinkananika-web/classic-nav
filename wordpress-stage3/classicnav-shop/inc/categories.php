@@ -60,9 +60,12 @@ add_action( 'init', function () {
 		return;
 	}
 	cns_index_install();
+	$place = count( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'fields' => 'ids' ) ) );
 	foreach ( cns_category_presets() as $name => [ $key ] ) {
 		if ( in_array( $key, array( 'antique', 'handicraft', 'art', 'other' ), true ) && ! term_exists( $name, 'product_cat' ) ) {
-			wp_insert_term( $name, 'product_cat' ); // تا کالایی نداشته باشد در منو و گوگل دیده نمی‌شود.
+			$new = wp_insert_term( $name, 'product_cat' ); // تا کالایی نداشته باشد در منو و گوگل دیده نمی‌شود.
+			// بعد از دسته‌های موجود، به همین ترتیب. مدیر در «محصولات › دسته‌ها» جابه‌جایشان می‌کند.
+			is_wp_error( $new ) || update_term_meta( $new['term_id'], 'order', ++$place );
 		}
 	}
 	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $term ) {

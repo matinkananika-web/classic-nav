@@ -240,6 +240,7 @@ function cns_forget_products( array $ids ): void {
 		wp_cache_delete( $id, 'posts' );
 		wp_cache_delete( $id, 'post_meta' );
 	}
+	wp_cache_supports( 'flush_runtime' ) && wp_cache_flush_runtime();
 }
 
 /** بررسی روزانه: کالایی که قیمت یا موجودی‌اش از راه نامعمول (مثلاً مستقیم در پایگاه داده) عوض شده، پیدا و درست شود. */
