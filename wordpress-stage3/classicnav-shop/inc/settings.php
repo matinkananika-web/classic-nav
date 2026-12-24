@@ -23,6 +23,7 @@ function cns_option_defaults(): array {
 		'open_customer'  => 2,
 		'open_ip'        => 5,
 		'noshow'         => 2,
+		'similar'        => 'no',
 		'sms_mode'       => 'test',
 		'sms'            => array(), // فقط تغییرهای مدیر؛ متن‌های پیش‌فرض در sms.php است.
 	);
@@ -62,6 +63,7 @@ function cns_sanitize_options( $in ): array {
 		'open_customer' => $num( $in['open_customer'] ?? 0, 100 ),
 		'open_ip'       => $num( $in['open_ip'] ?? 0, 1000 ),
 		'noshow'        => $num( $in['noshow'] ?? 0, 100 ),
+		'similar'       => 'yes' === ( $in['similar'] ?? '' ) ? 'yes' : 'no',
 		'sms_mode'      => in_array( $in['sms_mode'] ?? '', array( 'off', 'test', 'live' ), true ) ? $in['sms_mode'] : 'test',
 		'sms'           => array(),
 	);
@@ -136,6 +138,12 @@ function cns_settings_page(): void {
 				<tr><th scope="row">سفارش باز هر اینترنت (IP)</th><td><?php $num( '[open_ip]', $o['open_ip'] ); ?> کاربران اینترنت همراه گاهی IP مشترک دارند؛ خیلی کم نگذارید.</td></tr>
 				<tr><th scope="row">سفارش رهاشده در ۳۰ روز</th><td><?php $num( '[noshow]', $o['noshow'] ); ?> سفارشی که موجودی‌اش تأیید شد ولی پرداخت نشد و لغو شد. بعد از این تعداد، سفارش تازه فقط با تماس.</td></tr>
 			</table>
+
+			<h2>صفحه‌ی کالا</h2>
+			<table class="form-table" role="presentation"><tr><th scope="row">کالاهای مشابه</th><td>
+				<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[similar]" value="yes" <?php checked( 'yes', $o['similar'] ); ?>> زیر قصه‌ی هر کالا، تا چهار کالای مشابه نشان داده شود</label>
+				<p class="description">فقط از روی مشخصات واقعی مشترک (پادشاه، دوره، سال، ارزش اسمی…) و فقط کالاهای موجود. اگر چیزی مشابه نباشد، بخشی دیده نمی‌شود.</p>
+			</td></tr></table>
 
 			<h2>پیامک‌های سفارش</h2>
 			<?php if ( cns_mp() ) : ?>

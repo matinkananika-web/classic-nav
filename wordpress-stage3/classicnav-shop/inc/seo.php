@@ -37,8 +37,8 @@ function cns_seo_box( WP_Post $post ): void {
 	wp_nonce_field( 'cns_seo', 'cns_seo_nonce' );
 	?>
 	<div dir="rtl" data-cns-seo>
-		<p><label for="cns-seo-title"><strong>عنوان در گوگل</strong></label><br>
-			<input type="text" class="widefat" id="cns-seo-title" name="<?php echo esc_attr( CNS_SEO_TITLE ); ?>" maxlength="120" value="<?php echo esc_attr( $seo['title'] ); ?>" placeholder="<?php echo esc_attr( $auto[0] ); ?>">
+		<p><label for="cns-seo-name"><strong>عنوان در گوگل</strong></label><br>
+			<input type="text" class="widefat" id="cns-seo-name" name="<?php echo esc_attr( CNS_SEO_TITLE ); ?>" maxlength="120" value="<?php echo esc_attr( $seo['title'] ); ?>" placeholder="<?php echo esc_attr( $auto[0] ); ?>">
 			<span class="description">خالی بماند، همان نوشته‌ی کم‌رنگ می‌آید. «کلاسیک ناو» خودش پشت آن نوشته می‌شود. تا حدود ۶۰ حرف کامل دیده می‌شود. <span data-count></span></span></p>
 		<p><label for="cns-seo-text"><strong>توضیح در گوگل</strong></label><br>
 			<textarea class="widefat" id="cns-seo-text" name="<?php echo esc_attr( CNS_SEO_TEXT ); ?>" rows="3" maxlength="320" placeholder="<?php echo esc_attr( $auto[1] ); ?>"><?php echo esc_textarea( $seo['text'] ); ?></textarea>

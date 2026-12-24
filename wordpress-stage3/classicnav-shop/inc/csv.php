@@ -8,6 +8,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+const CNS_CSV_DIGITS = 'تعداد رقم سریال'; // ستون کمکی فایل؛ در کالا ذخیره نمی‌شود.
+
 /** ستون‌های مشترک همه‌ی دسته‌ها: [ستون ووکامرس => [نام فارسی، توضیح، نمونه]] */
 function cns_csv_columns(): array {
 	return array(
@@ -27,6 +29,8 @@ function cns_csv_columns(): array {
 		'meta:_cn_story_title'      => array( 'عنوان قصه', 'اختیاری. اگر باشد، کالا در صفحه‌ی قصه‌ها می‌آید.', '' ),
 		'description'               => array( 'متن قصه', 'اختیاری.', '' ),
 		'meta:_cn_sources'          => array( 'منبع‌های قصه', 'اختیاری. هر خط: عنوان | نشانی', '' ),
+		'meta:_cns_seo_title'       => array( 'عنوان در گوگل', 'اختیاری. خالی یعنی از نام و مشخصات ساخته شود.', '' ),
+		'meta:_cns_seo_text'        => array( 'توضیح در گوگل', 'اختیاری، تا حدود ۱۵۵ حرف.', '' ),
 	);
 }
 
@@ -37,7 +41,7 @@ function cns_csv_spec_help(): array {
 		'era'          => array( 'مثل قاجار، پهلوی اول. همیشه یک شکل بنویسید تا در فیلتر یکی بمانند.', 'پهلوی اول' ),
 		'ruler'        => array( 'اختیاری.', 'رضاشاه' ),
 		'year'         => array( 'با مبنای تاریخ.', '۱۳۱۰ شمسی' ),
-		'serial'       => array( 'با رقم فارسی بنویسید، مثل نمونه، تا اکسل صفرهای اول را برندارد.', '۰۰۰۰۰۴' ),
+		'serial'       => array( 'رقم فارسی یا انگلیسی. اگر با رقم انگلیسی می‌نویسید و صفر اول دارد، ستون «تعداد رقم سریال» را هم پر کنید.', '۰۰۰۰۰۴' ),
 		'denomination' => array( 'ارزش نوشته‌شده روی خود قطعه.', '۵۰۰۰ دینار' ),
 		'material'     => array( 'اگر چند جنس دارد با ، جدا کنید.', 'نقره' ),
 		'fineness'     => array( 'فقط اگر سنجیده شده.', '۹۰۰ از ۱۰۰۰' ),
@@ -91,6 +95,9 @@ function cns_csv_sample( WP_Term $term ): string {
 			foreach ( cns_category_specs( $term->term_id ) as $spec_key => $spec ) {
 				$text = cns_csv_spec_help()[ $spec_key ] ?? array( 'اختیاری.', '' );
 				$add( $spec['label'], $text[0], $text[1] );
+				if ( 'serial' === $spec_key ) {
+					$add( CNS_CSV_DIGITS, 'اختیاری. مثلاً ۶؛ اگر اکسل صفرهای اول را برداشته باشد، با همین عدد برمی‌گردند.', '۶' );
+				}
 			}
 		}
 	}
@@ -158,13 +165,29 @@ add_filter( 'wp_handle_upload_prefilter', function ( $file ) {
 		$more          = count( $result['errors'] ) - 12;
 		$file['error'] = 'هیچ کالایی وارد نشد. این‌ها را در فایل درست کنید و دوباره بفرستید: ' . implode( ' • ', array_slice( $result['errors'], 0, 12 ) ) . ( $more > 0 ? ' • و ' . $more . ' مورد دیگر.' : '' );
 	} else {
+		empty( $result['notes'] ) || set_transient( 'cns_csv_notes_' . get_current_user_id(), $result['notes'], HOUR_IN_SECONDS );
 		file_put_contents( $file['tmp_name'], $result['csv'] );
 		$file['size'] = strlen( $result['csv'] );
 	}
 	return $file;
 }, 5 );
 
-/** @return array{csv:string,errors:string[],rows:int} */
+// پس از بارگذاری، پیش از وارد کردن: سریال‌های انگلیسی بی‌صفر یک بار نشان داده می‌شوند.
+add_action( 'admin_notices', function () {
+	$notes = 'product_importer' === ( $_GET['page'] ?? '' ) && 'mapping' === ( $_GET['step'] ?? '' ) ? get_transient( 'cns_csv_notes_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! $notes ) {
+		return;
+	}
+	delete_transient( 'cns_csv_notes_' . get_current_user_id() );
+	$more = count( $notes ) - 40;
+	printf(
+		'<div class="notice notice-warning" dir="rtl"><p><strong>%s</strong></p><p>%s</p></div>',
+		esc_html( 'این سریال‌ها با رقم انگلیسی و بدون صفر اول نوشته شده‌اند و همین‌طور وارد می‌شوند. اگر یکی از آن‌ها در اصل صفر اول دارد، فایل را با ستون «' . CNS_CSV_DIGITS . '» دوباره بفرستید.' ),
+		esc_html( implode( ' • ', array_slice( $notes, 0, 40 ) ) . ( $more > 0 ? ' • و ' . $more . ' مورد دیگر' : '' ) )
+	);
+} );
+
+/** @return array{csv:string,errors:string[],rows:int,notes?:string[]} notes چیزهایی است که وارد می‌شود ولی باید یک بار دیده شود. */
 function cns_csv_clean( string $text, string $out_delimiter = ',', bool $update = false ): array {
 	// کدگذاری: UTF-8، «Unicode Text» اکسل (UTF-16) یا عربی ویندوز.
 	if ( str_starts_with( $text, "\xFF\xFE" ) || str_starts_with( $text, "\xFE\xFF" ) ) {
@@ -191,14 +214,22 @@ function cns_csv_clean( string $text, string $out_delimiter = ',', bool $update 
 		return array( 'csv' => '', 'errors' => array( 'حروف فارسی فایل خراب شده‌اند. در اکسل «ذخیره با نام» را بزنید و قالب «CSV UTF-8» را انتخاب کنید.' ), 'rows' => 0 );
 	}
 	$known = cns_csv_headers();
-	$keys  = array(); // جای ستون → ستون ووکامرس
+	$keys   = array(); // جای ستون → ستون ووکامرس
+	$digits = null; // جای ستون «تعداد رقم سریال»
 	foreach ( $header as $i => $name ) {
+		if ( cns_search_text( CNS_CSV_DIGITS ) === cns_search_text( $name ) ) {
+			$digits       = $i;
+			$keys[ $i ]   = '';
+			$header[ $i ] = CNS_CSV_DIGITS;
+			continue;
+		}
 		$found       = $known[ cns_search_text( $name ) ] ?? null;
 		$header[ $i ] = $found ? $found[1] : trim( (string) $name );
 		$keys[ $i ]   = $found ? $found[0] : ( preg_match( '/^meta:\s*(\S+)$/i', $header[ $i ], $m ) ? 'meta:' . $m[1] : '' );
 	}
 
 	$errors = array();
+	$notes  = array();
 	$codes  = array();
 	$rows   = array();
 	$line   = 1;
@@ -209,6 +240,19 @@ function cns_csv_clean( string $text, string $out_delimiter = ',', bool $update 
 		}
 		$row = array_slice( array_pad( $row, count( $header ), '' ), 0, count( $header ) );
 		foreach ( $row as $i => $value ) {
+			if ( $i === $digits ) {
+				continue;
+			}
+			if ( 'meta:_cn_serial' === $keys[ $i ] ) {
+				[ $value, $note, $problem ] = cns_csv_serial( (string) $value, null === $digits ? '' : (string) $row[ $digits ] );
+				if ( $note ) {
+					$notes[] = 'ردیف ' . $line . ': ' . $note;
+				}
+				if ( $problem ) {
+					$errors[] = 'ردیف ' . $line . '، «' . $header[ $i ] . '»: ' . $problem;
+					continue;
+				}
+			}
 			[ $row[ $i ], $problem ] = cns_csv_value( $keys[ $i ], (string) $value );
 			if ( $problem ) {
 				$errors[] = 'ردیف ' . $line . '، «' . $header[ $i ] . '»: ' . $problem;
@@ -235,7 +279,7 @@ function cns_csv_clean( string $text, string $out_delimiter = ',', bool $update 
 		fputcsv( $out, $row, $out_delimiter, '"', '' );
 	}
 	rewind( $out );
-	return array( 'csv' => (string) stream_get_contents( $out ), 'errors' => $errors, 'rows' => count( $rows ) );
+	return array( 'csv' => (string) stream_get_contents( $out ), 'errors' => $errors, 'rows' => count( $rows ), 'notes' => $notes );
 }
 
 /** [مقدار درست، ایراد] برای یک خانه‌ی فایل. */
@@ -285,11 +329,40 @@ function cns_csv_value( string $key, string $value ): array {
 	if ( preg_match( '/^(\d{1,2}-[a-z]{3}(-\d{2,4})?|[a-z]{3}-\d{2,4})$/i', $value ) ) {
 		return array( '', 'اکسل این مقدار را به تاریخ (' . $value . ') تبدیل کرده است. ستون را «متن» کنید و دوباره بنویسید.' );
 	}
-	// بعد از اکسل، سریال ۰۰۴۲ و ۴۲ هر دو 42 هستند؛ پس رقم انگلیسی بی‌صفر حدس زده نمی‌شود.
-	if ( 'meta:_cn_serial' === $key && preg_match( '/^[1-9]\d*$/', $value ) ) {
-		return array( '', 'از سریال «' . $value . '» معلوم نیست اکسل صفر اولش را برداشته یا نه. همان سریال را کامل و با رقم فارسی بنویسید، مثل ۰۰۰۰۰۴.' );
-	}
 	return array( strtr( $value, array( 'ي' => 'ی', 'ك' => 'ک' ) ), '' );
+}
+
+/**
+ * سریال با رقم فارسی یا انگلیسی. در سایت همیشه با رقم فارسی نشان داده می‌شود و در جست‌وجو هر دو یکی‌اند.
+ *
+ * اکسل صفرهای اول عدد انگلیسی را بی‌خبر برمی‌دارد (000004 می‌شود 4) و از خود فایل نمی‌شود فهمید. پس:
+ * - با «تعداد رقم سریال»، صفرها تا همان تعداد برمی‌گردند.
+ * - بدون آن، سریال شش‌رقمی و بلندتر پذیرفته و برای یک بار دیدن فهرست می‌شود؛ کوتاه‌تر از آن پذیرفته نمی‌شود.
+ *
+ * @return array{0:string,1:string,2:string} مقدار، یادداشت، ایراد
+ */
+function cns_csv_serial( string $value, string $digits = '' ): array {
+	$value  = trim( $value );
+	$text   = str_starts_with( $value, "'" ) || str_starts_with( $value, '="' ); // خود مدیر آن را متن کرده است.
+	$value  = ltrim( preg_replace( '/^="(.*)"$/s', '$1', $value ), "'" );
+	$digits = trim( cns_en_digits( $digits ) );
+	if ( '' === $value || ! preg_match( '/^\d+$/', $value ) ) {
+		// رقم فارسی، حرف یا «سری/شماره»: اکسل دست نمی‌زند. فقط رقم‌ها یک‌دست می‌شوند.
+		return array( preg_match( '/[a-z]/i', $value ) ? $value : cns_fa_digits( $value ), '', '' );
+	}
+	if ( '' !== $digits ) {
+		if ( ! preg_match( '/^\d{1,2}$/', $digits ) || (int) $digits < strlen( $value ) ) {
+			return array( '', '', 'سریال «' . $value . '» با «' . CNS_CSV_DIGITS . '» (' . $digits . ') جور نیست.' );
+		}
+		return array( cns_fa_digits( str_pad( $value, (int) $digits, '0', STR_PAD_LEFT ) ), '', '' );
+	}
+	if ( $text || '0' === $value[0] ) {
+		return array( cns_fa_digits( $value ), '', '' );
+	}
+	if ( strlen( $value ) < 6 ) {
+		return array( '', '', 'سریال «' . $value . '» کوتاه است و معلوم نیست اکسل صفر اولش را برداشته یا نه. ستون «' . CNS_CSV_DIGITS . '» را پر کنید (مثلاً ۶)، یا سریال را کامل با رقم فارسی بنویسید، مثل ۰۰۰۰۰۴.' );
+	}
+	return array( cns_fa_digits( $value ), 'سریال ' . cns_fa_digits( $value ), '' );
 }
 
 /** نام دسته‌ها را با دسته‌های موجود تطبیق می‌دهد تا غلط املایی، دسته‌ی تازه نسازد. */

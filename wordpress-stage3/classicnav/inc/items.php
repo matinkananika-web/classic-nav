@@ -148,6 +148,16 @@ function classicnav_new_items( int $count ): array {
 	return classicnav_items( classicnav_find( array( 'sort' => 'new', 'priced' => true, 'photo' => true, 'per_page' => $count, 'count' => false ) )['ids'] );
 }
 
+/** کالاهای مشابه زیر صفحه‌ی کالا؛ تا در «ووکامرس › فروشگاه کلاسیک ناو» روشن نشود، خالی است. */
+function classicnav_similar_items( WC_Product $product ): array {
+	if ( ! function_exists( 'cns_similar' ) || 'yes' !== cns_options()['similar'] ) {
+		return array();
+	}
+	$ids = cns_similar( $product );
+	classicnav_prime( $ids );
+	return classicnav_items( $ids );
+}
+
 /* ---- جست‌وجوی بالای صفحه و فهرست علاقه‌مندی‌ها: فقط همان چند کالا، وقتی باز می‌شوند. ---- */
 
 add_action( 'wc_ajax_cn_items', function () {

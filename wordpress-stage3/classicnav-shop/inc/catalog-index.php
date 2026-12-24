@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNS_INDEX_VERSION = 1; // با عوض شدن ساختار ردیف‌ها بالا می‌رود و همه‌ی ردیف‌ها کم‌کم تازه می‌شوند.
+const CNS_INDEX_VERSION = 2; // با عوض شدن ساختار ردیف‌ها بالا می‌رود و همه‌ی ردیف‌ها کم‌کم تازه می‌شوند.
 
 function cns_index_table( string $name ): string {
 	return $GLOBALS['wpdb']->prefix . 'cns_' . $name;
@@ -58,12 +58,30 @@ register_activation_hook( CNS_FILE, function () {
 	}
 } );
 
+// بعد از به‌روزرسانی افزونه، اگر متن جست‌وجو طور دیگری ساخته می‌شود، ردیف‌ها کم‌کم از نو نوشته شوند.
+add_action( 'init', function () {
+	if ( get_option( 'cns_setup' ) && CNS_INDEX_VERSION !== (int) get_option( 'cns_index_version', 1 ) ) {
+		update_option( 'cns_index_version', CNS_INDEX_VERSION );
+		cns_index_restart();
+	}
+}, 31 );
+
 /* ---- متن جست‌وجو ---- */
 
 /** یک‌دست کردن نوشته: رقم لاتین، حرف کوچک، ی و ک فارسی، بدون فاصله و جداکننده. */
 function cns_search_text( $text ): string {
 	$text = cns_en_digits( mb_strtolower( (string) $text ) );
 	return strtr( preg_replace( '/[٬,\x{200C}\x{200F}\x{200E}\s]/u', '', $text ) ?? '', array( 'ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک' ) );
+}
+
+/**
+ * متن جست‌وجوی ویترین: علاوه بر بالا، شکل‌های دیگر یک حرف (آ/أ/إ، ة/ۀ/هٔ/ه‌ی، ؤ، ئ)، اِعراب، کشیده و خط میان سری و
+ * شماره هم یکی می‌شوند. پس «۱۱/۰۰۰۰۰۴»، «11/000004» و «11000004» یک سریال‌اند. صفرهای اول همیشه می‌مانند.
+ */
+function cns_fold( $text ): string {
+	$text = preg_replace( '/ه[\x{200C}\s]+[یي](?!\p{L})/u', 'ه', (string) $text ) ?? ''; // نقره‌ی نوروز ← نقره نوروز
+	$text = preg_replace( '/[\x{064B}-\x{065F}\x{0670}\x{0640}\x{2010}-\x{2013}\/\\\\_\-.٫]/u', '', cns_search_text( $text ) ) ?? '';
+	return strtr( $text, array( 'آ' => 'ا', 'أ' => 'ا', 'إ' => 'ا', 'ٱ' => 'ا', 'ة' => 'ه', 'ۀ' => 'ه', 'ە' => 'ه', 'ؤ' => 'و', 'ئ' => 'ی', 'ێ' => 'ی', 'ې' => 'ی', 'ء' => '' ) );
 }
 
 /** آیا کالا از ویترین بیرون است؟ (فروخته‌شده یا پنهان؛ صفحه و قصه‌اش می‌ماند.) */
@@ -126,7 +144,7 @@ function cns_index_write( array $ids ): void {
 				'photo'      => (int) (bool) $product->get_image_id(),
 				'story'      => (int) ( '' !== trim( (string) $product->get_meta( '_cn_story_title' ) ) ),
 				'version'    => CNS_INDEX_VERSION,
-				'search'     => mb_substr( implode( '|', array_map( 'cns_search_text', array_merge( $search, array_values( $specs ) ) ) ), 0, 15000 ),
+				'search'     => mb_substr( implode( '|', array_map( 'cns_fold', array_merge( $search, array_values( $specs ) ) ) ), 0, 15000 ),
 			) );
 			$wpdb->delete( $facets, array( 'product_id' => $id ) );
 			foreach ( $specs as $key => $value ) {
@@ -313,8 +331,12 @@ function cns_find_where( array $a ): string {
 }
 
 function cns_search_words( string $query ): array {
-	$words = preg_split( '/\s+/u', trim( mb_substr( $query, 0, 100 ) ), 8, PREG_SPLIT_NO_EMPTY );
-	return array_values( array_unique( array_filter( array_map( 'cns_search_text', $words ? $words : array() ), 'strlen' ) ) );
+	$query = preg_replace( '/ه\s+ی(?!\p{L})/u', 'ه', mb_substr( $query, 0, 100 ) );
+	$words = preg_split( '/\s+/u', trim( (string) $query ), 8, PREG_SPLIT_NO_EMPTY );
+	$words = array_values( array_unique( array_filter( array_map( 'cns_fold', $words ? $words : array() ), 'strlen' ) ) );
+	// «سریال ۹۵۵۵۵۵»، «سال ۱۳۰۸» یا «سکه دوره قاجار»: این کلمه‌ها نوع مشخصه را می‌گویند، نه خود آن را.
+	$rest = array_values( array_diff( $words, array( 'سریال', 'شماره', 'سال', 'دوره', 'عصر', 'زمان', 'خرید', 'قیمت' ) ) );
+	return $rest ? $rest : $words;
 }
 
 /**
@@ -338,10 +360,11 @@ function cns_find( array $args ): array {
 		'high'     => 'i.price IS NULL, i.price DESC, i.product_id',
 	);
 	$order = $orders[ $a['sort'] ] ?? $orders['featured'];
-	$whole = cns_search_text( $a['search'] );
+	$whole = implode( '', cns_search_words( (string) $a['search'] ) );
 	if ( '' !== $whole && 'featured' === $a['sort'] ) {
-		// اول کالایی که خود عبارت را دارد، بعد کالایی که فقط کلمه‌هایش را دارد.
-		$order = $wpdb->prepare( 'i.search LIKE %s DESC, ', '%' . $wpdb->esc_like( $whole ) . '%' ) . $order;
+		// اول کالایی که نام یا یکی از مشخصاتش با همین عبارت شروع می‌شود («رضاشاه» پیش از «محمدرضاشاه»)، بعد آن که عبارت را دارد.
+		$like  = $wpdb->esc_like( $whole );
+		$order = $wpdb->prepare( "CONCAT('|', i.search) LIKE %s DESC, i.search LIKE %s DESC, ", '%|' . $like . '%', '%' . $like . '%' ) . $order;
 	}
 	$from  = cns_index_table( 'items' ) . " i JOIN $wpdb->posts p ON p.ID = i.product_id WHERE " . cns_find_where( $a );
 	$per   = max( 1, (int) $a['per_page'] );
@@ -401,4 +424,45 @@ function cns_category_counts(): array {
 	$now = array( 'rev' => $rev, 'counts' => array_map( 'count', $sets ) );
 	update_option( 'cns_index_counts', $now );
 	return $now['counts'];
+}
+
+/* ---- کالاهای مشابه ---- */
+
+/**
+ * کالاهای موجودی که مشخصات واقعی مشترک دارند. هر مشخصه‌ی یکسان امتیازی دارد (سال و ارزش اسمی بیشتر از کشور) و فقط
+ * کالایی می‌آید که در همان گروه دسته باشد و دست‌کم یک نشانه‌ی کلکسیونی مشترک داشته باشد. چیزی حدس زده نمی‌شود.
+ *
+ * @return int[] شناسه‌ی کالاها، شبیه‌ترین اول
+ */
+function cns_similar( WC_Product $product, int $count = 4 ): array {
+	global $wpdb;
+	$weights = array( 'ruler' => 4, 'era' => 3, 'denomination' => 3, 'year' => 3, 'artist' => 4, 'creator' => 4, 'city' => 2, 'technique' => 2, 'style' => 2, 'origin' => 2, 'signature' => 2, 'mint' => 2, 'material' => 1 );
+	$terms   = cns_product_categories( $product );
+	if ( ! $terms ) {
+		return array();
+	}
+	$top    = get_ancestors( $terms[0]->term_id, 'product_cat', 'taxonomy' );
+	$family = implode( ',', array_merge( array( 0 ), cns_term_taxonomy_ids( $top ? end( $top ) : $terms[0]->term_id ) ) );
+	$own    = (int) $terms[0]->term_taxonomy_id;
+	$facets = cns_index_table( 'facets' );
+	$case   = '';
+	foreach ( $weights as $spec => $weight ) {
+		$case .= $wpdb->prepare( ' WHEN %s THEN %d', $spec, $weight );
+	}
+	$specs = implode( ',', array_map( fn( $spec ) => $wpdb->prepare( '%s', $spec ), array_keys( $weights ) ) );
+	cns_index_flush();
+	// phpcs:disable WordPress.DB -- نام جدول‌ها و عددها از خود کد می‌آیند.
+	return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
+		"SELECT s.id FROM (
+			SELECT o.product_id id, SUM(CASE o.spec $case ELSE 0 END) score, MAX(o.spec <> 'material') real_match
+			FROM $facets m JOIN $facets o ON o.spec = m.spec AND o.value = m.value AND o.product_id <> m.product_id
+			WHERE m.product_id = %d AND m.spec IN ($specs) GROUP BY o.product_id
+		) s JOIN " . cns_index_table( 'items' ) . " i ON i.product_id = s.id AND i.archive = 0 JOIN $wpdb->posts p ON p.ID = s.id AND p.post_status = 'publish'
+		WHERE s.real_match = 1 AND EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = s.id AND r.term_taxonomy_id IN ($family))
+		ORDER BY s.score + 2 * EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = s.id AND r.term_taxonomy_id = %d) DESC, i.photo DESC, s.id DESC LIMIT %d",
+		$product->get_id(),
+		$own,
+		$count
+	) ) );
+	// phpcs:enable
 }

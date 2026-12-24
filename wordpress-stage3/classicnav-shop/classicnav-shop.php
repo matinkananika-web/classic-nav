@@ -50,3 +50,8 @@ function cns_en_digits( $text ): string {
 		array_merge( range( 0, 9 ), range( 0, 9 ) )
 	) );
 }
+
+/** رقم لاتین را فارسی می‌کند؛ برای آنچه مدیر و مشتری می‌بینند. */
+function cns_fa_digits( $text ): string {
+	return strtr( (string) $text, array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ) );
+}

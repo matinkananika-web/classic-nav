@@ -125,3 +125,7 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
 
 /* پله‌ی آخر مسیر در صفحه‌ی کالا حالا به دسته‌ی همان کالا پیوند دارد؛ رنگش همان است که بود. */
 .breadcrumbs>a:last-child:not(:hover){color:#433a34}
+
+/* کالاهای مشابه؛ همان کارت ویترین، زیر قصه. تا در پیشخوان روشن نشود، دیده نمی‌شود. */
+.cn-similar{margin-top:clamp(64px,8vw,120px)}
+.cn-similar h2{margin:0 0 clamp(24px,3vw,44px);font-size:clamp(22px,2.2vw,30px);font-weight:850;text-align:center}
