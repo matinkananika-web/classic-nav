@@ -167,7 +167,7 @@ void main(){
  gl_FragColor=vec4(c,1.);}`;
 
   const frame = () => new Promise(ok => requestAnimationFrame(ok));
-  const image = url => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = url; });
+  const image = async url => { const i = new Image(); i.src = url; await i.decode(); return i; }; // باز شدن عکس، بیرون از کار اصلی صفحه
   // همان اندازه‌ای که مرورگر برای عکس روی صفحه برداشته، برای پشت سکه هم.
   function sameSize(srcset, url) {
     const list = set => set.split(/,\s+/).map(row => row.trim().split(/\s+/)).map(([src, w]) => [src, parseInt(w, 10)]);
@@ -247,8 +247,11 @@ void main(){
       plate = { tex: texture(cl, 0, false), wide: cl.naturalWidth > cl.naturalHeight * 1.5 };
       sides = [];
       for (const img of await pictures) {
+        await frame(); // کارهای هر رو در چند فریم پخش می‌شود تا صفحه همان لحظه هم روان بماند
         const tone = measure(img), size = img.naturalWidth > 900 ? 1024 : 512 * (img.naturalWidth > 400 ? 2 : 1);
+        await frame();
         const tex = texture(flat(img, size, tone.rim.map(v => v / tone.gain)), 0, true);
+        await frame();
         const relief = texture(null, 512, true), target = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, relief, 0);
         gl.viewport(0, 0, 512, 512); gl.useProgram(helper); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -257,7 +260,6 @@ void main(){
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(target);
         gl.bindTexture(gl.TEXTURE_2D, relief); gl.generateMipmap(gl.TEXTURE_2D);
         sides.push({ tex, relief, ...tone });
-        await frame(); // هر رو در یک فریم جدا، تا صفحه همان لحظه هم روان بماند
       }
       gl.deleteProgram(helper);
       gl.useProgram(scene); U = {};
@@ -342,6 +344,13 @@ void main(){
   }
   // با «کاهش حرکت» صحنه دانلود نمی‌شود. اگر بعداً خاموشش کنند، همان وقت شروع می‌شود.
   const go = () => begin().catch(() => {});
-  if (!calm.matches) go();
+  // عکس سکه از همان اول هست و پشت و رو می‌شود؛ صحنه‌ی سه‌بعدی بعد از کارهای مهم‌تر صفحه می‌آید.
+  let begun = false;
+  const soon = () => {
+    if (begun) return;
+    begun = true;
+    window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1000 }) : setTimeout(go, 100);
+  };
+  if (!calm.matches) { document.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true }); setTimeout(soon, 2500); }
   else calm.addEventListener('change', () => { if (!live && !calm.matches) go(); }, { once: true });
 })();

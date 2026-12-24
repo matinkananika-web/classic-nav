@@ -1,0 +1,156 @@
+/*
+Theme Name: کلاسیک ناو
+Theme URI: https://classicnav.ir/
+Author: Classic Nav
+Description: قالب اختصاصی کلاسیک ناو برای فروش سکه، اسکناس و اشیای کلکسیونی ایران. سفید، خلوت، راست‌به‌چپ، با پشتیبانی کامل ووکامرس.
+Version: 2.5.0
+Requires at least: 6.4
+Requires PHP: 8.0
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: classicnav
+*/
+
+/* سبک اصلی در assets/site.css و assets/white.css است؛ این فایل فقط برای چیزهایی است که سایت اصلی ندارد: برگه‌های وردپرس، فرم تماس و پنل ووکامرس. */
+
+.screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+.widget_shopping_cart_live_region{top:0}
+
+/* محتوای برگه‌های معمولی */
+.entry{max-width:760px;margin-inline:auto}
+.entry h1{font-size:clamp(28px,3.2vw,46px);font-weight:900;line-height:1.45;text-align:center;margin:clamp(40px,6vw,88px) 0 clamp(28px,3vw,44px)}
+.entry p,.entry li{line-height:1.95}
+
+/* تماس */
+.cn-contact{display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(36px,6vw,96px);max-width:1040px;margin-inline:auto}
+.cn-contact form{display:grid;gap:16px}
+.cn-contact label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.cn-contact input,.cn-contact textarea{border:0;border-radius:14px;background:var(--ivory);padding:14px 16px;font:inherit;font-size:16px;color:var(--ink)}
+.cn-contact textarea{min-height:160px;resize:vertical}
+.cn-contact .cn-hp{position:absolute;inset-inline-start:-9999px}
+.cn-contact aside h2{font-size:20px;margin:0 0 12px}
+.cn-contact aside p{color:var(--muted);line-height:1.9;margin:0 0 18px}
+.cn-notice{max-width:1040px;margin:0 auto 28px;padding:16px 20px;border-radius:14px;background:#eef4ee;color:#264d2c}
+.cn-notice.is-error{background:#f8ecec;color:#7a1f1f}
+@media (max-width:800px){.cn-contact{grid-template-columns:1fr}}
+
+/* سبد، پرداخت و حساب کاربری ووکامرس */
+:where(.entry-wide) .woocommerce table.shop_table{width:100%;border-collapse:collapse}
+:where(.entry-wide) .woocommerce table.shop_table th,:where(.entry-wide) .woocommerce table.shop_table td{padding:14px 8px;border-bottom:1px solid var(--line);text-align:start}
+:where(.entry-wide) .woocommerce .button,:where(.entry-wide) .woocommerce button.button,:where(.entry-wide) .woocommerce input.button,:where(.entry-wide) .woocommerce a.button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--wine);color:#fff;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+:where(.entry-wide) .woocommerce .button:hover{background:#8e2a40}
+:where(.entry-wide) .woocommerce form .form-row{display:grid;gap:6px;margin:0 0 16px}
+:where(.entry-wide) .woocommerce form .form-row input.input-text,:where(.entry-wide) .woocommerce form .form-row textarea,:where(.entry-wide) .woocommerce form .form-row select{border:0;border-radius:14px;background:var(--ivory);padding:14px 16px;font:inherit;font-size:16px}
+.woocommerce-message,.woocommerce-info,.woocommerce-error{list-style:none;margin:0 0 24px;padding:16px 20px;border-radius:14px;background:var(--ivory)}
+.woocommerce-error{background:#f8ecec}
+:where(.entry-wide) .woocommerce ul#payment_methods,.wc_payment_methods{list-style:none;padding:0}
+.wc_payment_method{padding:14px 0;border-bottom:1px solid var(--line)}
+.entry-wide{max-width:1040px}
+
+/* فرم سفارش داخل صفحه‌ی سبد: کلاس checkout را خود ووکامرس لازم دارد، نباید عرض صفحه را دوباره بگیرد. */
+.checkout form.checkout{width:auto;margin:0}
+.checkout .pay-ways{border:0;margin:14px 0 0;padding:0}
+.checkout .pay-ways label{display:flex;align-items:center;gap:8px;min-height:44px}
+.checkout .pay-ways input{width:auto;margin:0}
+.checkout .blockUI{display:none!important}
+
+/* انتخاب تعداد؛ فقط برای کالای با موجودی بیشتر از یک عدد. */
+.cn-qty{display:inline-flex;align-items:center;gap:4px;margin-top:19px;border-radius:24px;background:var(--ivory)}
+.cn-qty output{min-width:34px;text-align:center;font-weight:650}
+.cn-qty button,.checkout .cn-qty button{width:48px;min-height:48px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--wine);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.cn-qty button:disabled{opacity:.35;cursor:default}
+.checkout .cn-qty{display:flex;width:max-content;margin-top:8px;background:#fff}
+.checkout .cn-qty button{width:44px;min-height:44px}
+@media(hover:hover){.cn-qty button:not(:disabled):hover,.checkout .cn-qty button:not(:disabled):hover{background:var(--line);color:var(--wine)}}
+
+/* دسته‌ها در ردیف بالای ویترین حالا پیوندند تا هر دسته نشانی خودش را داشته باشد؛ شکلشان همان دکمه‌های قبلی است. */
+a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.cn-selects,.catalog-status [data-part]:not(p){display:contents}
+
+/* نمایش بیشتر و شماره‌ی صفحه‌ها */
+.cn-more:not(:empty){display:grid;justify-items:center;gap:18px;margin-top:clamp(36px,4vw,56px)}
+.cn-more [data-more][aria-busy]{opacity:.6;pointer-events:none}
+.cn-pages{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;color:var(--muted);font-size:15px}
+.cn-pages>*{display:grid;place-items:center;min-width:44px;min-height:44px;font-style:normal}
+.cn-pages a{transition:color .2s ease}
+.cn-pages a:hover{color:var(--wine)}
+.cn-pages [aria-current]{color:var(--ink);font-weight:650;box-shadow:inset 0 -2px var(--wine)}
+.cn-pages i{min-width:20px}
+.cn-before{text-align:center;margin:0 0 24px}
+
+/* کالای عکس‌دار، عکس زمینه‌ی قدیمی را نشان نمی‌دهد؛ پس بارگذاری هم نشود. */
+.detail-image:is(.has-photo,.no-product-photo)::before{background:none}
+
+/* حساب من: سفارش‌ها و جزئیات سفارش */
+.woocommerce mark{background:none;color:inherit}
+.woocommerce-OrderUpdates{list-style:none;margin:0;padding:0}
+.woocommerce-OrderUpdate-meta{margin-bottom:0;color:var(--muted);font-size:14px}
+.account-orders-table :is(small,time,.amount){white-space:nowrap}
+.account-orders-table small{color:var(--muted)}
+.account-orders-table td:last-child .button+.button,.order_details td .button+.button{margin-inline-start:6px}
+.account-orders-table .button{margin-block:3px}
+.woocommerce-customer-details address{font-style:normal}
+.woocommerce-customer-details p{margin:4px 0}
+.woocommerce-customer-details--phone,.woocommerce-customer-details--email{direction:ltr;text-align:right}
+@media(max-width:800px){
+  .account-orders-table thead{display:none}
+  .account-orders-table :is(tbody,tr,th,td){display:block}
+  .account-orders-table tr{padding:14px 0;border-bottom:1px solid var(--line)}
+  .woocommerce-MyAccount-content table.account-orders-table :is(th,td){display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:5px 0;border:0}
+  .account-orders-table :is(th,td)::before{content:attr(data-title);flex:none;color:var(--muted);font-weight:400}
+  .woocommerce-MyAccount-content table.account-orders-table td.woocommerce-orders-table__cell-order-actions{justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:12px}
+  .account-orders-table .woocommerce-orders-table__cell-order-actions::before{content:none}
+  .account-orders-table td:last-child .button+.button,.order_details td .button+.button{margin:0}
+  .order_details td:has(.button){display:flex;flex-wrap:wrap;gap:8px}
+}
+
+/* سربرگ گوشی وقتی کالایی ذخیره شده: نشان چهارم هم در عرض صفحه جا شود. */
+@media(min-width:344px) and (max-width:430px){
+  .header-inner:has(.saved-trigger:not([hidden])){gap:4px}
+  .header-inner:has(.saved-trigger:not([hidden])) .header-actions{gap:0}
+  .header-inner:has(.saved-trigger:not([hidden])) .header-actions .icon-button{width:40px}
+  .header-inner .saved-trigger>span{left:0}
+}
+@media(min-width:344px) and (max-width:380px){
+  .header-inner:has(.saved-trigger:not([hidden])) .brand{width:106px}
+}
+
+/* گوشی‌های خیلی باریک (کمتر از ۳۴۴ پیکسل): سربرگ در عرض صفحه جا شود. */
+@media(max-width:343px){
+  .header-inner{gap:0}
+  .header-actions{gap:0}
+  .header-actions .icon-button{width:40px}
+  .header-inner:has(.saved-trigger:not([hidden])) .brand{width:88px}
+}
+
+/* پله‌ی آخر مسیر در صفحه‌ی کالا حالا به دسته‌ی همان کالا پیوند دارد؛ رنگش همان است که بود. */
+.breadcrumbs>a:last-child:not(:hover){color:#433a34}
+
+/* کالاهای مشابه؛ همان کارت ویترین، زیر قصه. تا در پیشخوان روشن نشود، دیده نمی‌شود. */
+.cn-similar{margin-top:clamp(64px,8vw,120px)}
+.cn-similar h2{margin:0 0 clamp(24px,3vw,44px);font-size:clamp(22px,2.2vw,30px);font-weight:850;text-align:center}
+
+/* ---- با چیدمان تازه‌ی صفحه‌ی اصلی: نوار پایین گوشی، فقط در صفحه‌های بدون سبد و پرداخت ---- */
+.cn-dock{display:none}
+@media(max-width:700px){
+  .has-dock{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  .has-dock .header-actions :is(.account-link,.saved-trigger,[data-open-search]){display:none}
+  .cn-dock{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;color:var(--muted);box-shadow:0 -1px 0 var(--line)}
+  .cn-dock>*{position:relative;display:grid;place-content:center;justify-items:center;gap:3px;min-width:0;padding:0;border:0;background:none;color:inherit;font-size:12px;font-weight:550;line-height:1.5;cursor:pointer;transition:color .2s ease}
+  .cn-dock svg{width:22px;height:22px;stroke-width:1.6}
+  .cn-dock span{white-space:nowrap}
+  .cn-dock :is([aria-current],:active){color:var(--wine)}
+  .cn-dock [aria-current]::before{content:"";position:absolute;top:0;width:26px;height:2px;border-radius:0 0 2px 2px;background:currentColor}
+  .cn-dock b{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;padding-inline:4px;border-radius:9px;background:var(--wine);color:#fff;font-size:11px;font-weight:650;line-height:17px;text-align:center}
+  .cn-dock b:empty{display:none}
+  :is([data-page=home],[data-page=museum]) .cn-dock{background:var(--velvet);color:var(--ivory-soft);box-shadow:0 -1px 0 #ffffff1f}
+  :is([data-page=home],[data-page=museum]) .cn-dock :is([aria-current],:active){color:var(--ivory-ink)}
+  :is([data-page=home],[data-page=museum]) .cn-dock b{background:var(--ivory-ink);color:var(--crimson)}
+  .has-dock #bagMessage{bottom:calc(72px + env(safe-area-inset-bottom))}
+  /* هنگام نوشتن، صفحه‌کلید گوشی باز است و نوار جا نگیرد. */
+  .has-dock:has(:is(input,textarea,select):focus) .cn-dock{display:none}
+}
+
+/* صفحه‌ی اختصاصی یک دوره */
+.cn-era{margin-top:clamp(56px,7vw,110px)}
+.cn-era h2{margin:0 0 clamp(24px,3vw,44px);font-size:clamp(22px,2.2vw,30px);font-weight:850;text-align:center}
