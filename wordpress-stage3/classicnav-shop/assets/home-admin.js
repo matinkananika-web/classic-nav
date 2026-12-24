@@ -12,8 +12,7 @@
   form.addEventListener('submit', event => {
     const ask = event.submitter?.dataset.confirm;
     if (ask && !confirm(ask)) { event.preventDefault(); return; }
-    // ترتیب بخش‌ها از جای هر کدام در صفحه خوانده می‌شود.
-    [...form.querySelectorAll('.cnh-section')].forEach((box, i) => box.querySelectorAll('[name]').forEach(field => { field.name = field.name.replace(/^home\[\d+\]/, `home[${i}]`); }));
+    // ترتیب بخش‌ها همان ترتیب خانه‌های فرم است؛ نام خانه‌ها عوض نمی‌شود.
     dirty = false;
   });
 

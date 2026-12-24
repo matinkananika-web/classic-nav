@@ -458,8 +458,9 @@ function cns_similar( WC_Product $product, int $count = 4 ): array {
 	}
 	$specs = implode( ',', array_map( fn( $spec ) => $wpdb->prepare( '%s', $spec ), array_keys( $weights ) ) );
 	cns_index_flush();
+	$sold = 'sold' === cns_status( $product );
 	// phpcs:disable WordPress.DB -- نام جدول‌ها و عددها از خود کد می‌آیند.
-	return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
+	$ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
 		"SELECT s.id FROM (
 			SELECT o.product_id id, SUM(CASE o.spec $case ELSE 0 END) score, MAX(o.spec <> 'material') real_match
 			FROM $facets m JOIN $facets o ON o.spec = m.spec AND o.value = m.value AND o.product_id <> m.product_id
@@ -469,7 +470,13 @@ function cns_similar( WC_Product $product, int $count = 4 ): array {
 		ORDER BY s.score + 2 * EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = s.id AND r.term_taxonomy_id = %d) DESC, i.photo DESC, s.id DESC LIMIT %d",
 		$product->get_id(),
 		$own,
-		$count
+		$sold ? $count * 4 : $count
 	) ) );
 	// phpcs:enable
+	if ( $sold ) { // زیر کالای فروخته‌شده، اول قطعه‌هایی که همین حالا خریدنی‌اند؛ خریدار دنبال جایگزین همان قطعه است.
+		$can = fn( $id ) => (int) cns_can_buy( wc_get_product( $id ) );
+		usort( $ids, fn( $a, $b ) => $can( $b ) <=> $can( $a ) ); // مرتب‌سازی PHP پایدار است و ترتیب شباهت می‌ماند.
+		$ids = array_slice( $ids, 0, $count );
+	}
+	return $ids;
 }

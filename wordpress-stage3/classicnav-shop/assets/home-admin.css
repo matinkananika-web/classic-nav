@@ -37,3 +37,4 @@
 .cnh-photo{position:relative;display:inline-block;margin:0 0 10px;background:#480e1d;border-radius:4px;cursor:crosshair}
 .cnh-photo img{display:block;max-width:340px;height:auto}
 .cnh-photo i{position:absolute;width:26px;height:26px;margin:-13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0008;pointer-events:none;color:#fff;font:700 13px/26px sans-serif;text-align:center;background:#0006}
+.cnh-photo i[hidden]{display:none}
