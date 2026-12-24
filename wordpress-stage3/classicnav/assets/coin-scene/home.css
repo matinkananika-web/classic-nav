@@ -6,7 +6,6 @@
 /* هدر روی مخمل */
 [data-page=home] .site-header{position:fixed;inset:0 0 auto;z-index:20;background:transparent;color:var(--ivory-ink);transition:background-color .3s ease}
 html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-header,[data-page=home] .site-header:has([aria-expanded=true]){background:var(--velvet)}
-[data-page=home] .site-header .brand img,[data-page=home] .site-footer .footer-brand img{content:url(logo-light.webp)}
 [data-page=home] .main-nav a,[data-page=home] .mobile-nav a{color:var(--ivory-ink)}
 [data-page=home] .main-nav a:hover{color:var(--silver-gold)}
 [data-page=home] .site-header .icon-button:hover{background:#ffffff1c;color:var(--ivory-ink)}

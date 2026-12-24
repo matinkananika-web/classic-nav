@@ -14,7 +14,7 @@ get_header();
       <div class="film-stage">
         <picture class="film-still">
           <source media="(max-width: 700px)" srcset="<?php echo esc_url( classicnav_asset( 'coin-scene/still_phone.webp' ) ); ?>">
-          <img src="<?php echo esc_url( classicnav_asset( 'coin-scene/still.webp' ) ); ?>" alt="سکه‌ی نقره با نقش شیر و خورشید روی مخمل زرشکی">
+          <img src="<?php echo esc_url( classicnav_asset( 'coin-scene/still.webp' ) ); ?>" alt="سکه‌ی نقره با نقش شیر و خورشید روی مخمل زرشکی" loading="lazy">
         </picture>
         <canvas data-coin-canvas aria-hidden="true"></canvas>
         <button type="button" class="film-spin" data-coin-spin aria-label="چرخاندن سکه"></button>

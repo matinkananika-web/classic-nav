@@ -7,9 +7,6 @@
   const track = document.querySelector('[data-film]');
   const chapters = [...document.querySelectorAll('[data-chapter]')];
   const spin = document.querySelector('[data-coin-spin]');
-  const price = document.querySelector('[data-price-of]');
-  const product = price && (window.CLASSIC_NAV_PRODUCTS || []).find(p => p.id === price.dataset.priceOf);
-  if (product?.price) price.textContent = `${new Intl.NumberFormat('fa-IR').format(product.price)} تومان`;
 
   // جای سکه در هر فصل: x و y نسبت به قاب، r نسبت به واحد قاب، turn دورهای چرخش.
   const wide = [
@@ -46,6 +43,8 @@
     spin.style.width = spin.style.height = `${pose.r * 2}px`;
     return pose;
   };
+  // شعاع سکه در هر فصل، تا scene.js برای هر اندازه‌ی نمایشگر فایل هم‌اندازه بگیرد.
+  window.coinRadius = (i, w, h) => (w > h * 1.05 ? wide[i].r * Math.min(h, w * .6) : tall[i].r * Math.min(w, h * .56));
   // متن هر فصل کلمه به کلمه می‌آید؛ پیوندها و دکمه‌ها هر کدام یک «کلمه»‌اند.
   function splitWords(el) {
     [...el.childNodes].forEach(node => {
@@ -207,5 +206,6 @@
   }
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => setFilm(!event.matches && root.classList.contains('scene-on')));
   addEventListener('coin-scene-off', () => setFilm(false));
+  addEventListener('coin-scene-on', () => { if (!active()) setFilm(true); });
   if (active()) setFilm(true); else scrolled();
 })();

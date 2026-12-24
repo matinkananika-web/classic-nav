@@ -29,6 +29,12 @@ function classicnav_asset( $path ) {
 	return get_template_directory_uri() . '/assets/' . $path;
 }
 
+/** نشان سایت؛ روی مخمل صفحه‌ی اول، نسخه‌ی روشن آن. مرورگر اندازه‌ی مناسب نمایشگر را برمی‌دارد. */
+function classicnav_logo( $alt ) {
+	$file = classicnav_asset( 'coin-scene/logo' . ( 'home' === classicnav_page_key() ? '-light' : '' ) );
+	return sprintf( '<img src="%1$s.webp" srcset="%1$s-456.webp 456w, %1$s.webp 900w" sizes="152px" alt="%2$s" width="900" height="253">', esc_url( $file ), esc_attr( $alt ) );
+}
+
 function classicnav_shop_url() {
 	return function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
 }
