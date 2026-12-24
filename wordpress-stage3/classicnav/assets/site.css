@@ -1,4 +1,4 @@
-@font-face{font-family:Vazirmatn;src:url('Vazirmatn.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url('Vazirmatn.woff2') format('woff2'),url('Vazirmatn.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--paper:#f8f5ee;--ivory:#efe8dc;--ink:#28211f;--muted:#776c61;--line:#e6ded2;--wine:#681a2b;--wine-deep:#350a13;--gold:#a37a3f;--gold-light:#edce95;--green:#53634a;--radius:4px;--content:1260px;--ease:cubic-bezier(.2,.7,.25,1)}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:95px}

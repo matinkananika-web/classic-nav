@@ -3,7 +3,7 @@
  * قالب کلاسیک ناو.
  *
  * ظاهر این قالب باید مو به مو همان سایت اصلی بماند: site.css، white.css، home.css، film.js و scene.js
- * همان فایل‌های سایت‌اند. تغییر مخصوص وردپرس فقط در style.css و theme.js می‌آید.
+ * همان فایل‌های سایت‌اند (فقط قلم در site.css نسخه‌ی فشرده هم دارد). تغییر مخصوص وردپرس فقط در style.css و theme.js می‌آید.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,6 +12,7 @@ define( 'CLASSICNAV_VERSION', '2.4.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';
+require get_template_directory() . '/inc/images.php';
 require get_template_directory() . '/inc/items.php';
 require get_template_directory() . '/inc/wc-hooks.php';
 require get_template_directory() . '/inc/bag.php';
@@ -27,8 +28,6 @@ add_action( 'after_setup_theme', function () {
 		'thumbnail_image_width' => 380,
 		'single_image_width'    => 1400,
 	) );
-	// عکس کارت‌ها، بدون برش تا هیچ اسکناسی نصف نشود.
-	add_image_size( 'classicnav-small', 380, 290 );
 	register_nav_menus( array( 'primary' => 'فهرست اصلی' ) );
 } );
 add_filter( 'woocommerce_get_image_size_thumbnail', fn() => array( 'width' => 380, 'height' => '', 'crop' => 0 ) );

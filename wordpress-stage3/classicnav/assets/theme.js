@@ -140,7 +140,8 @@
     let selected = 0;
     function showSide(index) {
       selected = index;
-      const { src, label } = sides[index].dataset;
+      const { src, srcset, label } = sides[index].dataset;
+      photo.srcset = srcset;
       photo.src = src;
       photo.alt = `${label} — ${name}`;
       caption.textContent = sides.length === 1 ? `${label} · یک عکس در دسترس` : label;
@@ -149,7 +150,7 @@
     sides.forEach((button, index) => button.addEventListener('click', () => showSide(index)));
     $('[data-flip]').addEventListener('click', () => showSide((selected + 1) % sides.length));
     $('[data-zoom]').addEventListener('click', () => {
-      enlarged.src = photo.src;
+      enlarged.src = sides[selected].dataset.src; // فایل اصلی، فقط برای نمای بزرگ
       enlarged.alt = photo.alt;
       enlarged.classList.remove('enlarged');
       $('[data-enlarge]').setAttribute('aria-pressed', 'false');

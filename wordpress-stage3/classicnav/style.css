@@ -85,3 +85,6 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
 .cn-pages [aria-current]{color:var(--ink);font-weight:650;box-shadow:inset 0 -2px var(--wine)}
 .cn-pages i{min-width:20px}
 .cn-before{text-align:center;margin:0 0 24px}
+
+/* کالای عکس‌دار، عکس زمینه‌ی قدیمی را نشان نمی‌دهد؛ پس بارگذاری هم نشود. */
+.detail-image:is(.has-photo,.no-product-photo)::before{background:none}

@@ -40,10 +40,11 @@ function classicnav_item_photos( WC_Product $product ) {
 			continue;
 		}
 		$photos[] = array(
-			'id'    => (int) $id,
-			'src'   => $full,
-			'small' => wp_get_attachment_image_url( $id, 'classicnav-small' ),
-			'label' => ! empty( $names[ $i ] ) ? $names[ $i ] : ( $sides[ $i ] ?? 'عکس ' . classicnav_fa_digits( $i + 1 ) ),
+			'id'     => (int) $id,
+			'src'    => $full,
+			'small'  => wp_get_attachment_image_url( $id, 'classicnav-small' ),
+			'srcset' => (string) wp_get_attachment_image_srcset( $id, 'full' ),
+			'label'  => ! empty( $names[ $i ] ) ? $names[ $i ] : ( $sides[ $i ] ?? 'عکس ' . classicnav_fa_digits( $i + 1 ) ),
 		);
 	}
 	return $photos;

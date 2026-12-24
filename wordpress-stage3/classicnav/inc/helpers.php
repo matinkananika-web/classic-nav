@@ -192,20 +192,21 @@ function classicnav_quantity( array $item, $now = 1 ) {
 
 /* ---- کارت کالا ---- */
 
-function classicnav_thumbnail( array $item, $decorative = false ) {
+/** $first: ردیف اول صفحه که همان لحظه دیده می‌شود؛ بقیه وقتی به آن‌ها نزدیک شوید بارگذاری می‌شوند. */
+function classicnav_thumbnail( array $item, $decorative = false, $first = false ) {
 	if ( ! $item['thumb'] ) {
 		return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
 	}
-	return sprintf( '<img class="collectible-image product-photo" src="%s" alt="%s" loading="lazy" decoding="async">', esc_url( $item['thumb'] ), $decorative ? '' : esc_attr( $item['name'] ) );
+	return sprintf( '<img class="collectible-image product-photo" src="%s" alt="%s"%s decoding="async">', esc_url( $item['thumb'] ), $decorative ? '' : esc_attr( $item['name'] ), $first ? '' : ' loading="lazy"' );
 }
 
-function classicnav_card( array $item ) {
+function classicnav_card( array $item, $first = false ) {
 	$url = esc_url( $item['url'] );
 	classicnav_quiet( 'card' );
 	ob_start();
 	?>
 <article class="product-card"><?php classicnav_card_hook( 'woocommerce_before_shop_loop_item', $item ); ?>
-      <?php classicnav_card_hook( 'woocommerce_before_shop_loop_item_title', $item ); ?><a class="card-image-link" href="<?php echo $url; // phpcs:ignore ?>" aria-label="<?php echo esc_attr( 'جزئیات ' . $item['name'] ); ?>"><?php echo classicnav_thumbnail( $item ); // phpcs:ignore ?></a>
+      <?php classicnav_card_hook( 'woocommerce_before_shop_loop_item_title', $item ); ?><a class="card-image-link" href="<?php echo $url; // phpcs:ignore ?>" aria-label="<?php echo esc_attr( 'جزئیات ' . $item['name'] ); ?>"><?php echo classicnav_thumbnail( $item, false, $first ); // phpcs:ignore ?></a>
       <button type="button" class="save-button" data-save="<?php echo esc_attr( $item['id'] ); ?>" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed="false"><?php echo classicnav_icon( 'saved' ); // phpcs:ignore ?></button>
       <div class="card-meta"><span><?php echo esc_html( $item['era'] ); ?></span><?php echo '' !== $item['era'] && '' !== $item['year'] ? '<i></i>' : ''; ?><span><?php echo esc_html( $item['year'] ); ?></span></div><h3><a href="<?php echo $url; // phpcs:ignore ?>"><?php echo esc_html( $item['name'] ); ?></a></h3><?php classicnav_card_hook( 'woocommerce_shop_loop_item_title', $item ); ?>
       <?php if ( $item['serial'] ) : ?><p class="card-serial">سریال <bdi><?php echo esc_html( $item['serial'] ); ?></bdi></p><?php endif; ?>

@@ -44,9 +44,9 @@ classicnav_is_part() || get_header( 'shop' );
     <div class="catalog-status"><p class="catalog-count" data-result-count aria-live="polite" data-part="count"><?php echo esc_html( $wrong ? 'حداقل قیمت باید کمتر از حداکثر یا برابر با آن باشد.' : classicnav_number( $found['total'] ) . ' کالا' ); ?></p><span data-part="clear"><button type="button" data-clear<?php echo $used || $term || '' !== $state['q'] ? '' : ' hidden'; ?>>پاک کردن فیلترها</button></span></div>
   </section>
   <?php classicnav_notices(); do_action( 'woocommerce_before_shop_loop' ); ?><div data-part="before"><?php if ( $state['page'] > 1 ) : ?><p class="cn-before"><a class="text-link" rel="prev" href="<?php echo esc_url( classicnav_shop_link( array( 'page' => $state['page'] - 1 ) ) ); ?>">کالاهای قبلی</a></p><?php endif; ?></div><div class="product-grid shop-grid" data-shop-grid data-part="grid"><?php
-	foreach ( classicnav_items( $found['ids'] ) as $item ) {
+	foreach ( classicnav_items( $found['ids'] ) as $i => $item ) {
 		do_action( 'woocommerce_shop_loop' );
-		echo classicnav_card( $item ); // phpcs:ignore
+		echo classicnav_card( $item, $i < 4 && ! classicnav_is_part() ); // phpcs:ignore
 	}
 	?></div><p class="empty-state" data-empty<?php echo $found['ids'] ? ' hidden' : ''; ?>>با این فیلترها کالایی پیدا نشد؛ فیلترها را تغییر دهید.</p><div class="cn-more" data-part="more"><?php echo classicnav_more( $last, $found['pages'], fn( $n ) => classicnav_shop_link( array( 'page' => $n ) ) ); // phpcs:ignore ?></div><?php if ( ! $found['ids'] ) { do_action( 'woocommerce_no_products_found' ); } do_action( 'woocommerce_after_shop_loop' ); do_action( 'woocommerce_after_main_content' ); ?>
 </main>

@@ -6,6 +6,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="<?php echo is_front_page() ? '#480e1d' : '#ffffff'; ?>">
 	<link rel="icon" type="image/svg+xml" href="<?php echo esc_url( classicnav_asset( 'mark.svg' ) ); ?>">
+	<link rel="preload" as="font" type="font/woff2" crossorigin href="<?php echo esc_url( classicnav_asset( 'Vazirmatn.woff2' ) ); ?>">
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?> data-page="<?php echo esc_attr( classicnav_page_key() ); ?>">
