@@ -1,191 +1,169 @@
 <?php
 /**
- * کالاها به همان شکلی که طرح سایت لازم دارد. همه‌ی صفحه‌ها (ویترین، قصه‌ها، خانه، جست‌وجو) از همین فهرست ساخته می‌شوند.
+ * کالا به همان شکلی که طرح سایت لازم دارد. هر صفحه فقط کالاهای خودش را می‌خواند و قیمت، موجودی و وضعیت خرید
+ * هر بار از خود کالا می‌آید، نه از فهرست نگه‌داشته‌شده.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-const CLASSICNAV_ITEMS_CACHE = 'classicnav_items_22'; // با عوض شدن شکل داده، نام هم عوض می‌شود.
-
-/** دسته‌های اصلی ویترین: نام دسته در ووکامرس → کلید فیلتر. */
-function classicnav_category_keys() {
-	return array(
-		'سکه‌ها'     => 'coin',
-		'اسکناس‌ها'  => 'banknote',
-		'خطای ضرب'   => 'error',
-		'مجموعه'     => 'set',
-		'مدال‌ها'    => 'medal',
-	);
+/** کد کالا در نشانی‌ها، سبد و علاقه‌مندی‌ها: شناسه‌ی کالا (SKU) با حرف کوچک. */
+function classicnav_code( WC_Product $product ): string {
+	$sku = $product->get_sku();
+	return $sku ? strtolower( $sku ) : 'cn-' . $product->get_id();
 }
 
-/** کلید فیلتر یک دسته؛ دسته‌ای که خودتان بسازید با نامک خودش فیلتر می‌شود. */
-function classicnav_category_key( WP_Term $term ) {
-	return classicnav_category_keys()[ $term->name ] ?? urldecode( $term->slug );
+/** آیا کالا دو رو دارد؟ (سکه، اسکناس، مدال) در بقیه «رو» و «پشت» معنی ندارد. */
+function classicnav_two_sided( WC_Product $product ): bool {
+	if ( ! function_exists( 'cns_product_categories' ) ) {
+		return true;
+	}
+	$terms = cns_product_categories( $product );
+	foreach ( $terms as $term ) {
+		$top = get_ancestors( $term->term_id, 'product_cat', 'taxonomy' );
+		$top = $top ? get_term( end( $top ), 'product_cat' ) : $term;
+		if ( in_array( cns_category_key( $top ), array( 'coin', 'banknote', 'medal' ), true ) ) {
+			return true;
+		}
+	}
+	return ! $terms;
 }
 
 /** عکس‌های کالا: عکس محصول و بعد گالری. */
 function classicnav_item_photos( WC_Product $product ) {
-	$ids    = array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) );
+	$ids    = array_values( array_unique( array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) ) ) );
 	$names  = array_map( 'trim', explode( '|', (string) $product->get_meta( '_cn_photo_labels' ) ) );
+	$sides  = classicnav_two_sided( $product ) ? array( 'رو', 'پشت' ) : array();
 	$photos = array();
-	foreach ( array_values( array_unique( $ids ) ) as $i => $id ) {
+	foreach ( $ids as $i => $id ) {
 		$full = wp_get_attachment_image_url( $id, 'full' );
 		if ( ! $full ) {
 			continue;
 		}
-		$label    = ! empty( $names[ $i ] ) ? $names[ $i ] : ( array( 'رو', 'پشت' )[ $i ] ?? 'عکس ' . classicnav_fa_digits( $i + 1 ) );
 		$photos[] = array(
+			'id'    => (int) $id,
 			'src'   => $full,
 			'small' => wp_get_attachment_image_url( $id, 'classicnav-small' ),
-			'label' => $label,
+			'label' => ! empty( $names[ $i ] ) ? $names[ $i ] : ( $sides[ $i ] ?? 'عکس ' . classicnav_fa_digits( $i + 1 ) ),
 		);
 	}
 	return $photos;
 }
 
+/** آنچه کارت، سبد و پیام‌ها لازم دارند. */
 function classicnav_build_item( WC_Product $product ) {
-	$meta  = fn( $key ) => trim( (string) $product->get_meta( $key ) );
-	$terms = wc_get_product_terms( $product->get_id(), 'product_cat', array( 'fields' => 'all', 'orderby' => 'term_id' ) );
-	// ریزترین دسته (زیردسته) دسته‌ی کالاست؛ مثل «خطای ضرب» زیر «سکه‌ها».
-	usort( $terms, fn( $a, $b ) => (int) ( $b->parent > 0 ) <=> (int) ( $a->parent > 0 ) );
-	$term = $terms[0] ?? null;
-
-	$specs = array(); // [نام، مقدار، آیا ته شناسنامه بیاید (جایگاه ۱۰۰ به بالا)]
-	foreach ( $product->get_attributes() as $attribute ) {
-		if ( ! $attribute instanceof WC_Product_Attribute || ! $attribute->get_visible() ) {
-			continue;
-		}
-		$values = $attribute->is_taxonomy()
-			? wc_get_product_terms( $product->get_id(), $attribute->get_name(), array( 'fields' => 'names' ) )
-			: $attribute->get_options();
-		if ( $values ) {
-			$specs[] = array( wc_attribute_label( $attribute->get_name(), $product ), implode( '، ', $values ), $attribute->get_position() >= 100 );
-		}
-	}
-
-	$sources = array();
-	foreach ( preg_split( '/\R/u', $meta( '_cn_sources' ), -1, PREG_SPLIT_NO_EMPTY ) as $line ) {
-		$parts = array_map( 'trim', explode( '|', $line ) );
-		$url   = array_pop( $parts );
-		if ( $parts && preg_match( '#^https?://#i', $url ) ) {
-			$sources[] = array( implode( ' | ', $parts ), $url );
-		}
-	}
-
+	$meta    = fn( $key ) => trim( (string) $product->get_meta( $key ) );
+	$spec    = fn( $key ) => function_exists( 'cns_spec_value' ) ? cns_spec_value( $product, $key ) : $meta( '_cn_' . $key );
+	$specs   = function_exists( 'cns_product_definitions' ) ? cns_product_definitions( $product ) : array_flip( array( 'era', 'ruler', 'year', 'serial' ) );
+	$term    = function_exists( 'cns_product_categories' ) ? ( cns_product_categories( $product )[0] ?? null ) : null;
 	$price   = (float) $product->get_price();
-	$status  = classicnav_status( $product );
-	$archive = 'sold' === $status || 'hidden' === $product->get_catalog_visibility();
-	$sku     = $product->get_sku();
-	$code    = $sku ? strtolower( $sku ) : 'cn-' . $product->get_id();
-	$text    = trim( str_replace( "\r\n", "\n", wp_strip_all_tags( $product->get_description() ) ) );
+	$archive = 'sold' === classicnav_status( $product ) || 'hidden' === $product->get_catalog_visibility();
+	$small   = $product->get_image_id();
+
+	// خط ریز بالای نام کالا: دوره و سال، یا در دسته‌هایی که این‌ها را ندارند، دو مشخصه‌ی اول کالا.
+	$line = array( isset( $specs['era'] ) ? $spec( 'era' ) : '', isset( $specs['year'] ) ? $spec( 'year' ) : '' );
+	if ( '' === implode( '', $line ) && function_exists( 'cns_product_specs' ) ) {
+		$line = array_pad( array_slice( array_values( cns_product_specs( $product ) ), 0, 2 ), 2, '' );
+	}
 
 	return array(
 		'pid'         => $product->get_id(),
-		'id'          => $code,
+		'id'          => classicnav_code( $product ),
 		'name'        => $product->get_name(),
-		'era'         => $meta( '_cn_era' ),
-		'ruler'       => $meta( '_cn_ruler' ),
-		'year'        => $meta( '_cn_year' ),
-		'serial'      => $meta( '_cn_serial' ),
+		'era'         => $line[0],
+		'year'        => $line[1],
+		'serial'      => isset( $specs['serial'] ) ? $spec( 'serial' ) : '',
 		'type'        => $meta( '_cn_type' ) ? $meta( '_cn_type' ) : ( $term ? $term->name : '' ),
-		'country'     => $meta( '_cn_country' ) ? $meta( '_cn_country' ) : 'ایران',
-		'category'    => $term ? classicnav_category_key( $term ) : '',
 		'description' => trim( wp_strip_all_tags( $product->get_short_description() ) ),
 		'price'       => $price > 0 ? $price : null,
 		'archive'     => $archive,
 		'checkout'    => ! $archive && $price > 0 && $product->is_purchasable(),
 		'one'         => $product->is_sold_individually(),
 		'max'         => $product->is_sold_individually() ? 1 : max( 1, (int) $product->get_stock_quantity() ),
-		'photos'      => classicnav_item_photos( $product ),
-		'photoNote'   => $meta( '_cn_photo_note' ),
-		'specs'       => $specs,
+		'image'       => (int) $small,
+		'thumb'       => $small ? (string) wp_get_attachment_image_url( $small, 'classicnav-small' ) : '',
 		'storyTitle'  => $meta( '_cn_story_title' ),
-		'storyText'   => $text,
-		'sources'     => $sources,
 		'url'         => get_permalink( $product->get_id() ),
 	);
 }
 
-/** همه‌ی کالاهای منتشرشده به ترتیب افزوده شدن. نتیجه تا تغییر بعدی کالاها نگه داشته می‌شود. */
-function classicnav_items() {
-	static $items = null;
-	if ( null !== $items ) {
-		return $items;
+/** آنچه فقط صفحه‌ی خود کالا و قصه‌اش لازم دارند. */
+function classicnav_item_details( array $item ): array {
+	$product = wc_get_product( $item['pid'] );
+	$sources = array();
+	foreach ( preg_split( '/\R/u', trim( (string) $product->get_meta( '_cn_sources' ) ), -1, PREG_SPLIT_NO_EMPTY ) as $line ) {
+		$parts = array_map( 'trim', explode( '|', $line ) );
+		$url   = array_pop( $parts );
+		if ( $parts && preg_match( '#^https?://#i', $url ) ) {
+			$sources[] = array( implode( ' | ', $parts ), $url );
+		}
 	}
-	if ( ! function_exists( 'wc_get_products' ) ) {
-		return array();
-	}
-	$items = get_transient( CLASSICNAV_ITEMS_CACHE );
-	if ( ! is_array( $items ) ) {
-		$items = array_map( 'classicnav_build_item', wc_get_products( array(
-			'status'  => 'publish',
-			'limit'   => -1,
-			'orderby' => 'ID',
-			'order'   => 'ASC',
-		) ) );
-		set_transient( CLASSICNAV_ITEMS_CACHE, $items, 12 * HOUR_IN_SECONDS );
-	}
-	return $items;
+	return $item + array(
+		'photos'    => classicnav_item_photos( $product ),
+		'photoNote' => trim( (string) $product->get_meta( '_cn_photo_note' ) ),
+		'twoSided'  => classicnav_two_sided( $product ),
+		'specs'     => function_exists( 'cns_spec_rows' ) ? cns_spec_rows( $product ) : array(),
+		'storyText' => trim( str_replace( "\r\n", "\n", wp_strip_all_tags( $product->get_description() ) ) ),
+		'sources'   => $sources,
+	);
 }
 
+/** کالاهای منتشرشده با این شناسه‌ها، به همان ترتیب. */
+function classicnav_items( array $ids ): array {
+	return array_values( array_filter( array_map( fn( $id ) => classicnav_item( 'pid', (int) $id ), $ids ) ) );
+}
+
+/** یک کالا با شناسه‌ی وردپرس (pid) یا کد خودش (id)؛ null یعنی نیست یا منتشر نشده. */
 function classicnav_item( $key, $value ) {
-	foreach ( classicnav_items() as $item ) {
-		if ( $item[ $key ] === $value ) {
-			return $item;
+	static $items = array();
+	if ( ! function_exists( 'wc_get_product' ) ) {
+		return null;
+	}
+	$id = (int) $value;
+	if ( 'id' === $key ) {
+		$value = strtolower( (string) $value );
+		$id    = '' === $value ? 0 : (int) wc_get_product_id_by_sku( $value );
+		if ( ! $id && preg_match( '/^cn-(\d+)$/', $value, $m ) ) {
+			$id = (int) $m[1];
 		}
 	}
-	return null;
+	if ( $id <= 0 || 'product' !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) {
+		return null;
+	}
+	if ( ! isset( $items[ $id ] ) ) {
+		$product      = wc_get_product( $id );
+		$items[ $id ] = $product ? classicnav_build_item( $product ) : null;
+	}
+	return 'id' === $key && $items[ $id ] && $items[ $id ]['id'] !== $value ? null : $items[ $id ];
 }
 
-function classicnav_forget_items() {
-	delete_transient( CLASSICNAV_ITEMS_CACHE );
-}
-foreach ( array( 'woocommerce_new_product', 'woocommerce_update_product', 'woocommerce_product_set_stock', 'woocommerce_product_set_stock_status', 'cns_rules_changed', 'edited_product_cat', 'created_product_cat', 'delete_product_cat', 'permalink_structure_changed', 'switch_theme', 'after_switch_theme', 'edit_attachment', 'delete_attachment' ) as $classicnav_hook ) {
-	add_action( $classicnav_hook, 'classicnav_forget_items' );
-}
-foreach ( array( 'save_post_product', 'trashed_post', 'untrashed_post', 'deleted_post' ) as $classicnav_hook ) {
-	add_action( $classicnav_hook, 'classicnav_forget_items' );
+/** تازه‌ترین کالاهای قیمت‌دار و عکس‌دار، برای صفحه‌ی اصلی. */
+function classicnav_new_items( int $count ): array {
+	return classicnav_items( classicnav_find( array( 'sort' => 'new', 'priced' => true, 'photo' => true, 'per_page' => $count, 'count' => false ) )['ids'] );
 }
 
-/** فقط آنچه جست‌وجو، علاقه‌مندی‌ها و سبد در مرورگر لازم دارند. */
-function classicnav_items_for_browser() {
-	return array_map( function ( $item ) {
-		$out          = array_intersect_key( $item, array_flip( array( 'pid', 'id', 'name', 'era', 'ruler', 'year', 'serial', 'type', 'category', 'description', 'price', 'archive', 'checkout', 'url' ) ) );
-		$out['thumb'] = $item['photos'][0]['small'] ?? '';
-		return $out;
-	}, classicnav_items() );
-}
+/* ---- جست‌وجوی بالای صفحه و فهرست علاقه‌مندی‌ها: فقط همان چند کالا، وقتی باز می‌شوند. ---- */
 
-/** فیلترهای ویترین: پنج دسته‌ی اصلی و هر دسته‌ی تازه‌ای که کالا دارد. */
-function classicnav_extra_categories() {
-	$known = classicnav_category_keys();
-	$used  = array_column( array_filter( classicnav_items(), fn( $i ) => ! $i['archive'] ), 'category' );
-	$extra = array();
-	$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'exclude' => array( (int) get_option( 'default_product_cat' ) ) ) );
-	foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
-		$key = classicnav_category_key( $term );
-		if ( ! isset( $known[ $term->name ] ) && in_array( $key, $used, true ) ) {
-			$extra[ $key ] = $term->name;
+add_action( 'wc_ajax_cn_items', function () {
+	// phpcs:disable WordPress.Security.NonceVerification -- فقط خواندن کالاهای منتشرشده.
+	$out = '';
+	if ( isset( $_GET['ids'] ) && is_string( $_GET['ids'] ) ) {
+		$items = array();
+		foreach ( array_slice( array_unique( explode( ',', sanitize_text_field( wp_unslash( $_GET['ids'] ) ) ) ), 0, 200 ) as $code ) {
+			$item = classicnav_item( 'id', $code );
+			if ( $item ) {
+				$items[ $item['pid'] ] = $item;
+			}
+		}
+		ksort( $items );
+		foreach ( $items as $item ) {
+			$out .= sprintf( '<a class="saved-item" href="%s">%s<span>%s<small>%s</small></span><i>←</i></a>', esc_url( $item['url'] ), classicnav_thumbnail( $item, true ), esc_html( $item['name'] ), esc_html( classicnav_price_label( $item ) ) );
+		}
+	} else {
+		$query = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
+		foreach ( classicnav_items( classicnav_find( array( 'search' => $query, 'archive' => null, 'per_page' => 5, 'count' => false ) )['ids'] ) as $item ) {
+			$out .= sprintf( '<a class="search-item" href="%s"><span>%s<small>%s</small></span><strong>%s</strong></a>', esc_url( $item['url'] ), esc_html( $item['name'] ), esc_html( implode( ' · ', array_filter( array( $item['era'], $item['year'] ) ) ) ), esc_html( classicnav_price_label( $item ) ) );
 		}
 	}
-	return $extra;
-}
-
-/** گروه‌های منوی کشویی ویترین با تعداد کالا. */
-function classicnav_shop_groups() {
-	$shop   = classicnav_shop_url();
-	$stock  = array_filter( classicnav_items(), fn( $i ) => ! $i['archive'] );
-	$groups = array();
-	$labels = array( 'all' => 'همه‌ی کالاها', 'coin' => 'سکه‌ها', 'banknote' => 'اسکناس‌ها', 'medal' => 'مدال‌ها', 'set' => 'مجموعه‌ها', 'error' => 'خطای ضرب' ) + classicnav_extra_categories();
-	foreach ( $labels as $key => $title ) {
-		$count = count( array_filter( $stock, fn( $i ) => 'all' === $key || $i['category'] === $key || ( 'coin' === $key && in_array( $i['category'], array( 'set', 'error' ), true ) ) ) );
-		if ( $count ) {
-			$groups[] = array(
-				'title' => $title,
-				'count' => $count,
-				'url'   => 'all' === $key ? $shop : add_query_arg( 'category', rawurlencode( $key ), $shop ),
-			);
-		}
-	}
-	return $groups;
-}
+	// phpcs:enable
+	wp_send_json( array( 'html' => $out ) );
+} );

@@ -1,0 +1,403 @@
+<?php
+/**
+ * نمایه‌ی ویترین: برای هر کالا یک ردیف کوچک (قیمت، آرشیوی بودن، متن جست‌وجو) و مشخصه‌هایش، تا جست‌وجو، فیلتر و
+ * مرتب‌سازی در پایگاه داده انجام شود و هیچ صفحه‌ای همه‌ی کالاها را نخواند.
+ *
+ * - با ذخیره‌ی یک کالا یا ثبت سفارش، فقط ردیف همان کالا تازه می‌شود.
+ * - نمایه فقط می‌گوید «کدام کالاها و به چه ترتیبی». قیمت، موجودی و دکمه‌ی خرید همیشه از خود کالا خوانده می‌شود.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const CNS_INDEX_VERSION = 1; // با عوض شدن ساختار ردیف‌ها بالا می‌رود و همه‌ی ردیف‌ها کم‌کم تازه می‌شوند.
+
+function cns_index_table( string $name ): string {
+	return $GLOBALS['wpdb']->prefix . 'cns_' . $name;
+}
+
+function cns_index_install(): void {
+	global $wpdb;
+	$collate = $wpdb->get_charset_collate();
+	$items   = cns_index_table( 'items' );
+	$facets  = cns_index_table( 'facets' );
+	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	dbDelta( "CREATE TABLE $items (
+		product_id bigint(20) unsigned NOT NULL,
+		price decimal(19,4) DEFAULT NULL,
+		archive tinyint(1) NOT NULL DEFAULT 0,
+		photo tinyint(1) NOT NULL DEFAULT 0,
+		story tinyint(1) NOT NULL DEFAULT 0,
+		version int(10) unsigned NOT NULL DEFAULT 0,
+		search text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+		PRIMARY KEY  (product_id),
+		KEY shelf (archive,product_id),
+		KEY price (archive,price),
+		KEY story (story,product_id),
+		KEY version (version)
+	) $collate;
+	CREATE TABLE $facets (
+		product_id bigint(20) unsigned NOT NULL,
+		spec varchar(40) NOT NULL,
+		value varchar(150) NOT NULL,
+		PRIMARY KEY  (product_id,spec,value),
+		KEY spec (spec,value,product_id)
+	) $collate;" );
+	cns_index_restart();
+}
+
+/** همه‌ی ردیف‌ها کم‌کم از نو نوشته شوند؛ تا آن وقت ردیف‌های قبلی کار می‌کنند. */
+function cns_index_restart(): void {
+	$GLOBALS['wpdb']->query( 'UPDATE ' . cns_index_table( 'items' ) . ' SET version = 0' ); // phpcs:ignore WordPress.DB
+	update_option( 'cns_index_behind', 1 );
+	cns_index_moved();
+}
+// شاید وقتی افزونه خاموش بوده کالایی عوض شده باشد.
+register_activation_hook( CNS_FILE, function () {
+	if ( get_option( 'cns_setup' ) ) {
+		cns_index_restart();
+	}
+} );
+
+/* ---- متن جست‌وجو ---- */
+
+/** یک‌دست کردن نوشته: رقم لاتین، حرف کوچک، ی و ک فارسی، بدون فاصله و جداکننده. */
+function cns_search_text( $text ): string {
+	$text = cns_en_digits( mb_strtolower( (string) $text ) );
+	return strtr( preg_replace( '/[٬,\x{200C}\x{200F}\x{200E}\s]/u', '', $text ) ?? '', array( 'ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک' ) );
+}
+
+/** آیا کالا از ویترین بیرون است؟ (فروخته‌شده یا پنهان؛ صفحه و قصه‌اش می‌ماند.) */
+function cns_is_archived( WC_Product $product ): bool {
+	return CNS_SOLD === cns_status( $product ) || 'hidden' === $product->get_catalog_visibility();
+}
+
+/* ---- تازه نگه داشتن نمایه ---- */
+
+/** کالا را در نوبت تازه شدن می‌گذارد؛ با صفر، فقط نوبت را برمی‌گرداند. */
+function cns_index_queue( $id = 0 ): array {
+	static $queue = array();
+	if ( -1 === $id ) {
+		$out   = array_keys( $queue );
+		$queue = array();
+		return $out;
+	}
+	if ( (int) $id > 0 ) {
+		$queue[ (int) $id ] = true;
+	}
+	return array_keys( $queue );
+}
+
+/** ردیف‌های در نوبت را می‌نویسد: پیش از هر جست‌وجو و در پایان درخواست. */
+function cns_index_flush(): void {
+	foreach ( array_chunk( cns_index_queue( -1 ), 100 ) as $ids ) {
+		cns_index_write( $ids );
+	}
+}
+add_action( 'shutdown', 'cns_index_flush', 5 );
+
+function cns_index_write( array $ids ): void {
+	global $wpdb;
+	$items  = cns_index_table( 'items' );
+	$facets = cns_index_table( 'facets' );
+	_prime_post_caches( $ids, true, true );
+	$list   = implode( ',', array_map( 'intval', $ids ) );
+	$before = $wpdb->get_results( "SELECT product_id, archive FROM $items WHERE product_id IN ($list)", OBJECT_K ); // phpcs:ignore WordPress.DB
+	$moved  = false; // آیا چیزی به ویترین آمد یا از آن رفت؟ (شمارش منو عوض می‌شود.)
+	foreach ( $ids as $id ) {
+		// دو درخواست هم‌زمان ردیف یک کالا را با اطلاعات کهنه ننویسند.
+		$lock = $wpdb->prefix . 'cns_index_' . $id;
+		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 3)', $lock ) );
+		if ( isset( $before[ $id ] ) ) {
+			wp_cache_delete( $id, 'post_meta' );
+		}
+		$product = 'publish' === get_post_field( 'post_status', $id ) && 'product' === get_post_type( $id ) ? wc_get_product( $id ) : null;
+		if ( $product ) {
+			$price   = (float) $product->get_price();
+			$archive = cns_is_archived( $product );
+			$specs   = cns_product_specs( $product );
+			$search  = array( $product->get_name(), $product->get_sku() ? $product->get_sku() : 'cn-' . $id, $product->get_meta( '_cn_type' ), wp_strip_all_tags( $product->get_short_description() ) );
+			foreach ( wc_get_product_terms( $id, 'product_cat', array( 'fields' => 'names' ) ) as $name ) {
+				$search[] = $name;
+			}
+			$wpdb->replace( $items, array(
+				'product_id' => $id,
+				'price'      => $price > 0 ? $price : null,
+				'archive'    => (int) $archive,
+				'photo'      => (int) (bool) $product->get_image_id(),
+				'story'      => (int) ( '' !== trim( (string) $product->get_meta( '_cn_story_title' ) ) ),
+				'version'    => CNS_INDEX_VERSION,
+				'search'     => mb_substr( implode( '|', array_map( 'cns_search_text', array_merge( $search, array_values( $specs ) ) ) ), 0, 15000 ),
+			) );
+			$wpdb->delete( $facets, array( 'product_id' => $id ) );
+			foreach ( $specs as $key => $value ) {
+				// «برنج، چوب» با هر دو گزینه‌ی فیلتر پیدا می‌شود.
+				foreach ( preg_split( '/\s*[،|]\s*/u', $value, -1, PREG_SPLIT_NO_EMPTY ) as $part ) {
+					$part = trim( preg_replace( '/\s+/u', ' ', strtr( $part, array( 'ي' => 'ی', 'ك' => 'ک' ) ) ) );
+					if ( '' !== $part && mb_strlen( $part ) <= 150 ) {
+						$wpdb->replace( $facets, array( 'product_id' => $id, 'spec' => $key, 'value' => $part ) );
+					}
+				}
+			}
+			$moved = $moved || ! isset( $before[ $id ] ) || (int) $before[ $id ]->archive !== (int) $archive;
+		} elseif ( isset( $before[ $id ] ) ) {
+			$wpdb->delete( $items, array( 'product_id' => $id ) );
+			$wpdb->delete( $facets, array( 'product_id' => $id ) );
+			$moved = true;
+		}
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+	}
+	$moved && cns_index_moved();
+}
+
+/** شمارش دسته‌ها از نو حساب شود. */
+function cns_index_moved(): void {
+	update_option( 'cns_index_rev', uniqid( '', true ) );
+}
+
+// هر راهی که کالا عوض شود: فرم، ویرایش گروهی، درون‌ریزی، سفارش، لغو سفارش، REST و نوشتن مستقیم در مشخصات.
+foreach ( array( 'woocommerce_new_product', 'woocommerce_update_product', 'save_post_product', 'trashed_post', 'untrashed_post', 'deleted_post' ) as $cns_hook ) {
+	add_action( $cns_hook, fn( $id ) => cns_index_of_post( $id ) );
+}
+foreach ( array( 'woocommerce_product_set_stock', 'woocommerce_variation_set_stock' ) as $cns_hook ) {
+	add_action( $cns_hook, fn( $product ) => cns_index_queue( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() ) );
+}
+add_action( 'woocommerce_product_set_stock_status', fn( $id ) => cns_index_queue( $id ) );
+foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $cns_hook ) {
+	add_action( $cns_hook, function ( $meta, $id, $key ) {
+		if ( in_array( $key, array( '_price', '_sku', '_stock_status', '_thumbnail_id', '_product_attributes' ), true ) || 0 === strpos( (string) $key, '_cn_' ) ) {
+			cns_index_of_post( $id );
+		}
+	}, 10, 3 );
+}
+add_action( 'set_object_terms', function ( $id, $terms, $new, $taxonomy, $append, $old ) {
+	if ( in_array( $taxonomy, array( 'product_cat', 'product_visibility' ), true ) ) {
+		cns_index_of_post( $id );
+		if ( 'product_cat' === $taxonomy && array_diff( $old, $new ) + array_diff( $new, $old ) ) {
+			cns_index_moved();
+		}
+	}
+}, 10, 6 );
+
+function cns_index_of_post( $id ): void {
+	if ( 'product' === get_post_type( $id ) || in_array( current_action(), array( 'deleted_post', 'woocommerce_update_product', 'woocommerce_new_product' ), true ) ) {
+		cns_index_queue( $id );
+	}
+}
+
+/** نام یا مشخصات یک دسته عوض شد: فقط کالاهای همان دسته و زیردسته‌هایش از نو نوشته می‌شوند. */
+function cns_index_category_changed( $term_id ): void {
+	global $wpdb;
+	$in = cns_term_taxonomy_ids( (int) $term_id );
+	if ( $in ) {
+		$wpdb->query( 'UPDATE ' . cns_index_table( 'items' ) . " SET version = 0 WHERE product_id IN (SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id IN (" . implode( ',', $in ) . '))' ); // phpcs:ignore WordPress.DB
+		update_option( 'cns_index_behind', 1 );
+	}
+	cns_index_moved();
+}
+add_action( 'edited_product_cat', 'cns_index_category_changed', 50 );
+add_action( 'delete_product_cat', 'cns_index_moved', 50, 0 );
+add_action( 'created_product_cat', 'cns_index_moved', 50, 0 );
+
+/**
+ * کالاهای جامانده را تا سقف زمان داده‌شده می‌نویسد. در نصب اول و بعد از به‌روزرسانی، کار بین چند درخواست پخش می‌شود
+ * تا هیچ‌کدام از حافظه و زمان هاست بیشتر نخواهد. true یعنی چیزی جا نمانده است.
+ */
+function cns_index_catch_up( float $seconds ): bool {
+	global $wpdb;
+	if ( ! get_option( 'cns_index_behind' ) ) {
+		return true;
+	}
+	$lock = $wpdb->prefix . 'cns_index_all';
+	if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+		return false;
+	}
+	$items = cns_index_table( 'items' );
+	$end   = microtime( true ) + $seconds;
+	do {
+		// phpcs:ignore WordPress.DB
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM $wpdb->posts p LEFT JOIN $items i ON i.product_id = p.ID WHERE p.post_type = 'product' AND p.post_status = 'publish' AND (i.product_id IS NULL OR i.version <> %d) ORDER BY i.product_id IS NOT NULL, p.ID DESC LIMIT 50", CNS_INDEX_VERSION ) );
+		if ( $ids ) {
+			cns_index_write( array_map( 'intval', $ids ) );
+			cns_forget_products( $ids );
+		}
+	} while ( $ids && microtime( true ) < $end );
+	if ( ! $ids ) {
+		// ردیف کالاهایی که دیگر منتشر نیستند.
+		$gone = $wpdb->get_col( "SELECT i.product_id FROM $items i LEFT JOIN $wpdb->posts p ON p.ID = i.product_id AND p.post_status = 'publish' WHERE p.ID IS NULL" ); // phpcs:ignore WordPress.DB
+		$gone && cns_index_write( array_map( 'intval', $gone ) );
+		update_option( 'cns_index_behind', 0 );
+	} elseif ( ! wp_next_scheduled( 'cns_index_continue' ) ) {
+		wp_schedule_single_event( time() + 30, 'cns_index_continue' );
+	}
+	$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+	return ! $ids;
+}
+add_action( 'cns_index_continue', fn() => cns_index_catch_up( 20 ) );
+
+/** حافظه‌ی همین درخواست را از کالاهای خوانده‌شده خالی می‌کند تا کار روی هزاران کالا حافظه‌ی زیاد نخواهد. */
+function cns_forget_products( array $ids ): void {
+	foreach ( $ids as $id ) {
+		wp_cache_delete( $id, 'posts' );
+		wp_cache_delete( $id, 'post_meta' );
+	}
+}
+
+/** بررسی روزانه: کالایی که قیمت یا موجودی‌اش از راه نامعمول (مثلاً مستقیم در پایگاه داده) عوض شده، پیدا و درست شود. */
+function cns_index_check(): int {
+	global $wpdb;
+	$items  = cns_index_table( 'items' );
+	$lookup = $wpdb->prefix . 'wc_product_meta_lookup';
+	// phpcs:ignore WordPress.DB
+	$ids = $wpdb->get_col( "SELECT p.ID FROM $wpdb->posts p LEFT JOIN $items i ON i.product_id = p.ID LEFT JOIN $wpdb->postmeta m ON m.post_id = p.ID AND m.meta_key = '_price' LEFT JOIN $wpdb->postmeta s ON s.post_id = p.ID AND s.meta_key = '" . CNS_STATUS . "' WHERE p.post_type = 'product' AND p.post_status = 'publish' AND (i.product_id IS NULL OR COALESCE(i.price, 0) <> COALESCE(CAST(NULLIF(m.meta_value, '') AS DECIMAL(19,4)), 0) OR (s.meta_value = '" . CNS_SOLD . "') > i.archive OR (i.archive = 1 AND s.meta_value <> '" . CNS_SOLD . "')) UNION SELECT i.product_id FROM $items i LEFT JOIN $wpdb->posts p ON p.ID = i.product_id AND p.post_status = 'publish' WHERE p.ID IS NULL" );
+	foreach ( array_chunk( array_map( 'intval', $ids ), 100 ) as $some ) {
+		cns_index_write( $some );
+		cns_forget_products( $some );
+	}
+	cns_index_catch_up( 20 );
+	return count( $ids );
+}
+add_action( 'cns_index_daily', 'cns_index_check' );
+add_action( 'init', function () {
+	if ( ! wp_next_scheduled( 'cns_index_daily' ) ) {
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'cns_index_daily' );
+	}
+}, 20 );
+
+/* ---- پیدا کردن کالا ---- */
+
+/** شناسه‌ی رابطه‌ی یک دسته و همه‌ی زیردسته‌هایش، برای جست‌وجو در پایگاه داده. */
+function cns_term_taxonomy_ids( int $term_id ): array {
+	$out = array();
+	foreach ( array_merge( array( $term_id ), (array) get_term_children( $term_id, 'product_cat' ) ) as $id ) {
+		$term = get_term( $id, 'product_cat' );
+		if ( $term instanceof WP_Term ) {
+			$out[] = (int) $term->term_taxonomy_id;
+		}
+	}
+	return $out;
+}
+
+/** شرط‌های مشترک جست‌وجو و گزینه‌های فیلتر. */
+function cns_find_where( array $a ): string {
+	global $wpdb;
+	$where = array( "p.post_status = 'publish'" );
+	if ( null !== $a['archive'] ) {
+		$where[] = 'i.archive = ' . (int) $a['archive'];
+	}
+	foreach ( array( 'photo', 'story' ) as $flag ) {
+		if ( $a[ $flag ] ) {
+			$where[] = "i.$flag = 1";
+		}
+	}
+	if ( $a['priced'] ) {
+		$where[] = 'i.price IS NOT NULL';
+	}
+	if ( $a['term'] || $a['tt'] ) {
+		$in      = $a['tt'] ? array_map( 'intval', $a['tt'] ) : cns_term_taxonomy_ids( (int) $a['term'] );
+		$where[] = $in ? "i.product_id IN (SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id IN (" . implode( ',', $in ) . '))' : '1=0';
+	}
+	foreach ( cns_search_words( $a['search'] ) as $word ) {
+		$where[] = $wpdb->prepare( 'i.search LIKE %s', '%' . $wpdb->esc_like( $word ) . '%' );
+	}
+	if ( null !== $a['min'] ) {
+		$where[] = $wpdb->prepare( 'i.price >= %f', $a['min'] );
+	}
+	if ( null !== $a['max'] ) {
+		$where[] = $wpdb->prepare( 'i.price <= %f', $a['max'] );
+	}
+	foreach ( $a['specs'] as $key => $value ) {
+		$where[] = $wpdb->prepare( 'EXISTS (SELECT 1 FROM ' . cns_index_table( 'facets' ) . ' f WHERE f.product_id = i.product_id AND f.spec = %s AND f.value = %s)', $key, $value ); // phpcs:ignore WordPress.DB
+	}
+	return implode( ' AND ', $where );
+}
+
+function cns_search_words( string $query ): array {
+	$words = preg_split( '/\s+/u', trim( mb_substr( $query, 0, 100 ) ), 8, PREG_SPLIT_NO_EMPTY );
+	return array_values( array_unique( array_filter( array_map( 'cns_search_text', $words ? $words : array() ), 'strlen' ) ) );
+}
+
+/**
+ * کالاهای یک صفحه از نتیجه.
+ *
+ * @param array $args term (دسته با زیردسته‌ها), tt (رابطه‌های برچسب یا برند), search, specs [کلید => مقدار], min, max, archive (0، 1 یا null برای هر دو), photo, story, priced,
+ *                    sort (featured، new، low، high)، per_page، page،
+ *                    span (چند صفحه پشت سر هم یک‌جا).
+ * @return array{ids:int[],total:int,pages:int}
+ */
+function cns_find( array $args ): array {
+	global $wpdb;
+	$a = $args + array( 'term' => 0, 'tt' => array(), 'search' => '', 'specs' => array(), 'min' => null, 'max' => null, 'archive' => 0, 'photo' => false, 'story' => false, 'priced' => false, 'sort' => 'featured', 'per_page' => 24, 'page' => 1, 'span' => 1, 'count' => true );
+	cns_index_flush();
+	cns_index_catch_up( 5 );
+
+	$orders = array(
+		'featured' => 'p.menu_order, i.product_id',
+		'new'      => 'i.product_id DESC',
+		'low'      => 'i.price IS NULL, i.price, i.product_id',
+		'high'     => 'i.price IS NULL, i.price DESC, i.product_id',
+	);
+	$order = $orders[ $a['sort'] ] ?? $orders['featured'];
+	$whole = cns_search_text( $a['search'] );
+	if ( '' !== $whole && 'featured' === $a['sort'] ) {
+		// اول کالایی که خود عبارت را دارد، بعد کالایی که فقط کلمه‌هایش را دارد.
+		$order = $wpdb->prepare( 'i.search LIKE %s DESC, ', '%' . $wpdb->esc_like( $whole ) . '%' ) . $order;
+	}
+	$from  = cns_index_table( 'items' ) . " i JOIN $wpdb->posts p ON p.ID = i.product_id WHERE " . cns_find_where( $a );
+	$per   = max( 1, (int) $a['per_page'] );
+	$start = ( max( 1, (int) $a['page'] ) - 1 ) * $per;
+	$take  = $per * max( 1, (int) $a['span'] );
+	// phpcs:disable WordPress.DB -- همه‌ی مقدارها در cns_find_where امن شده‌اند.
+	$ids   = array_map( 'intval', $wpdb->get_col( "SELECT i.product_id FROM $from ORDER BY $order LIMIT $start, $take" ) );
+	$total = ! $a['count'] ? count( $ids ) : ( count( $ids ) < $take && ( $ids || ! $start ) ? $start + count( $ids ) : (int) $wpdb->get_var( "SELECT COUNT(*) FROM $from" ) );
+	// phpcs:enable
+	return array( 'ids' => $ids, 'total' => $total, 'pages' => (int) ceil( $total / $per ) );
+}
+
+/**
+ * گزینه‌های فیلتر: برای هر مشخصه، مقدارهایی که واقعاً در کالاهای موجود همین دسته هستند، به ترتیب افزوده شدن کالا.
+ *
+ * @return array<string,string[]>
+ */
+function cns_find_options( array $keys, array $args ): array {
+	global $wpdb;
+	if ( ! $keys ) {
+		return array();
+	}
+	$a     = $args + array( 'term' => 0, 'tt' => array(), 'search' => '', 'specs' => array(), 'min' => null, 'max' => null, 'archive' => 0, 'photo' => false, 'story' => false, 'priced' => false );
+	$in    = implode( ',', array_map( fn( $key ) => $wpdb->prepare( '%s', $key ), $keys ) );
+	$found = $wpdb->get_results( 'SELECT o.spec, o.value, MIN(o.product_id) first FROM ' . cns_index_table( 'facets' ) . ' o JOIN ' . cns_index_table( 'items' ) . " i ON i.product_id = o.product_id JOIN $wpdb->posts p ON p.ID = i.product_id WHERE o.spec IN ($in) AND " . cns_find_where( $a ) . ' GROUP BY o.spec, o.value ORDER BY first' ); // phpcs:ignore WordPress.DB
+	$out   = array_fill_keys( $keys, array() );
+	foreach ( $found as $row ) {
+		if ( count( $out[ $row->spec ] ) < 200 ) {
+			$out[ $row->spec ][] = $row->value;
+		}
+	}
+	return $out;
+}
+
+/** تعداد کالای موجود در هر دسته، با زیردسته‌ها: [شناسه‌ی دسته => تعداد]؛ کلید صفر یعنی همه‌ی ویترین. */
+function cns_category_counts(): array {
+	global $wpdb;
+	static $now = null;
+	cns_index_flush();
+	cns_index_catch_up( 5 );
+	$rev = (string) get_option( 'cns_index_rev', '' );
+	if ( $now && $now['rev'] === $rev ) {
+		return $now['counts'];
+	}
+	$now = get_option( 'cns_index_counts' );
+	if ( is_array( $now ) && $now['rev'] === $rev ) {
+		return $now['counts'];
+	}
+	$sets = array();
+	$rows = $wpdb->get_results( 'SELECT i.product_id id, tt.term_id term FROM ' . cns_index_table( 'items' ) . " i JOIN $wpdb->posts p ON p.ID = i.product_id AND p.post_status = 'publish' LEFT JOIN ($wpdb->term_relationships r JOIN $wpdb->term_taxonomy tt ON tt.term_taxonomy_id = r.term_taxonomy_id AND tt.taxonomy = 'product_cat') ON r.object_id = i.product_id WHERE i.archive = 0", ARRAY_N ); // phpcs:ignore WordPress.DB
+	foreach ( $rows as [ $id, $term ] ) {
+		$sets[0][ $id ] = 1;
+		foreach ( $term ? array_merge( array( (int) $term ), get_ancestors( (int) $term, 'product_cat', 'taxonomy' ) ) : array() as $t ) {
+			$sets[ $t ][ $id ] = 1;
+		}
+	}
+	$now = array( 'rev' => $rev, 'counts' => array_map( 'count', $sets ) );
+	update_option( 'cns_index_counts', $now );
+	return $now['counts'];
+}

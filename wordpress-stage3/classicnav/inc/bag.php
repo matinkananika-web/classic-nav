@@ -10,8 +10,7 @@ function classicnav_bag() {
 	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 		return array();
 	}
-	$pids = array_column( WC()->cart->get_cart(), 'product_id' );
-	return array_values( array_map( fn( $i ) => $i['id'], array_filter( classicnav_items(), fn( $i ) => in_array( $i['pid'], $pids, true ) ) ) );
+	return array_values( array_filter( array_map( fn( $pid ) => classicnav_item( 'pid', $pid )['id'] ?? '', array_unique( array_column( WC()->cart->get_cart(), 'product_id' ) ) ) ) );
 }
 
 /** تعداد یک کالا در سبد؛ صفر یعنی در سبد نیست. */
@@ -31,14 +30,15 @@ function classicnav_basket() {
 		return classicnav_hook_html( 'woocommerce_cart_is_empty' ) . sprintf( '<p>سبد خرید خالی است.</p><a data-empty-shop href="%s">ادامه خرید از ویترین</a>', esc_url( classicnav_shop_url() ) );
 	}
 	$html  = classicnav_hook_html( 'woocommerce_before_cart' ) . classicnav_hook_html( 'woocommerce_before_cart_table' ) . classicnav_hook_html( 'woocommerce_before_cart_contents' );
+	classicnav_prime( array_column( $cart->get_cart(), 'product_id' ) );
 	foreach ( $cart->get_cart() as $key => $row ) {
 		$item = classicnav_item( 'pid', $row['product_id'] );
 		if ( ! $item ) {
 			continue;
 		}
 		$html .= sprintf(
-			'<div class="item">%s<div><a href="%s">%s</a>%s<br><span>%s عدد · %s</span>%s</div><button class="remove" data-remove="%s" aria-label="%s">حذف</button></div>',
-			$item['photos'] ? '<img alt="" src="' . esc_url( $item['photos'][0]['small'] ) . '">' : '',
+			'<div class="item">%s<div><a href="%s">%s</a>%s<br><span>%s عدد · %s</span>%s</div><button class="remove" data-remove="%s" data-title="%s" aria-label="%s">حذف</button></div>',
+			$item['thumb'] ? '<img alt="" src="' . esc_url( $item['thumb'] ) . '">' : '',
 			esc_url( $item['url'] ),
 			esc_html( $item['name'] ),
 			classicnav_hook_html( 'woocommerce_after_cart_item_name', $row, $key ),
@@ -46,6 +46,7 @@ function classicnav_basket() {
 			esc_html( classicnav_money( $row['data']->get_price() ) ),
 			classicnav_quantity( $item, $row['quantity'] ),
 			esc_attr( $item['id'] ),
+			esc_attr( $item['name'] ),
 			esc_attr( 'حذف ' . $item['name'] )
 		);
 	}
@@ -85,7 +86,7 @@ add_action( 'wc_ajax_cn_bag', function () {
 	} elseif ( $item && 'add' === $op ) {
 		$ok = in_array( $item['id'], classicnav_bag(), true ) || ( $item['checkout'] && apply_filters( 'woocommerce_add_to_cart_validation', true, $item['pid'], $qty ) && $cart->add_to_cart( $item['pid'], $qty ) );
 	} elseif ( $item && 'set' === $op ) {
-		// موجودی از خود پایگاه داده خوانده می‌شود، نه از فهرست نگه‌داشته‌شده.
+		// موجودی از خود پایگاه داده خوانده می‌شود، همین لحظه.
 		$product = wc_get_product( $item['pid'] );
 		if ( $product && $product->is_purchasable() && $product->has_enough_stock( $qty ) && ( 1 === $qty || ! $product->is_sold_individually() ) ) {
 			foreach ( $cart->get_cart() as $key => $row ) {

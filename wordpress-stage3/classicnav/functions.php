@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '2.3.0' );
+define( 'CLASSICNAV_VERSION', '2.4.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';
@@ -46,9 +46,10 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_style( 'classicnav-white', classicnav_asset( 'white.css' ), array( 'classicnav-site' ), $v );
 	$defer = array( 'strategy' => 'defer', 'in_footer' => true );
 	wp_enqueue_script( 'classicnav', classicnav_asset( 'theme.js' ), array(), $v, $defer );
-	wp_add_inline_script( 'classicnav', 'window.CLASSIC_NAV_PRODUCTS=' . wp_json_encode( classicnav_items_for_browser(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ) . ';window.CLASSIC_NAV=' . wp_json_encode( array(
+	wp_add_inline_script( 'classicnav', 'window.CLASSIC_NAV=' . wp_json_encode( array(
 		'bag'      => classicnav_bag(),
 		'ajax'     => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( 'cn_bag' ) : '',
+		'items'    => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( 'cn_items' ) : '',
 		'shop'     => classicnav_shop_url(),
 		'checkout' => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
 	), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );

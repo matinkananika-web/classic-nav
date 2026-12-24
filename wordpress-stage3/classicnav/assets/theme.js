@@ -1,15 +1,9 @@
 // رفتار صفحه‌ها؛ برگرفته از site.js سایت اصلی. ساختار صفحه را وردپرس می‌سازد و اینجا فقط زنده می‌شود.
 (() => {
-  const products = window.CLASSIC_NAV_PRODUCTS || [];
+  const config = window.CLASSIC_NAV || {};
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const money = n => new Intl.NumberFormat('fa-IR').format(n);
-  const normalize = value => value.toLocaleLowerCase('fa-IR')
-    .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
-    .replace(/[٬,‌\s]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
-  const searchText = product => normalize([
-    product.name, product.ruler, product.era, product.year, product.serial, product.type, product.description, product.id
-  ].join(' '));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function animate(element, frames, options) {
     if (!reduceMotion.matches) return element?.animate?.(frames, options);
@@ -24,111 +18,115 @@
     catch { /* Saving is optional if browser storage is disabled. */ }
   };
 
-  const availablePrice = p => Number.isFinite(p.price) && p.price > 0;
-  const priceLabel = p => p.archive ? 'آرشیو' : availablePrice(p) ? `${money(p.price)} تومان` : 'استعلام قیمت';
-  function thumbnail(product, decorative = false) {
-    if (product.thumb) return `<img class="collectible-image product-photo" src="${product.thumb}" alt="${decorative ? '' : product.name}" loading="lazy" decoding="async">`;
-    return '<span class="collectible-image missing-photo">عکس در دسترس نیست</span>';
+  // صفحه را سرور می‌سازد؛ اینجا فقط بخش‌های data-part بدون بارگذاری دوباره عوض می‌شوند. اگر نشد، همان نشانی باز می‌شود.
+  async function fetchPart(url, pages = 1, signal) {
+    const address = new URL(url, location.href);
+    address.searchParams.set('cn_part', '1');
+    if (pages > 1) address.searchParams.set('cn_pages', pages);
+    const response = await fetch(address, { credentials: 'same-origin', signal });
+    if (!response.ok) throw Error();
+    return $('main', new DOMParser().parseFromString(await response.text(), 'text/html'));
   }
-  const shop = $('[data-shop-grid]');
-  if (shop) {
-    const url = new URL(location.href);
-    const buttons = $$('[data-filter]');
-    let activeFilter = buttons.find(b => b.dataset.filter === (url.searchParams.get('category') || shop.dataset.category))?.dataset.filter || 'all';
-    const inGroup = category => activeFilter === 'all' || category === activeFilter || (activeFilter === 'coin' && ['set','error'].includes(category));
-    const sort = $('#sort-products');
-    const queryInput = $('[data-catalog-search]');
-    const eraFilter = $('[data-era-filter]');
-    const rulerFilter = $('[data-ruler-filter]');
-    const minInput = $('[data-price-min]');
-    const maxInput = $('[data-price-max]');
-    const resultCount = $('[data-result-count]');
-    function selectGroup(era) {
-      const eras = [...new Set(products.filter(p=>inGroup(p.category)).map(p=>p.era))];
-      eraFilter.replaceChildren(new Option('همه‌ی دوره‌ها','all'), ...eras.map(e=>new Option(e,e)));
-      eraFilter.value = eras.includes(era) ? era : 'all';
-      buttons.forEach(b=>{
-        const current = b.dataset.filter === activeFilter;
-        b.classList.toggle('active',current);
-        b.setAttribute('aria-pressed',String(current));
-      });
+  const part = (name, root = document) => $(`[data-part="${name}"]`, root);
+  const swap = (name, next) => { const now = part(name); if (now && part(name, next)) now.replaceChildren(...part(name, next).childNodes); };
+  const cardsChanged = () => { refreshSaved(); document.dispatchEvent(new Event('cn-cards')); };
+
+  // «نمایش بیشتر» در ویترین و قصه‌ها
+  const grid = part('grid');
+  if (grid) {
+    // با «عقب» برگشتن، همان تعداد کالا و همان جای صفحه را برمی‌گرداند.
+    if (history.state?.cnPages > 1) {
+      const { cnPages, cnY } = history.state;
+      fetchPart(location.href, cnPages).then(next => {
+        swap('grid', next); swap('more', next); cardsChanged();
+        scrollTo({ top: cnY || 0, behavior: 'instant' });
+      }).catch(() => {});
     }
-    function selectRulers(selected) {
-      const rulers = [...new Set(products.filter(p => !p.archive && inGroup(p.category) && (eraFilter.value === 'all' || p.era === eraFilter.value)).map(p => p.ruler).filter(Boolean))];
-      rulerFilter.replaceChildren(new Option('همهٔ شاهان', 'all'), ...rulers.map(r => new Option(r, r)));
-      rulerFilter.value = rulers.includes(selected) ? selected : 'all';
-    }
-    selectGroup(url.searchParams.get('era'));
-    selectRulers(url.searchParams.get('ruler'));
-    for (const [key,field] of Object.entries({q:queryInput,min:minInput,max:maxInput,sort})) {
-      if(url.searchParams.has(key)) field.value = url.searchParams.get(key);
-    }
-    let previousResults = '';
-    function arrange() {
-      const direction = sort?.value || 'featured';
-      const query = normalize(queryInput.value);
-      const era = eraFilter?.value || 'all';
-      const minimum = minInput?.value === '' ? 0 : Number(minInput.value);
-      const maximum = maxInput?.value === '' ? Infinity : Number(maxInput.value);
-      for(const [key,value] of Object.entries({category:activeFilter,era,ruler:rulerFilter.value,q:queryInput.value,min:minInput.value,max:maxInput.value,sort:direction})) {
-        if(!value || (key==='sort' && value==='featured') || (['category','era','ruler'].includes(key) && value==='all')) url.searchParams.delete(key);
-        else url.searchParams.set(key,value);
-      }
-      if(location.href!==url.href) history.replaceState(null,'',url);
-      try { sessionStorage.setItem('classic-nav-shop', url.search); } catch { /* Optional. */ }
-      const currentOrder = $$('.product-card', shop);
-      const cards = [...currentOrder];
-      cards.sort((a, b) => direction !== 'featured' && (a.dataset.price === 'null' || b.dataset.price === 'null')
-        ? Number(a.dataset.price === 'null') - Number(b.dataset.price === 'null')
-        : direction === 'low' ? Number(a.dataset.price) - Number(b.dataset.price) : direction === 'high' ? Number(b.dataset.price) - Number(a.dataset.price) : products.findIndex(p => p.id === a.querySelector('[data-save]').dataset.save) - products.findIndex(p => p.id === b.querySelector('[data-save]').dataset.save));
-      cards.forEach(el => {
-        const matches = inGroup(el.dataset.category)
-          && (!query || el.dataset.name.includes(query))
-          && (era === 'all' || el.dataset.era === era)
-          && (rulerFilter.value === 'all' || el.dataset.ruler === rulerFilter.value)
-          && ((minInput.value === '' && maxInput.value === '') ||
-            (el.dataset.price !== 'null' && Number(el.dataset.price) >= minimum && Number(el.dataset.price) <= maximum));
-        el.hidden = !matches;
-      });
-      if (cards.some((card, index) => card !== currentOrder[index])) shop.append(...cards);
-      const visible = cards.filter(card => !card.hidden);
-      const resultKey = visible.map(card => $('[data-save]', card).dataset.save).join(',');
-      if (resultKey !== previousResults) {
-        animate(shop, [{ opacity: .8 }, { opacity: 1 }], 180);
-        previousResults = resultKey;
-      }
-      const count = visible.length;
-      const extra = [era !== 'all', rulerFilter.value !== 'all', minInput.value !== '' || maxInput.value !== ''].filter(Boolean).length;
-      const filterCount = $('[data-filter-count]');
-      if (filterCount) filterCount.textContent = extra ? ` (${money(extra)})` : '';
-      $('[data-clear]').hidden = !extra && activeFilter === 'all' && !queryInput.value;
-      if (resultCount) resultCount.textContent = minimum > maximum ? "حداقل قیمت باید کمتر از حداکثر یا برابر با آن باشد." : `${money(count)} کالا`;
-      const empty = $('[data-empty]'); if (empty) empty.hidden = count > 0;
-    }
-    buttons.forEach(button => button.addEventListener('click', () => {
-      activeFilter = button.dataset.filter;
-      selectGroup(eraFilter.value);
-      selectRulers(rulerFilter.value);
-      arrange();
-    }));
-    $('[data-clear]').addEventListener('click',()=>{
-      activeFilter='all';
-      queryInput.value=minInput.value=maxInput.value='';
-      sort.value='featured';
-      selectGroup('all');
-      selectRulers('all');
-      arrange();
+    addEventListener('pagehide', () => { if (history.state?.cnPages > 1) history.replaceState({ ...history.state, cnY: scrollY }, ''); });
+    document.addEventListener('click', async event => {
+      const more = event.target.closest('[data-more]');
+      if (!more || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      if (more.hasAttribute('aria-busy')) return;
+      more.setAttribute('aria-busy', 'true');
+      try {
+        const next = await fetchPart(more.href);
+        if (!more.isConnected) return; // در این فاصله فیلتر عوض شده است.
+        const cards = [...part('grid', next).children];
+        grid.append(...cards);
+        swap('more', next);
+        history.replaceState({ ...history.state, cnPages: (history.state?.cnPages || 1) + 1 }, '');
+        cardsChanged();
+        cards.forEach(card => animate(card, [{ opacity: 0 }, { opacity: 1 }], 260));
+        $('a', cards[0])?.focus({ preventScroll: true });
+      } catch { location.href = more.href; }
     });
-    sort?.addEventListener('change', arrange);
+  }
+
+  // دسته، جست‌وجو، فیلتر و مرتب‌سازی ویترین
+  const form = $('[data-shop-form]');
+  if (form) {
+    const queryInput = $('[data-catalog-search]');
+    const remember = () => { try { sessionStorage.setItem('classic-nav-shop', location.pathname + location.search); } catch { /* Optional. */ } };
+    remember();
+    let request, timer;
+    async function show(url, { category = false } = {}) {
+      clearTimeout(timer);
+      request?.abort();
+      const mine = request = new AbortController();
+      grid.setAttribute('aria-busy', 'true');
+      try {
+        const next = await fetchPart(url, 1, mine.signal);
+        const focused = form.contains(document.activeElement) && document.activeElement.name;
+        ['title', 'used', 'selects', 'before', 'count', 'clear', 'grid', 'more'].forEach(name => swap(name, next));
+        $('[data-empty]').hidden = $('[data-empty]', next).hidden;
+        const links = $$('.filter', next);
+        $$('.filter').forEach((link, i) => {
+          const on = links[i]?.classList.contains('active');
+          link.classList.toggle('active', on);
+          on ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current');
+        });
+        form.action = $('[data-shop-form]', next).action;
+        if (category) for (const name of ['q', 'min', 'max', 'sort']) form.elements[name].value = $('[data-shop-form]', next).elements[name].value;
+        if (focused && !form.contains(document.activeElement)) form.elements[focused]?.focus();
+        document.title = next.dataset.title;
+        history[category ? 'pushState' : 'replaceState'](null, '', url);
+        remember();
+        cardsChanged();
+        animate(grid, [{ opacity: .8 }, { opacity: 1 }], 180);
+      } catch (error) {
+        if (error.name !== 'AbortError') location.href = url;
+      } finally {
+        if (request === mine) grid.removeAttribute('aria-busy');
+      }
+    }
+    function address() {
+      const url = new URL(form.action);
+      for (const [name, value] of new FormData(form)) if (value.trim()) url.searchParams.set(name, value.trim());
+      return url.href;
+    }
+    const typed = event => { if (event.target.matches('input')) { clearTimeout(timer); timer = setTimeout(() => show(address()), 300); } };
+    form.addEventListener('input', typed);
+    form.addEventListener('change', event => {
+      if (event.target.matches('[data-subcategory]')) show(event.target.value, { category: true });
+      else if (event.target.matches('select')) show(address());
+    });
+    form.addEventListener('submit', event => { event.preventDefault(); show(address()); });
+    $('.filters').addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      // جست‌وجو، بازه‌ی قیمت و ترتیب با رفتن به دسته‌ی دیگر می‌مانند؛ فیلترهای خود دسته نه.
+      const url = new URL(link.href);
+      for (const name of ['q', 'min', 'max', 'sort']) if (form.elements[name].value.trim()) url.searchParams.set(name, form.elements[name].value.trim());
+      for (const name of ['era', 'ruler']) if (form.elements[name]?.value) url.searchParams.set(name, form.elements[name].value);
+      show(url.href, { category: true });
+    });
+    $('.catalog-status').addEventListener('click', event => { if (event.target.closest('[data-clear]')) show(form.dataset.home, { category: true }); });
+    addEventListener('popstate', () => location.reload());
     const more = $('.catalog-more');
-    document.addEventListener('click', event => { if (more?.open && !more.contains(event.target)) more.open = false; });
-    more?.addEventListener('keydown', event => { if (event.key === 'Escape') { more.open = false; $('summary', more).focus(); } });
-    queryInput?.addEventListener('input', arrange);
-    eraFilter.addEventListener('change', () => { selectRulers(rulerFilter.value); arrange(); });
-    rulerFilter.addEventListener('change', arrange);
-    minInput?.addEventListener('input', arrange);
-    maxInput?.addEventListener('input', arrange);
-    arrange();
+    document.addEventListener('click', event => { if (more.open && event.target.isConnected && !more.contains(event.target)) more.open = false; });
+    more.addEventListener('keydown', event => { if (event.key === 'Escape') { more.open = false; $('summary', more).focus(); } });
   }
 
   // گالری صفحه‌ی کالا
@@ -179,8 +177,6 @@
       button.classList.toggle('is-saved', on); button.setAttribute('aria-pressed', String(on));
       button.setAttribute('aria-label', `${on ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها`);
     });
-    const area = $('[data-saved-results]');
-    if (area) area.innerHTML = products.filter(p => saved.has(p.id)).map(p => `<a class="saved-item" href="${p.url}">${thumbnail(p, true)}<span>${p.name}<small>${priceLabel(p)}</small></span><i>←</i></a>`).join('') || '<p class="dialog-empty">هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.</p>';
   }
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-save]');
@@ -188,18 +184,35 @@
   });
   refreshSaved();
 
+  // جست‌وجو و علاقه‌مندی‌ها: فقط همان چند کالا، وقتی پنجره باز می‌شود از سرور می‌آیند.
+  const fill = async (area, params, empty, signal) => {
+    try {
+      const response = await fetch(`${config.items}&${new URLSearchParams(params)}`, { credentials: 'same-origin', signal });
+      if (!response.ok) throw Error();
+      area.innerHTML = (await response.json()).html || `<p class="dialog-empty">${empty}</p>`;
+    } catch (error) {
+      if (error.name !== 'AbortError') area.innerHTML = '<p class="dialog-empty">پاسخ فروشگاه دریافت نشد. دوباره تلاش کنید.</p>';
+    }
+  };
   const searchDialog = $('[data-search-dialog]');
   const searchInput = $('[data-search-input]');
   const searchResults = $('[data-search-results]');
-  function renderSearch(query = '') {
-    const q = normalize(query);
-    const hits = products.filter(p => searchText(p).includes(q)).slice(0, 5);
-    if (searchResults) searchResults.innerHTML = hits.map(p => `<a class="search-item" href="${p.url}"><span>${p.name}<small>${p.era} · ${p.year}</small></span><strong>${priceLabel(p)}</strong></a>`).join('') || '<p class="dialog-empty">کالایی با این عبارت پیدا نشد.</p>';
+  let searching, searchTimer;
+  function renderSearch(delay = 0) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      searching?.abort();
+      searching = new AbortController();
+      fill(searchResults, { q: searchInput.value.trim() }, 'کالایی با این عبارت پیدا نشد.', searching.signal);
+    }, delay);
   }
-  $('[data-open-search]')?.addEventListener('click', () => { renderSearch(searchInput.value); searchDialog.showModal(); searchInput.focus(); });
-  searchInput?.addEventListener('input', () => renderSearch(searchInput.value));
+  $('[data-open-search]')?.addEventListener('click', () => { renderSearch(); searchDialog.showModal(); searchInput.focus(); });
+  searchInput?.addEventListener('input', () => renderSearch(250));
   const savedDialog = $('[data-saved-dialog]');
-  $('[data-open-saved]')?.addEventListener('click', () => { refreshSaved(); savedDialog?.showModal(); });
+  $('[data-open-saved]')?.addEventListener('click', () => {
+    fill($('[data-saved-results]'), { ids: [...saved].join(',') }, 'هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.');
+    savedDialog?.showModal();
+  });
   for (const dialog of [searchDialog, savedDialog]) dialog?.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
   $('[data-menu-toggle]')?.addEventListener('click', event => {
@@ -235,7 +248,7 @@
 
 // سبد خرید: همان سبد ووکامرس است؛ دکمه‌ها فوری واکنش نشان می‌دهند و سرور پشت صحنه ثبت می‌کند.
 ;(() => {
-  const products = window.CLASSIC_NAV_PRODUCTS || [], config = window.CLASSIC_NAV || {};
+  const config = window.CLASSIC_NAV || {};
   const el = id => document.getElementById(id);
   const digits = s => s.replace(/[۰-۹٠-٩]/g, c => c.charCodeAt(0) % 16);
   const badge = el('bagCount'), feedback = el('bagMessage'), announcement = el('bagAnnouncement');
@@ -303,8 +316,8 @@
   }
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-buy]');
-    const product = products.find(item => item.checkout && item.id === button?.dataset.buy);
-    if (!product) return;
+    if (!button) return;
+    const product = { id: button.dataset.buy, name: button.dataset.title };
     if (bag.includes(product.id)) { tell(`${product.name} در سبد خرید است.`, button); return; }
     bag = [...bag, product.id];
     count(true);
@@ -318,6 +331,7 @@
     document.querySelector('.bag')?.focus();
   });
   count();
+  document.addEventListener('cn-cards', () => count());
   // برگشت با دکمه‌ی «عقب» مرورگر صفحه‌ی قدیمی را نشان می‌دهد؛ تازه شود تا سبد درست باشد.
   addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
@@ -326,7 +340,7 @@
   let shopUrl = config.shop;
   try {
     const search = sessionStorage.getItem('classic-nav-shop');
-    if (search?.startsWith('?') && !shopUrl.includes('?')) shopUrl += search;
+    if (search?.startsWith('/') && !search.startsWith('//')) shopUrl = search;
   } catch { /* Optional. */ }
   document.querySelector('[data-continue-shopping]').href = shopUrl;
   const notify = message => { el('notice').textContent = message; };
@@ -363,7 +377,6 @@
     const button = event.target.closest('[data-remove]');
     if (!button) return;
     const index = [...basket.querySelectorAll('[data-remove]')].indexOf(button);
-    const product = products.find(item => item.id === button.dataset.remove);
     button.disabled = true;
     try {
       const result = await send('remove', button.dataset.remove);
@@ -375,7 +388,7 @@
       const buttons = basket.querySelectorAll('[data-remove]');
       (buttons[Math.min(index, buttons.length - 1)] || basket.querySelector('[data-empty-shop]'))?.focus();
       play(basket, [{ opacity: .75 }, { opacity: 1 }], 170);
-      announce(`${product?.name || 'کالا'} از سبد حذف شد. ${total()} کالا در سبد خرید.`);
+      announce(`${button.dataset.title || 'کالا'} از سبد حذف شد. ${total()} کالا در سبد خرید.`);
     } catch { button.disabled = false; notify('تغییر سبد ذخیره نشد. دوباره تلاش کنید.'); }
   });
 

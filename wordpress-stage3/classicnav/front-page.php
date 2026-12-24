@@ -4,7 +4,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-$new  = array_reverse( array_slice( array_filter( classicnav_items(), fn( $i ) => ! $i['archive'] && $i['price'] && $i['photos'] ), -8 ) );
+$new  = classicnav_new_items( 8 );
 $reza = classicnav_item( 'id', 'coin-reza' );
 $link = fn( $id ) => classicnav_item( 'id', $id )['url'] ?? classicnav_shop_url();
 get_header();
