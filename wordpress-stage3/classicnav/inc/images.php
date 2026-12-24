@@ -41,6 +41,9 @@ add_filter( 'image_editor_output_format', function ( $formats ) {
 	return $formats;
 } );
 
+// «نمای بزرگ» نسخه‌ی ۲۵۶۰ پیکسلی را باز می‌کند؛ این یکی با کیفیت بالاتر ساخته می‌شود تا نوشته و جزئیات ریز بماند.
+add_filter( 'wp_editor_set_quality', fn( $quality, $mime, $size = array() ) => max( (int) ( $size['width'] ?? 0 ), (int) ( $size['height'] ?? 0 ) ) > 2000 ? max( 92, (int) $quality ) : $quality, 10, 3 );
+
 /** ویژگی‌های عکس بزرگ: مرورگر از میان اندازه‌ها، آنی را می‌گیرد که به صفحه می‌خورد. */
 function classicnav_large_photo( array $photo ): string {
 	$large = wp_get_attachment_image_url( $photo['id'], 'large' );
