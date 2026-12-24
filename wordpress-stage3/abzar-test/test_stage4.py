@@ -47,10 +47,13 @@ def home():
         ok(f'طرح {name}: هیچ فایل موزه‌ای در صفحه‌ی اصلی نیست',not re.search(r'coin-scene/(film|scene)\.js|coin-scene/(relief|normal|height)',t) and 'data-film' not in t)
         ok(f'طرح {name}: نوار پایین فقط در B',('class="cn-dock"' in t or 'cn-dock' in t)==(name=='b'))
         cards=re.findall(r'<article class="product-card.*?</article>',part(t,'tray') if name=='a' else re.search(r'<section class="cn-band wrap" id="new".*?</section>',t,re.S)[0],re.S)
-        ok(f'طرح {name}: حداکثر ۸ کالای تازه، با ذخیره و وضعیت',1<=len(cards)<=8 and all('data-save' in c or 'save' in c for c in cards) and all(re.search('موجود|استعلام',c) for c in cards),(len(cards),cards[:1]))
+        ok(f'طرح {name}: زبانه‌ی «تازه‌ها» در ویترین منتخب فقط در A',('id="tab-fresh"' in t)==(name=='a') and 'id="tab-picks"' in t and 'id="tab-single"' in t)
+        ok(f'طرح {name}: تعداد کالای تازه (A تا ۸، B چهار)، با ذخیره و وضعیت',(1<=len(cards)<=8 if name=='a' else len(cards)==4) and all('data-save' in c or 'save' in c for c in cards) and all(re.search('موجود|استعلام',c) for c in cards),(len(cards),cards[:1]))
         ok(f'طرح {name}: عنوان‌ها و شناسه‌ها یکتا',len(re.findall('<h1',t))==1 and not [x for x in set(re.findall(r' id="([^"]+)"',t)) if len(re.findall(f' id="{re.escape(x)}"',t))>1],[x for x in set(re.findall(r' id="([^"]+)"',t)) if len(re.findall(f' id="{re.escape(x)}"',t))>1])
         ok(f'طرح {name}: موزه در منوی اصلی',re.search(r'<nav.*?/museum/.*?</nav>',t,re.S))
         ok(f'طرح {name}: برگه‌ی منتشرنشده در «پیش از خرید» نیست','/buying/' in t and '/shipping/' not in t and '/returns/' not in t)
+    publish('b'); wp('global $wpdb;$wpdb->query("UPDATE $wpdb->postmeta SET meta_value=\'no\' WHERE meta_key=\'_cn_stock_confirmed\'");wp_cache_flush();'); one=re.search(r'<section class="cn-band wrap" data-tabs.*?</section>',get('/').text,re.S)[0]
+    ok('ویترین منتخب با یک فهرست: بدون زبانه‌ی تنها','role="tab"' not in one and 'picks-title' in one and one.count('<article')>=1,one[:300]); reset(); setup(); publish('b'); t=get('/').text
     cats=part(t,'cn-shelves'); ok('دسته‌ی بی‌کالا در صفحه نیست',cats and not re.search('عتیقه|صنایع|هنری',cats),cats[:300])
     for u in ('/shop/','/about/','/?p=%d'%P['COIN-REZA']['id']): ok('نوار پایین در '+u,'cn-dock' in get(u).text)
     ok('نوار پایین در سبد و پرداخت نیست','cn-dock' not in get('/cart/').text and 'cn-dock' not in get('/checkout/').text)

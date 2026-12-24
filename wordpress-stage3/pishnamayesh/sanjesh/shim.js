@@ -1,5 +1,7 @@
 // فقط برای پیش‌نمایش: به‌جای سرور، پاسخ‌های نمونه می‌دهد. در سایت نصب نمی‌شود.
 (() => {
+  // گوشی نوار اسکرول پهن ندارد؛ در قاب گوشی هم پنهان می‌شود تا عرض صفحه همان ۳۹۰ بماند.
+  if (window !== parent && innerWidth < 700) document.documentElement.style.scrollbarWidth = 'none';
   const shell = document.currentScript?.hasAttribute('data-shell');
   const [design, page] = shell ? location.hash.slice(1).split('/') : [location.pathname.split('/').pop().split('-')[0]];
   const wanted = (location.hash.match(/^#v-(new|back)$/) || [])[1];

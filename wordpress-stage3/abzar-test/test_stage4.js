@@ -1,10 +1,11 @@
 // صفحه‌ی اصلی تازه در مرورگر واقعی: پیشخوان، سکه، ذره‌بین، زبانه‌ها، نوار پایین، دیده‌شده‌ها، موزه. node test_stage4.js [site|admin]
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
-const B = 'http://127.0.0.1:8102', only = process.argv[2];
+// S=stage2b B=http://127.0.0.1:8112 برای سایت دوم
+const B = process.env.B || 'http://127.0.0.1:8102', only = process.argv[2];
 let n = 0, f = 0;
 const ok = (t, c, x = '') => { n++; if (!c) f++; console.log(c ? '✓' : '✗ FAIL', t, c ? '' : JSON.stringify(x)); };
-const wp = p => execFileSync('/home/user/stage2/wp', ['new', 'eval', 'wp_set_current_user(1);' + p]).toString().trim();
-wp('update_option("blog_public",1);update_option("woocommerce_coming_soon","no");cns_home_make_pages();wp_update_post(["ID"=>get_page_by_path("museum")->ID,"post_status"=>"publish"]);flush_rewrite_rules();');
+const wp = p => execFileSync(`/home/user/${process.env.S || 'stage2'}/wp`, ['new', 'eval', 'wp_set_current_user(1);' + p]).toString().trim();
+wp('update_option("blog_public",1);update_option("woocommerce_coming_soon","no");foreach(["COIN-REZA","NOTE-ABADAN"] as $s){$p=wc_get_product(wc_get_product_id_by_sku($s));if($p){$p->set_manage_stock(true);$p->set_stock_quantity(1);$p->update_meta_data("_cn_stock_confirmed","yes");$p->save();}}cns_home_make_pages();wp_update_post(["ID"=>get_page_by_path("museum")->ID,"post_status"=>"publish"]);flush_rewrite_rules();');
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fa-IR' };
 

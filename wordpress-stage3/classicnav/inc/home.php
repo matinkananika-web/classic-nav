@@ -249,19 +249,23 @@ function classicnav_home_loupe( array $s, callable $t ): void {
 	<?php
 }
 
-/** ۵. ویترین منتخب: منتخب ما، تک‌نسخه‌ها و تازه‌ها. */
+/** ۵. ویترین منتخب: منتخب ما، تک‌نسخه‌ها و (اگر در پیشخوان روشن باشد) تازه‌ها. */
 function classicnav_home_shelf( array $s, callable $t ): void {
 	$picks = array_values( array_filter( $s['products'], fn( $id ) => classicnav_item( 'pid', $id ) ) );
 	$skip  = array_unique( array_merge( classicnav_featured_ids(), $picks ) );
 	$tabs  = array_filter( array(
 		'picks'  => $picks,
 		'single' => cns_single_items( 4, array_merge( $skip, classicnav_shown() ) ),
-		'fresh'  => classicnav_fresh( 4, true, array_unique( array_merge( classicnav_featured_ids(), classicnav_shown() ) ) ),
+		'fresh'  => empty( $s['third'] ) ? array() : classicnav_fresh( 4, true, array_unique( array_merge( classicnav_featured_ids(), classicnav_shown() ) ) ),
 	) );
 	if ( ! $tabs ) {
 		return;
 	}
 	$first   = array_key_first( $tabs );
+	if ( 1 === count( $tabs ) ) { // یک فهرست تنها، زبانه نمی‌خواهد.
+		printf( '<section class="cn-band wrap" data-tabs aria-labelledby="picks-title"><header class="cn-head"><h2 id="picks-title">%s</h2></header><div class="product-grid">%s</div></section>', esc_html( $t( 'title' ) ), classicnav_home_cards( $tabs[ $first ] ) ); // phpcs:ignore
+		return;
+	}
 	$buttons = $panels = '';
 	foreach ( $tabs as $key => $ids ) {
 		$on       = $key === $first;

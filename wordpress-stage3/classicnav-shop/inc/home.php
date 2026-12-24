@@ -49,11 +49,12 @@ function cns_home_types(): array {
 			'from'    => array( 'time', 'نمایش از' ),
 			'to'      => array( 'time', 'نمایش تا' ),
 		) ),
-		'shelf'       => array( 'ویترین منتخب', 'سه فهرست کنار هم. «تک‌نسخه‌ها» خودکار است: کالای خریدنی که موجودی‌اش دقیقاً یک عدد است. فهرست خالی دیده نمی‌شود.', array(
+		'shelf'       => array( 'ویترین منتخب', 'فهرست‌های کنار هم. «تک‌نسخه‌ها» خودکار است: کالای خریدنی که موجودی‌اش دقیقاً یک عدد است. فهرست خالی دیده نمی‌شود.', array(
 			'title'    => array( 'text', 'عنوان', 'ویترین منتخب' ),
 			'products' => array( 'product', 'منتخب ما (به همین ترتیب)', 8 ),
 			'picks'    => array( 'text', 'نام فهرست اول', 'منتخب ما' ),
 			'single'   => array( 'text', 'نام فهرست دوم', 'تک‌نسخه‌ها' ),
+			'third'    => array( 'check', 'فهرست سوم (تازه‌ها) هم دیده شود' ),
 			'fresh'    => array( 'text', 'نام فهرست سوم', 'تازه‌ها' ),
 		) ),
 		'museum'      => array( 'ورودی موزه', 'راه رسیدن به داستان سه‌بعدی. اگر برگه‌ی موزه منتشر نشده باشد، دیده نمی‌شود.', array(
@@ -125,7 +126,7 @@ function cns_home_eras(): array {
 /* ---- دو چیدمان آماده ---- */
 
 /**
- * a: ترتیب تازه با کمترین تغییر؛ بخش‌های صفحه‌ی قبلی هم می‌مانند. b: کامل‌تر، با نوار پایین موبایل.
+ * a: ترتیب تازه با کمترین تغییر؛ بخش‌های صفحه‌ی قبلی هم می‌مانند. b: طرح تأییدشده، کامل‌تر و با نوار پایین موبایل.
  * کالاها فقط پیشنهادند و اگر آن کالا در فروشگاه نباشد، جایش خالی می‌ماند.
  *
  * @return array{nav:bool,sections:array}
@@ -151,10 +152,10 @@ function cns_home_preset( string $name ): array {
 	);
 	$list  = array(
 		$on( 'hero', array( 'product' => $ids( 'coin-mozaffar-5000' ), 'face' => 'back' ) ), // روی شیر و خورشید
-		$on( 'new', array( 'view' => $rich ? 'grid' : 'row' ) ),
+		$on( 'new', $rich ? array( 'view' => 'grid', 'count' => 4 ) : array( 'view' => 'row' ) ),
 		$on( 'collections', array( 'view' => $rich ? 'large' : 'small', 'items' => $cats ) ),
 		$on( 'loupe', $loupe ),
-		$on( 'shelf', array( 'products' => $ids( 'coin-taj-mahal', 'note-ten-thousand', 'coin-ahmad', 'medal-cyrus' ) ) ),
+		$on( 'shelf', array( 'products' => $ids( 'coin-taj-mahal', 'note-ten-thousand', 'coin-ahmad', 'medal-cyrus' ), 'third' => ! $rich ) ),
 		$on( 'museum' ),
 		$on( 'recent' ),
 		$on( 'eras', $rich ? array( 'place' => 'museum', 'view' => 'open' ) : array( 'place' => 'home', 'title' => 'از کدام روزگار؟', 'view' => 'links' ) ),
