@@ -85,8 +85,8 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
 <body>
 <header class="stage" id="stage">
  <div class="in">
-  <h1>طرح A و طرح B، کنار هم</h1>
-  <p>هر دو زنده‌اند. سکه را بچرخانید، صفحه را بکشید، به موزه و ویترین بروید و کالا ذخیره کنید. سایت اصلی دست نخورده است و تا تأیید شما چیزی جابه‌جا نمی‌شود.</p>
+  <h1>طرح B، همان که انتخاب کردید</h1>
+  <p>این نسخه‌ی نهایی و کوتاه‌تر است؛ طرح A برای مقایسه کنارش مانده. هر دو زنده‌اند: سکه را بچرخانید، صفحه را بکشید، به موزه و ویترین بروید و کالا ذخیره کنید. سایت اصلی دست نخورده است و تا تأیید شما چیزی جابه‌جا نمی‌شود.</p>
  </div>
  <div class="bar in" id="bar">
   <fieldset class="seg pick" data-set="design"><legend>طرح</legend><button data-v="a">طرح A</button><button data-v="b" aria-pressed="true">طرح B</button><button data-v="now">امروز</button></fieldset>
@@ -95,15 +95,16 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
  </div>
  <div class="in"><div class="views" id="views">
   <figure data-d="a"><figcaption><strong>طرح A</strong><span>کمترین تغییر</span><button type="button" data-full hidden>تمام‌صفحه</button></figcaption><div class="glass"></div></figure>
-  <figure data-d="b" class="on"><figcaption><strong>طرح B</strong><span>کامل‌تر، با نوار پایین گوشی</span><button type="button" data-full hidden>تمام‌صفحه</button></figcaption><div class="glass"></div></figure>
+  <figure data-d="b" class="on"><figcaption><strong>طرح B</strong><span>انتخاب شما، نسخه‌ی نهایی</span><button type="button" data-full hidden>تمام‌صفحه</button></figcaption><div class="glass"></div></figure>
   <figure data-d="now" hidden><figcaption><strong>صفحه‌ی امروز</strong><span>برای مقایسه</span><button type="button" data-full hidden>تمام‌صفحه</button></figcaption><div class="glass"></div></figure>
  </div></div>
 </header>
 <main class="in">
  <section>
-  <h2>فرقشان در چهار چیز است</h2>
+  <h2>فرقشان در پنج چیز است</h2>
   <table><thead><tr><th></th><th>طرح A</th><th>طرح B</th></tr></thead><tbody>
-   <tr><th>تازه‌ها</th><td data-l="A">یک ردیف کشیدنی روی مخمل، مثل امروز</td><td data-l="B">دو ستون در گوشی، چهار ستون در کامپیوتر</td></tr>
+   <tr><th>تازه‌ها</th><td data-l="A">یک ردیف کشیدنی روی مخمل، مثل امروز</td><td data-l="B">چهار کالا؛ دو ستون در گوشی، چهار ستون در کامپیوتر</td></tr>
+   <tr><th>ویترین منتخب</th><td data-l="A">سه زبانه: منتخب ما، تک‌نسخه‌ها، تازه‌ها</td><td data-l="B">دو زبانه: منتخب ما و تک‌نسخه‌ها. زبانه‌ی سوم از پیشخوان روشن می‌شود</td></tr>
    <tr><th>دسته‌ها</th><td data-l="A">سه دایره‌ی کوچک</td><td data-l="B">عکس‌های بزرگ روی مخمل</td></tr>
    <tr><th>دسترسی در گوشی</th><td data-l="A">چهار نشان بالای صفحه: حساب، سبد، جست‌وجو، ذخیره‌شده‌ها</td><td data-l="B">نوار پایین با پنج گزینه؛ بالای صفحه فقط فهرست، لوگو و سبد می‌ماند. در سبد و پرداخت، نوار نیست</td></tr>
    <tr><th>بخش‌های قبلی</th><td data-l="A">روزگارها، ساخت حساب و قصه‌ی هر شب در صفحه‌ی اصلی می‌مانند</td><td data-l="B">روزگارها با کالاهای هر دوره و قصه‌ی هر شب به موزه رفته‌اند؛ ساخت حساب خاموش است</td></tr>
@@ -116,7 +117,7 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
   <p class="note" id="speed-note" style="margin-top:26px"></p>
  </section>
  <section>
-  <h2>پیشنهاد من: طرح B، کمی کوتاه‌تر</h2>
+  <h2>چه چیزی در B نهایی شد</h2>
   <ul class="tips" id="tips"></ul>
  </section>
  <section>
@@ -127,7 +128,7 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
   <h2>از چهار فروشگاهی که نام بردید</h2>
   <table><tbody id="shops">
    <tr><th>M.S. Rau</th><td>تازه‌ها درست بعد از نمای اول است و روی «فقط یکی از هر کدام» تکیه دارد. تک‌نسخه‌ها از همین آمد. قیمت را پنهان می‌کند؛ این را نگرفتم.</td></tr>
-   <tr><th>Artemest</th><td>در صفحه‌ی اصلی فقط چهار کالای تازه دارد و یک پیوند به بقیه. پیشنهاد چهار به‌جای هشت از این‌جاست.</td></tr>
+   <tr><th>Artemest</th><td>در صفحه‌ی اصلی فقط چهار کالای تازه دارد و یک پیوند به بقیه. چهار کالای تازه در B از همین‌جاست.</td></tr>
    <tr><th>ABASK</th><td>قیمت، ذخیره و برچسب «تنها نمونه» روی خود کارت است. قیمت، ذخیره و وضعیت واقعی روی کارت‌های شما هم آمد. اسلایدر و بنر فصلی‌اش را نگرفتم.</td></tr>
    <tr><th>1stDibs</th><td>آخرین بخش پیش از فوتر، اعتماد است: اصالت، بازگشت پول، ارسال. جای «قول ما» و راهنماها همین است، فقط با حرف‌هایی که خود سایت شما از قبل گفته.</td></tr>
   </tbody></table>
