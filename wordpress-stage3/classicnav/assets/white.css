@@ -226,7 +226,7 @@ main:focus{outline:none}
 .mobile-nav:not([hidden]) .mobile-groups{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 7px 10px}
 .mobile-nav .mobile-groups a{padding:6px 12px;border-radius:20px;background:var(--ivory);color:var(--ink);font-size:13px;transition:transform .2s var(--spring)}
 .mobile-nav .mobile-groups a:active{transform:scale(.95)}
-[data-page=home] .mobile-nav .mobile-groups a{background:#ffffff1a;color:var(--ivory-ink)}
+:is([data-page=home],[data-page=museum]) .mobile-nav .mobile-groups a{background:#ffffff1a;color:var(--ivory-ink)}
 @media(prefers-reduced-motion:reduce){
   .button,.film-button,.order-button,.icon-button,.save-button,.product-card,.nav-menu,.nav-menu a,.filter,.filter::after,.main-nav>a::after{transition-duration:.01ms!important}
   .save-button.is-saved svg{animation:none}

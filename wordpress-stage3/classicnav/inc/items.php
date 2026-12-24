@@ -171,8 +171,18 @@ add_action( 'wc_ajax_cn_items', function () {
 				$items[ $item['pid'] ] = $item;
 			}
 		}
-		ksort( $items );
+		// «اخیراً دیده‌اید» به ترتیب بازدید و با عکس بزرگ‌تر؛ علاقه‌مندی‌ها به همان ترتیب همیشگی.
+		$recent = isset( $_GET['recent'] );
+		if ( $recent ) {
+			$items = array_slice( $items, 0, 8 );
+		} else {
+			ksort( $items );
+		}
 		foreach ( $items as $item ) {
+			if ( $recent ) {
+				$out .= sprintf( '<a class="recent-item" href="%s">%s<span>%s</span><small>%s</small></a>', esc_url( $item['url'] ), classicnav_thumbnail( $item, true ), esc_html( $item['name'] ), esc_html( $item['archive'] ? 'فروخته شد' : classicnav_price_label( $item ) ) );
+				continue;
+			}
 			$out .= sprintf( '<a class="saved-item" href="%s">%s<span>%s<small>%s</small></span><i>←</i></a>', esc_url( $item['url'] ), classicnav_thumbnail( $item, true ), esc_html( $item['name'] ), esc_html( classicnav_price_label( $item ) ) );
 		}
 	} else {

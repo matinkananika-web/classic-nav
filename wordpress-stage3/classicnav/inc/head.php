@@ -116,6 +116,7 @@ function classicnav_post_meta( WP_Post $post ): array {
 		'stories' => array( 'قصه‌ی پول‌های ایران', 'قصه‌های سکه‌ها، اسکناس‌ها و مدال‌های کلاسیک ناو، همراه با عکس نمونه.' ),
 		'guide'   => array( 'راهنمای بررسی سکه‌ی قدیمی', 'راهنمای اولیه برای بررسی وزن، اندازه و لبه‌ی سکه‌ی قدیمی؛ اصالت یک سکه را از یک نشانه نمی‌توان تعیین کرد.' ),
 		'about'   => array( 'درباره‌ی ما', 'درباره‌ی کلاسیک ناو؛ ویترین سکه، اسکناس و اشیای کلکسیونی ایران.' ),
+		'museum'  => array( 'موزه کلاسیک ناو', 'داستان سه‌بعدی سکه‌های ایران در پنج فصل، از جیب مردم تا ویترین امروز.' ),
 		'contact' => array( 'تماس با کلاسیک ناو', 'راه‌های تماس با کلاسیک ناو برای پرسیدن قیمت، موجودی یا وضعیت سفارش سکه، اسکناس و اشیای کلکسیونی.' ),
 	);
 	$key   = (int) get_option( 'page_on_front' ) === $post->ID && 'page' === get_option( 'show_on_front' ) ? 'home' : preg_replace( '#^templates/page-(\w+)\.php$#', '$1', (string) get_page_template_slug( $post ) );
@@ -170,7 +171,11 @@ function classicnav_find_page_meta() {
 		case 'cart':
 			return array( 'سبد خرید', '', '', '' );
 	}
-	return $post instanceof WP_Post ? $own( array( ...classicnav_post_meta( $post ), (string) get_the_post_thumbnail_url( $post, 'full' ), (string) wp_get_canonical_url( $post ) ) ) : null;
+	if ( ! $post instanceof WP_Post ) {
+		return null;
+	}
+	$image = (string) get_the_post_thumbnail_url( $post, 'full' );
+	return $own( array( ...classicnav_post_meta( $post ), $image || 'museum' !== $key ? $image : classicnav_asset( 'coin-scene/still.webp' ), (string) wp_get_canonical_url( $post ) ) );
 }
 
 /** اگر افزونه‌ی سئو نصب باشد، عنوان و توضیح با خود آن است. */
@@ -206,8 +211,8 @@ remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
 add_filter( 'the_generator', '__return_empty_string' );
 
 add_action( 'wp_head', function () {
-	// فیلم صفحه‌ی اول پیش از اولین نقاشی صفحه روشن می‌شود تا چیزی نپرد.
-	if ( is_front_page() ) {
+	// فیلم پیش از اولین نقاشی صفحه روشن می‌شود تا چیزی نپرد.
+	if ( classicnav_has_film() ) {
 		echo "<script>if(window.WebGLRenderingContext&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('film')</script>\n";
 	}
 	$meta = classicnav_has_seo_plugin() || is_404() ? null : classicnav_page_meta()[0];

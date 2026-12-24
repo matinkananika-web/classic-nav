@@ -1,0 +1,219 @@
+/* چیدمان تازه‌ی صفحه‌ی اصلی و موزه. رنگ‌ها، قلم، دکمه‌ها و کارت‌ها همان‌هایی‌اند که در site.css، white.css و coin-scene/home.css هستند. */
+
+/* ---- سکه‌ی تعاملی ---- */
+.coin-hero{--h:clamp(560px,88svh,900px);--d:min(calc(var(--h)*.62),36vw);--cy:calc(84px + (var(--h) - 176px)/2);position:relative;isolation:isolate;height:var(--h);overflow:hidden;background:var(--velvet-deep);color:var(--ivory-ink)}
+.coin-hero canvas,.coin-cloth,.coin-cloth img{position:absolute;inset:0;width:100%;height:100%}
+.coin-cloth{z-index:-2}
+.coin-cloth img{object-fit:cover;object-position:0 0}
+.coin-hero canvas{z-index:-1;opacity:0;transition:opacity .5s ease}
+.coin-hero::before{content:"";position:absolute;z-index:0;inset:0 0 auto;height:150px;background:linear-gradient(#2a0711e6,#2a071199 45%,#2a071100);pointer-events:none}
+.over-hero [data-page=home] .site-header:not(:has([aria-expanded=true])){background:transparent}
+
+.coin-hero h1{margin:0;font-weight:900;font-size:min(5vw,10vh);line-height:1;pointer-events:none}
+.coin-hero h1>span{position:absolute;top:var(--cy);translate:0 -58%;width:calc(50% - var(--d)/2 - 4vw);text-align:center;white-space:nowrap}
+.coin-hero h1>span:first-child{right:2vw}
+.coin-hero h1>span:last-child{left:2vw}
+
+/* حرکت افقی مال سکه است و حرکت عمودی مال صفحه. */
+.coin-spin{position:absolute;top:calc(var(--cy) - var(--d)/2);left:calc(50% - var(--d)/2);width:var(--d);height:var(--d);padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.coin-spin:active{cursor:grabbing}
+.coin-spin::before{content:"";position:absolute;inset:-5% -16%}
+.coin-spin img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 26px 26px #120207b3)}
+.is-live canvas{opacity:1}
+.is-live .coin-spin img{opacity:0}
+
+.coin-hint{position:absolute;top:calc(var(--cy) + var(--d)/2 + 18px);inset-inline:0;display:flex;justify-content:center;align-items:center;gap:8px;margin:0;color:var(--ivory-soft);font-size:14px;line-height:1.6;pointer-events:none}
+.coin-hint svg{width:20px;height:20px;animation:coin-hint 2.6s ease-in-out infinite}
+.is-touched .coin-hint svg{display:none}
+@keyframes coin-hint{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+
+.coin-foot{position:absolute;inset:auto 44px 34px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.coin-item{display:grid;min-width:0;line-height:1.7}
+.coin-item strong{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coin-item span{color:var(--ivory-soft);font-size:15px}
+.coin-item strong{text-decoration:underline;text-decoration-color:#dcb98766;text-decoration-thickness:1.5px;text-underline-offset:7px;transition:text-decoration-color .2s ease}
+@media(hover:hover){.coin-item:hover strong{text-decoration-color:currentColor}}
+.coin-foot .film-button{flex:none;margin-inline-start:auto}
+
+@media(max-aspect-ratio:105/100){
+  .coin-hero{--h:clamp(510px,68svh,760px);--d:min(70vw,calc(var(--h) - 300px));--cy:calc(120px + var(--d)/2)}
+  .coin-hero h1{font-size:min(11vw,5.6svh,64px)}
+  .coin-hero h1>span,.coin-hero h1>span:first-child,.coin-hero h1>span:last-child{left:0;right:0;width:auto;translate:none}
+  .coin-hero h1>span:first-child{top:calc(var(--cy) - var(--d)/2 - 1.12em)}
+  .coin-hero h1>span:last-child{top:calc(var(--cy) + var(--d)/2 + .28em)}
+  .coin-hint{top:calc(var(--cy) + var(--d)/2 + min(11vw,5.6svh,64px)*1.28 + 12px);font-size:13px}
+  .coin-foot{inset:auto 18px 18px;gap:14px}
+  .coin-foot .film-button{padding-inline:22px}
+  .coin-item strong{font-size:15px}
+  .coin-item span{font-size:14px}
+}
+
+/* ---- سر هر بخش ---- */
+.cn-band{padding-block:clamp(60px,8vw,120px)}
+.cn-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;margin-bottom:clamp(24px,3vw,44px)}
+.cn-head h2,.cn-shelves h2,.cn-trust h2{margin:0;font-size:clamp(24px,2.6vw,40px);font-weight:900;line-height:1.45}
+.cn-all{display:flex;justify-content:center;margin:clamp(32px,4vw,56px) 0 0}
+.cn-since{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-height:44px;padding:0 16px;border-radius:22px;background:var(--ivory);color:var(--wine);font-size:14px;font-weight:600}
+.cn-since::before{content:"";margin-inline-end:5px;width:7px;height:7px;border-radius:50%;background:var(--wine)}
+.tray .cn-since{background:#ffffff1a;color:var(--ivory-ink)}
+.tray .cn-since::before{background:var(--silver-gold)}
+.card-state{display:block;color:var(--muted);font-size:13px;line-height:1.5}
+.tray .card-state{color:var(--ivory-soft)}
+[data-home] .tray{padding-block:clamp(36px,5vw,72px) clamp(56px,7vw,110px)}
+[data-home] .tray-head{flex-wrap:wrap;align-items:center;gap:6px 20px}
+[data-home] .tray-row{margin-top:clamp(18px,2.4vw,36px)}
+[data-home] .tray .save-button{display:grid;color:var(--ivory-ink)}
+[data-home] .tray .save-button:hover,[data-home] .tray .save-button.is-saved{color:var(--silver-gold)}
+
+/* ---- دسته‌ها ---- */
+.cn-shelves ul{list-style:none;margin:0;padding:0}
+.cn-shelves a{display:grid;justify-items:center;text-align:center;color:inherit}
+.shelf-photo{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
+.cn-shelves :is(strong,small){position:relative;z-index:1}
+.shelf-photo img{width:auto;height:auto;max-width:100%;max-height:100%;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.cn-shelves.is-large{background:var(--velvet);color:var(--ivory-ink);padding-block:clamp(60px,8vw,120px)}
+.is-large ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(40px,5vw,72px);margin-top:clamp(28px,4vw,56px)}
+.is-large .shelf-photo{width:100%;height:clamp(200px,22vw,320px)}
+.is-large .shelf-photo img{filter:drop-shadow(0 22px 22px #12020799)}
+.is-large strong{margin-top:22px;font-size:clamp(22px,2.4vw,36px);font-weight:900;line-height:1.45}
+.is-large small{color:var(--ivory-soft);font-size:15px}
+.cn-shelves.is-small{background:#fff;padding-block:clamp(48px,6vw,88px) 0}
+.is-small h2{font-size:clamp(18px,1.6vw,24px);font-weight:700;text-align:center}
+.is-small ul{display:flex;justify-content:center;gap:clamp(12px,4vw,72px);margin-top:clamp(20px,2.4vw,32px)}
+.is-small li{flex:1 1 0;max-width:180px}
+.is-small .shelf-photo{width:min(100%,132px);aspect-ratio:1;padding:15%;border-radius:50%;background:var(--ivory)}
+.is-small strong{margin-top:12px;font-size:16px;font-weight:650}
+.is-small small{color:var(--muted);font-size:13px}
+@media(hover:hover){.cn-shelves a:hover img{transform:scale(1.06) rotate(-3deg)}}
+
+/* ---- زیر ذره‌بین ---- */
+@property --x{syntax:"<number>";inherits:true;initial-value:50}
+@property --y{syntax:"<number>";inherits:true;initial-value:42}
+.cn-loupe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);align-items:center;gap:clamp(32px,6vw,96px);padding-block:clamp(60px,8vw,120px)}
+.loupe-photo{position:relative;container-type:size;aspect-ratio:1;border-radius:var(--radius);background:var(--ivory);overflow:hidden;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.loupe-photo.is-moving{transition:--x .8s cubic-bezier(.23,1,.32,1),--y .8s cubic-bezier(.23,1,.32,1)}
+.loupe-photo>*{--w:calc(86cqw*min(1,var(--ratio)));--g:42cqw;--zoom:2.1}
+.loupe-photo img{position:absolute;inset:0;margin:auto;width:var(--w);height:calc(var(--w)/var(--ratio));pointer-events:none}
+.loupe-glass{position:absolute;top:calc(50% + var(--w)/var(--ratio)*(var(--y)/100 - .5) - var(--g)/2);left:calc(50% + var(--w)*(var(--x)/100 - .5) - var(--g)/2);width:var(--g);height:var(--g);border-radius:50%;background:var(--ivory) var(--photo) no-repeat;background-size:calc(var(--w)*var(--zoom)) auto;background-position:calc(var(--g)/2 - var(--w)*var(--zoom)*var(--x)/100) calc(var(--g)/2 - var(--w)/var(--ratio)*var(--zoom)*var(--y)/100);box-shadow:inset 0 0 0 2px #fff,inset 0 0 26px #1e171833,0 0 0 1.5px #96702f,0 22px 44px -14px #1e171880;opacity:0;transition:opacity .4s ease}
+.is-ready .loupe-glass{opacity:1}
+.loupe-name{margin:0;color:var(--muted);font-size:16px;font-weight:650}
+.loupe-copy h2{margin:6px 0 0;font-size:clamp(24px,2.6vw,40px);font-weight:900;line-height:1.5;text-wrap:balance}
+.loupe-copy>p:not([class]){margin:14px 0 0;color:var(--muted);font-size:clamp(15px,1.15vw,18px);line-height:2}
+.loupe-spots{display:grid;gap:4px;margin:22px 0 0;padding:0;list-style:none}
+.loupe-spots button{display:grid;width:100%;min-height:44px;padding:10px 16px;border:0;border-radius:var(--radius);background:none;color:var(--muted);text-align:start;font-size:15px;line-height:1.8;cursor:pointer;transition:background-color .2s ease,color .2s ease}
+.loupe-spots strong{font-size:16px;font-weight:650}
+.loupe-spots span{display:none}
+.loupe-spots [aria-pressed=true]{background:var(--ivory);color:var(--ink)}
+.loupe-spots [aria-pressed=true] span{display:block;color:var(--muted)}
+@media(hover:hover){.loupe-spots button:hover{color:var(--ink)}}
+.loupe-price{display:flex;align-items:baseline;gap:12px;margin:22px 0 0;font-size:14px;color:var(--muted)}
+.loupe-price strong{color:var(--ink);font-size:clamp(18px,1.6vw,22px);font-weight:650}
+.loupe-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;margin-top:18px}
+.loupe-links .text-link{min-height:44px;font-size:16px}
+
+/* ---- ویترین منتخب ---- */
+[data-tabs] .filters{justify-content:flex-start;gap:4px 26px;margin:0;padding:0}
+[data-tabs] .filter{cursor:pointer}
+
+/* ---- ورودی موزه ---- */
+.cn-museum{position:relative;isolation:isolate;display:grid;align-items:center;min-height:clamp(480px,78svh,780px);overflow:hidden;background:var(--velvet-deep);color:var(--ivory-ink)}
+.cn-museum picture{position:absolute;inset:0 24% 0 0;z-index:-1;overflow:hidden}
+.cn-museum picture::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#2a071100 62%,var(--velvet-deep) 99%)}
+.cn-museum img{width:100%;height:100%;object-fit:cover;object-position:40% 50%}
+.cn-museum h2{margin:0;font-size:clamp(32px,5vw,76px);font-weight:900;line-height:1.35}
+.cn-museum p{max-width:30ch;margin:12px 0 0;color:var(--ivory-soft);font-size:clamp(16px,1.3vw,20px);line-height:2;text-wrap:pretty}
+.cn-museum .film-button{margin-top:28px}
+@media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){.cn-museum img{animation:cn-museum linear both;animation-timeline:view()}}}
+@keyframes cn-museum{from{transform:scale(1.18)}to{transform:none}}
+@media(max-aspect-ratio:105/100){
+  .cn-museum{align-items:end;min-height:max(158vw,560px);padding-bottom:36px;text-align:center}
+  .cn-museum picture{inset:0 0 auto;height:116vw}
+  .cn-museum picture::after{background:linear-gradient(#2a071100 72%,var(--velvet-deep) 99%)}
+  .cn-museum img{object-position:50% 100%}
+  .cn-museum p{margin-inline:auto}
+  .cn-museum .film-button{margin-top:20px}
+}
+
+/* ---- اخیراً دیده‌اید ---- */
+.cn-recent{padding-block:clamp(48px,6vw,88px)}
+.cn-recent .cn-head{margin-bottom:20px}
+.cn-recent h2{font-size:clamp(20px,1.8vw,28px)}
+.cn-recent .text-link{min-height:44px;border:0;background:none;cursor:pointer;color:var(--muted)}
+.recent-row{display:flex;gap:clamp(14px,1.6vw,22px);margin-inline:-18px;padding:0 18px 12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.recent-item{flex:0 0 clamp(128px,13vw,168px);display:grid;grid-template-rows:auto 1fr auto;scroll-snap-align:start;font-size:14px;line-height:1.7}
+.recent-item .collectible-image{position:static;width:100%;height:auto;aspect-ratio:1;padding:10%;object-fit:contain;border-radius:var(--radius);background:var(--ivory)}
+.recent-item span:not(.collectible-image){display:-webkit-box;margin-top:10px;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600}
+.recent-item small{color:var(--muted);font-size:13px}
+
+/* ---- سفر در زمان: هر دوره همان‌جا باز می‌شود؛ شکل ردیف‌ها همان «روزگارها»ی صفحه‌ی قبلی است ---- */
+.cn-eras{padding-block:clamp(64px,8vw,130px)}
+.cn-eras h2{margin:0;font-size:clamp(24px,2.6vw,40px);font-weight:900;line-height:1.45}
+.cn-eras ul{list-style:none;margin:clamp(12px,2vw,28px) 0 0;padding:0}
+.cn-eras summary{display:grid;grid-template-columns:minmax(0,1fr) auto clamp(130px,19vw,270px);align-items:center;gap:clamp(18px,4vw,70px);min-height:clamp(120px,13vw,190px);cursor:pointer;list-style:none}
+.cn-eras summary::-webkit-details-marker{display:none}
+.cn-eras summary strong{font-size:clamp(30px,4.6vw,72px);font-weight:900;line-height:1.35;transition:color .25s ease}
+.cn-eras summary span{color:var(--muted);font-size:clamp(15px,1.3vw,19px);white-space:nowrap}
+.cn-eras summary img{justify-self:end;width:auto;height:auto;max-width:100%;max-height:clamp(104px,12vw,172px);transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.cn-eras :is([open]>summary,summary:focus-visible) strong{color:var(--crimson)}
+.cn-eras .product-grid{padding-top:12px}
+.cn-eras .cn-all{margin-block:28px clamp(36px,5vw,72px)}
+@media(hover:hover){.cn-eras summary:hover strong{color:var(--crimson)}.cn-eras summary:hover img{transform:scale(1.09) rotate(-3deg)}}
+[data-home] .eras{padding-block:clamp(56px,7vw,110px)}
+
+/* ---- قصه‌ها ---- */
+.story-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px)}
+.story-row article{display:grid;align-content:start}
+.story-photo{display:grid;place-items:center;aspect-ratio:1;border-radius:var(--radius);background:var(--ivory)}
+.story-photo img{width:auto;height:auto;max-width:80%;max-height:80%}
+.story-row h3{margin:18px 0 0;font-size:clamp(17px,1.4vw,21px);font-weight:750;line-height:1.7}
+.story-row p{margin:6px 0 0;color:var(--muted);font-size:15px;line-height:1.95}
+.story-row .text-link{justify-self:start;min-height:44px}
+
+/* ---- قول ما و پیش از خرید ---- */
+[data-home] .word{padding-block:clamp(64px,8vw,130px)}
+[data-home] .word:has(+.cn-trust){padding-bottom:clamp(28px,4vw,56px)}
+.cn-trust{background:var(--crimson);color:var(--ivory-ink);padding-block:clamp(28px,4vw,56px) clamp(64px,8vw,120px)}
+.cn-trust h2{font-size:clamp(18px,1.6vw,24px)}
+.cn-trust ul{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.cn-trust a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:24px;background:#ffffff14;font-size:16px;font-weight:600;transition:background-color .2s ease,color .2s ease}
+@media(hover:hover){.cn-trust a:hover{background:var(--ivory-ink);color:var(--crimson)}}
+[data-home] .cn-trust+.cn-nightly{padding-top:0}
+.cn-nightly .nightly{margin-top:0}
+
+@media(max-width:800px){
+  .cn-loupe{grid-template-columns:minmax(0,1fr);gap:26px}
+  .story-row{grid-template-columns:minmax(0,1fr);gap:30px}
+  .story-row article{grid-template-columns:116px minmax(0,1fr);column-gap:16px}
+  .story-photo{grid-row:1/4}
+  .story-row :is(h3,p){grid-column:2}
+  .story-row h3{margin:0}
+  .story-row .text-link{grid-column:2}
+}
+@media(max-width:700px){
+  .is-large ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 18px}
+  .is-large li:first-child:nth-last-child(odd){grid-column:1/-1}
+  .is-large .shelf-photo{height:150px}
+  .is-large li:first-child:nth-last-child(odd) .shelf-photo{height:min(62vw,270px)}
+  .cn-eras summary{grid-template-columns:minmax(0,1fr) 112px;gap:0 16px;min-height:132px;align-content:center}
+  .cn-eras summary strong{font-size:min(8.5vw,34px);align-self:end}
+  .cn-eras summary span{grid-row:2;align-self:start}
+  .cn-eras summary img{grid-area:1/2/3/3}
+  .cn-loupe .button{flex:1}
+}
+@media(max-width:700px){
+  .cn-band,.cn-loupe,.cn-shelves.is-large,.cn-eras,.cn-recent{padding-block:46px}
+  .cn-shelves.is-small{padding-top:46px}
+  .cn-since span{display:none}
+  .cn-head{flex-wrap:nowrap}
+  [data-tabs] .cn-head{flex-wrap:wrap}
+  [data-home] .word{padding-block:52px}
+  [data-home] .word dl{gap:20px}
+  .cn-trust{padding-bottom:52px}
+}
+@media(prefers-reduced-motion:reduce){.coin-hint svg{animation:none}.loupe-photo.is-moving,.shelf-photo img{transition:none}}
+
+/* فیلم موزه، وقتی نوار پایین گوشی هست: نوشته و دکمه‌ها بالای نوار بمانند. */
+@media(max-width:700px) and (max-aspect-ratio:105/100){
+  .film .has-dock .chapter-foot{bottom:82px}
+  .film .has-dock :is(.chapter-start,.chapter-end){bottom:calc(5svh + 60px)}
+}

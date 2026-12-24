@@ -95,7 +95,7 @@ function classicnav_shop_state(): array {
 		'specs' => $specs,
 		'min'   => $number( 'min' ),
 		'max'   => $number( 'max' ),
-		'sort'  => in_array( $sort, array( 'low', 'high' ), true ) ? $sort : 'featured',
+		'sort'  => in_array( $sort, array( 'low', 'high', 'new' ), true ) ? $sort : 'featured',
 		'page'  => max( 1, (int) get_query_var( 'paged' ) ),
 		'span'  => classicnav_shop_span(),
 	);
@@ -239,7 +239,7 @@ add_filter( 'posts_pre_query', function ( $posts, WP_Query $query ) {
 
 add_action( 'template_redirect', function () {
 	$key = classicnav_page_key();
-	if ( in_array( $key, array( 'home', 'shop', 'product' ), true ) && ! defined( 'DONOTCACHEPAGE' ) ) {
+	if ( in_array( $key, array( 'home', 'shop', 'product', 'museum' ), true ) && ! defined( 'DONOTCACHEPAGE' ) ) {
 		define( 'DONOTCACHEPAGE', true ); // قیمت، موجودی و سبد هر بازدیدکننده؛ افزونه‌های کش این صفحه‌ها را نگه ندارند.
 	}
 	if ( classicnav_is_part() ) {

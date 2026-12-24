@@ -29,9 +29,9 @@ function classicnav_asset( $path ) {
 	return get_template_directory_uri() . '/assets/' . $path;
 }
 
-/** نشان سایت؛ روی مخمل صفحه‌ی اول، نسخه‌ی روشن آن. مرورگر اندازه‌ی مناسب نمایشگر را برمی‌دارد. */
+/** نشان سایت؛ روی مخمل صفحه‌ی اول و موزه، نسخه‌ی روشن آن. مرورگر اندازه‌ی مناسب نمایشگر را برمی‌دارد. */
 function classicnav_logo( $alt ) {
-	$file = classicnav_asset( 'coin-scene/logo' . ( 'home' === classicnav_page_key() ? '-light' : '' ) );
+	$file = classicnav_asset( 'coin-scene/logo' . ( in_array( classicnav_page_key(), array( 'home', 'museum' ), true ) ? '-light' : '' ) );
 	return sprintf( '<img src="%1$s.webp" srcset="%1$s-456.webp 456w, %1$s.webp 900w" sizes="152px" alt="%2$s" width="900" height="253">', esc_url( $file ), esc_attr( $alt ) );
 }
 
@@ -105,7 +105,7 @@ function classicnav_page_key() {
 			return 'account';
 		}
 	}
-	foreach ( array( 'stories' => 'story', 'guide' => 'guide', 'about' => 'about', 'contact' => 'contact' ) as $file => $key ) {
+	foreach ( array( 'stories' => 'story', 'guide' => 'guide', 'about' => 'about', 'contact' => 'contact', 'museum' => 'museum' ) as $file => $key ) {
 		if ( is_page_template( "templates/page-{$file}.php" ) ) {
 			return $key;
 		}
@@ -119,7 +119,9 @@ function classicnav_nav_items() {
 	if ( null !== $items ) {
 		return $items;
 	}
-	$shop  = classicnav_shop_url();
+	// موزه با چیدمان تازه‌ی صفحه‌ی اصلی به منو می‌آید؛ مگر مدیر خودش آن را در فهرستش گذاشته باشد.
+	$museum = classicnav_new_home() ? classicnav_museum_url() : '';
+	$shop   = classicnav_shop_url();
 	$items = array();
 	if ( has_nav_menu( 'primary' ) ) {
 		$menu = wp_get_nav_menu_items( get_nav_menu_locations()['primary'] );
@@ -129,12 +131,16 @@ function classicnav_nav_items() {
 				$items[] = array( $link->title, $link->url, in_array( 'current-menu-item', (array) $link->classes, true ), untrailingslashit( $link->url ) === untrailingslashit( $shop ) );
 			}
 		}
+		if ( $museum && ! in_array( untrailingslashit( $museum ), array_map( 'untrailingslashit', array_column( $items, 1 ) ), true ) ) {
+			$items[] = array( 'موزه', $museum, 'museum' === classicnav_page_key(), false );
+		}
 		return $items;
 	}
 	$page = classicnav_page_key();
 	$all  = array(
 		array( 'ویترین', $shop, 'shop' ),
 		array( 'قصه‌ها', classicnav_page_url_by_template( 'templates/page-stories.php' ), 'story' ),
+		array( 'موزه', $museum, 'museum' ),
 		array( 'راهنمای اصالت', classicnav_page_url_by_template( 'templates/page-guide.php' ), 'guide' ),
 		array( 'درباره‌ی ما', classicnav_page_url_by_template( 'templates/page-about.php' ), 'about' ),
 	);
@@ -206,7 +212,8 @@ function classicnav_thumbnail( array $item, $decorative = false, $first = false 
 	return sprintf( '<img class="collectible-image product-photo" src="%s" alt="%s"%s decoding="async">', esc_url( $item['thumb'] ), $decorative ? '' : esc_attr( $item['name'] ), $first ? '' : ' loading="lazy"' );
 }
 
-function classicnav_card( array $item, $first = false ) {
+/** $state: وضعیت کالا هم زیر قیمت بیاید (صفحه‌ی اصلی تازه)؛ کارت ویترین همان است که بود. */
+function classicnav_card( array $item, $first = false, $state = false ) {
 	$url = esc_url( $item['url'] );
 	classicnav_quiet( 'card' );
 	ob_start();
@@ -216,7 +223,7 @@ function classicnav_card( array $item, $first = false ) {
       <button type="button" class="save-button" data-save="<?php echo esc_attr( $item['id'] ); ?>" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed="false"><?php echo classicnav_icon( 'saved' ); // phpcs:ignore ?></button>
       <div class="card-meta"><span><?php echo esc_html( $item['era'] ); ?></span><?php echo '' !== $item['era'] && '' !== $item['year'] ? '<i></i>' : ''; ?><span><?php echo esc_html( $item['year'] ); ?></span></div><h3><a href="<?php echo $url; // phpcs:ignore ?>"><?php echo esc_html( $item['name'] ); ?></a></h3><?php classicnav_card_hook( 'woocommerce_shop_loop_item_title', $item ); ?>
       <?php if ( $item['serial'] ) : ?><p class="card-serial">سریال <bdi><?php echo esc_html( $item['serial'] ); ?></bdi></p><?php endif; ?>
-      <?php classicnav_card_hook( 'woocommerce_after_shop_loop_item_title', $item ); ?><div class="card-purchase"><div class="card-price"><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong></div><?php if ( $item['checkout'] ) : ?><button type="button" class="buy" data-buy="<?php echo esc_attr( $item['id'] ); ?>" data-title="<?php echo esc_attr( $item['name'] ); ?>">افزودن به سبد خرید</button><?php else : ?><a class="buy" href="<?php echo $url; // phpcs:ignore ?>"><?php echo $item['price'] ? 'مشاهدهٔ کالا' : 'استعلام قیمت'; ?></a><?php endif; ?></div><?php classicnav_card_hook( 'woocommerce_after_shop_loop_item', $item ); ?>
+      <?php classicnav_card_hook( 'woocommerce_after_shop_loop_item_title', $item ); ?><div class="card-purchase"><div class="card-price"><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong></div><?php if ( $state && ( $item['price'] || $item['archive'] ) ) : ?><span class="card-state"><?php echo esc_html( classicnav_state_label( $item ) ); ?></span><?php endif; ?><?php if ( $item['checkout'] ) : ?><button type="button" class="buy" data-buy="<?php echo esc_attr( $item['id'] ); ?>" data-title="<?php echo esc_attr( $item['name'] ); ?>">افزودن به سبد خرید</button><?php else : ?><a class="buy" href="<?php echo $url; // phpcs:ignore ?>"><?php echo $item['price'] ? 'مشاهدهٔ کالا' : 'استعلام قیمت'; ?></a><?php endif; ?></div><?php classicnav_card_hook( 'woocommerce_after_shop_loop_item', $item ); ?>
     </article>
 	<?php
 	return ob_get_clean();

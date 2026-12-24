@@ -23,6 +23,7 @@ require get_template_directory() . '/inc/head.php';
 require get_template_directory() . '/inc/crawl.php';
 require get_template_directory() . '/inc/schema.php';
 require get_template_directory() . '/inc/contact.php';
+require get_template_directory() . '/inc/home.php';
 
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );
@@ -55,13 +56,24 @@ add_action( 'wp_enqueue_scripts', function () {
 		'items'    => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( 'cn_items' ) : '',
 		'shop'     => classicnav_shop_url(),
 		'checkout' => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
-	), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+	) + classicnav_visitor_config(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 
-	if ( is_front_page() ) {
+	$film = classicnav_has_film();
+	$new  = classicnav_new_home() && in_array( classicnav_page_key(), array( 'home', 'museum' ), true );
+	if ( $film || $new ) {
 		wp_enqueue_style( 'classicnav-home', classicnav_asset( 'coin-scene/home.css' ), array( 'classicnav-white' ), $v );
+	}
+	if ( $film ) {
 		wp_enqueue_script( 'classicnav-film', classicnav_asset( 'coin-scene/film.js' ), array( 'classicnav' ), $v, $defer );
 		wp_enqueue_script( 'classicnav-scene', classicnav_asset( 'coin-scene/scene.js' ), array( 'classicnav-film' ), $v, $defer );
 		wp_add_inline_script( 'classicnav-scene', 'window.CLASSICNAV_SCENE_BASE=' . wp_json_encode( classicnav_asset( 'coin-scene/' ) ) . ';', 'before' );
+	}
+	if ( $new ) {
+		wp_enqueue_style( 'classicnav-sections', classicnav_asset( 'coin/home.css' ), array( 'classicnav-home' ), $v );
+		if ( ! $film ) {
+			wp_enqueue_script( 'classicnav-coin', classicnav_asset( 'coin/coin.js' ), array( 'classicnav' ), $v, $defer );
+			wp_enqueue_script( 'classicnav-sections', classicnav_asset( 'coin/home.js' ), array( 'classicnav' ), $v, $defer );
+		}
 	}
 	wp_enqueue_style( 'classicnav-theme', get_stylesheet_uri(), array( 'classicnav-white' ), $v );
 } );

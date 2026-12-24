@@ -172,7 +172,7 @@
 
   function refreshSaved() {
     $$('[data-save-count]').forEach(el => el.textContent = saved.size ? money(saved.size) : '');
-    $$('[data-open-saved]').forEach(el => el.hidden = !saved.size);
+    $$('.saved-trigger:not([data-stay])').forEach(el => el.hidden = !saved.size);
     $$('[data-save]').forEach(button => {
       const on = saved.has(button.dataset.save);
       button.classList.toggle('is-saved', on); button.setAttribute('aria-pressed', String(on));
@@ -207,13 +207,13 @@
       fill(searchResults, { q: searchInput.value.trim() }, 'کالایی با این عبارت پیدا نشد.', searching.signal);
     }, delay);
   }
-  $('[data-open-search]')?.addEventListener('click', () => { renderSearch(); searchDialog.showModal(); searchInput.focus(); });
+  $$('[data-open-search]').forEach(button => button.addEventListener('click', () => { renderSearch(); searchDialog.showModal(); searchInput.focus(); }));
   searchInput?.addEventListener('input', () => renderSearch(250));
   const savedDialog = $('[data-saved-dialog]');
-  $('[data-open-saved]')?.addEventListener('click', () => {
+  $$('[data-open-saved]').forEach(button => button.addEventListener('click', () => {
     fill($('[data-saved-results]'), { ids: [...saved].join(',') }, 'هنوز کالایی ذخیره نکرده‌اید. با نشانِ روی هر کارت، آن را به این فهرست اضافه کنید.');
     savedDialog?.showModal();
-  });
+  }));
   for (const dialog of [searchDialog, savedDialog]) dialog?.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
   $('[data-menu-toggle]')?.addEventListener('click', event => {
@@ -245,6 +245,40 @@
       toggle.focus();
     }
   });
+})();
+
+// مشتری ثابت: کالاهای دیده‌شده و زمان بازدید قبلی فقط در مرورگر خودش می‌ماند. سایت فقط زمان انتشار کالاهای تازه را می‌فرستد
+// و شمردن همین‌جا انجام می‌شود. (تا صفحه‌ی اصلی تازه روشن نشود، چیزی ذخیره نمی‌شود.)
+;(() => {
+  const { fresh, seen } = window.CLASSIC_NAV || {};
+  if (!fresh) return;
+  const read = (name, empty) => JSON.parse(localStorage.getItem(name) || empty);
+  try {
+    if (seen) {
+      const list = read('classic-nav-seen', '[]').filter(id => id !== seen);
+      localStorage.setItem('classic-nav-seen', JSON.stringify([seen, ...list].slice(0, 12)));
+    }
+    // نیم ساعت بی‌کاری یعنی بازدید تازه؛ تا پایان همین بازدید، تعداد ثابت می‌ماند.
+    const now = Date.now() / 1000, visit = read('classic-nav-visit', '{}');
+    if (visit.last && now - visit.last > 1800) visit.before = visit.last;
+    visit.last = now;
+    localStorage.setItem('classic-nav-visit', JSON.stringify(visit));
+    const count = visit.before ? fresh.filter(time => time > visit.before).length : 0;
+    if (!count) return;
+    const number = count.toLocaleString('fa-IR');
+    document.querySelectorAll('[data-since]').forEach(link => {
+      link.innerHTML = `${number} قطعه‌ی تازه<span> از آخرین بازدید شما</span>`;
+      link.setAttribute('aria-label', `${number} قطعه‌ی تازه از آخرین بازدید شما`);
+      link.hidden = false;
+    });
+    document.querySelectorAll('[data-since-count]').forEach(badge => {
+      badge.textContent = number;
+      badge.hidden = false;
+      const link = badge.closest('a');
+      link.setAttribute('aria-label', `ویترین، ${number} قطعه‌ی تازه`);
+      link.search = '?sort=new';
+    });
+  } catch { /* بدون حافظه‌ی مرورگر، فقط این شمارش نیست. */ }
 })();
 
 // سبد خرید: همان سبد ووکامرس است؛ دکمه‌ها فوری واکنش نشان می‌دهند و سرور پشت صحنه ثبت می‌کند.

@@ -129,3 +129,28 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
 /* کالاهای مشابه؛ همان کارت ویترین، زیر قصه. تا در پیشخوان روشن نشود، دیده نمی‌شود. */
 .cn-similar{margin-top:clamp(64px,8vw,120px)}
 .cn-similar h2{margin:0 0 clamp(24px,3vw,44px);font-size:clamp(22px,2.2vw,30px);font-weight:850;text-align:center}
+
+/* ---- با چیدمان تازه‌ی صفحه‌ی اصلی: نوار پایین گوشی، فقط در صفحه‌های بدون سبد و پرداخت ---- */
+.cn-dock{display:none}
+@media(max-width:700px){
+  .has-dock{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  .has-dock .header-actions :is(.account-link,.saved-trigger,[data-open-search]){display:none}
+  .cn-dock{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;color:var(--muted);box-shadow:0 -1px 0 var(--line)}
+  .cn-dock>*{position:relative;display:grid;place-content:center;justify-items:center;gap:3px;min-width:0;padding:0;border:0;background:none;color:inherit;font-size:12px;font-weight:550;line-height:1.5;cursor:pointer;transition:color .2s ease}
+  .cn-dock svg{width:22px;height:22px;stroke-width:1.6}
+  .cn-dock span{white-space:nowrap}
+  .cn-dock :is([aria-current],:active){color:var(--wine)}
+  .cn-dock [aria-current]::before{content:"";position:absolute;top:0;width:26px;height:2px;border-radius:0 0 2px 2px;background:currentColor}
+  .cn-dock b{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;padding-inline:4px;border-radius:9px;background:var(--wine);color:#fff;font-size:11px;font-weight:650;line-height:17px;text-align:center}
+  .cn-dock b:empty{display:none}
+  :is([data-page=home],[data-page=museum]) .cn-dock{background:var(--velvet);color:var(--ivory-soft);box-shadow:0 -1px 0 #ffffff1f}
+  :is([data-page=home],[data-page=museum]) .cn-dock :is([aria-current],:active){color:var(--ivory-ink)}
+  :is([data-page=home],[data-page=museum]) .cn-dock b{background:var(--ivory-ink);color:var(--crimson)}
+  .has-dock #bagMessage{bottom:calc(72px + env(safe-area-inset-bottom))}
+  /* هنگام نوشتن، صفحه‌کلید گوشی باز است و نوار جا نگیرد. */
+  .has-dock:has(:is(input,textarea,select):focus) .cn-dock{display:none}
+}
+
+/* صفحه‌ی اختصاصی یک دوره */
+.cn-era{margin-top:clamp(56px,7vw,110px)}
+.cn-era h2{margin:0 0 clamp(24px,3vw,44px);font-size:clamp(22px,2.2vw,30px);font-weight:850;text-align:center}

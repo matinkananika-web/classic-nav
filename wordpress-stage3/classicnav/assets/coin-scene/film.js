@@ -7,6 +7,8 @@
   const track = document.querySelector('[data-film]');
   const chapters = [...document.querySelectorAll('[data-chapter]')];
   const spin = document.querySelector('[data-coin-spin]');
+  // در موزه صفحه آزاد اسکرول می‌شود و صحنه دنبال آن می‌آید؛ هیچ چرخ، لمس یا کلیدی گرفته نمی‌شود.
+  const free = track.hasAttribute('data-free');
 
   // جای سکه در هر فصل: x و y نسبت به قاب، r نسبت به واحد قاب، turn دورهای چرخش.
   const wide = [
@@ -64,16 +66,24 @@
     return [...chapter.querySelectorAll('.w, a')];
   });
 
+  // فقط چیزی که واقعاً عوض شده نوشته می‌شود؛ فصل‌های دور کاری به مرورگر نمی‌دهند.
+  const written = new WeakMap();
+  function dress(el, opacity, transform) {
+    const was = written.get(el) || {};
+    if (opacity !== undefined && was.opacity !== opacity) el.style.opacity = was.opacity = opacity;
+    if (transform !== undefined && was.transform !== transform) el.style.transform = was.transform = transform;
+    written.set(el, was);
+  }
+  const parts = chapters.map(chapter => [...chapter.children].filter(part => part.tagName !== 'IMG'));
+  const title = [...chapters[0].querySelectorAll('h1 > span')];
+
   function paint() {
     chapters.forEach((chapter, i) => {
       const d = current - i, reach = Math.abs(d);
       const coming = i === goal;
       // فصلی که می‌رود، یکجا محو می‌شود و بالا می‌رود.
       const out = coming ? 1 : smooth(clamp((.2 - reach) / .18, 0, 1));
-      [...chapter.children].filter(part => part.tagName !== 'IMG').forEach((part, k) => {
-        part.style.opacity = out;
-        part.style.transform = coming ? '' : `translate3d(0, ${(-d * (130 + k * 50)).toFixed(2)}px, 0)`;
-      });
+      parts[i].forEach((part, k) => dress(part, out, coming ? '' : out ? `translate3d(0, ${(-d * (130 + k * 50)).toFixed(2)}px, 0)` : undefined));
       // فصلی که می‌آید: از همان لحظه‌ای که سکه شروع به چرخیدن می‌کند، کلمه‌ها یکی‌یکی ظاهر می‌شوند.
       const shown = coming ? 1 - reach : 1;
       const list = words[i], n = list.length;
@@ -82,14 +92,12 @@
         const v = smooth(clamp((shown - start) / .16, 0, 1));
         // پیوندی که خودش یک بخش فصل است، محو شدن فصل را هم با خود دارد.
         const part = w.parentElement === chapter;
-        w.style.opacity = part ? out * v : v;
-        if (coming || !part) w.style.transform = v === 1 ? '' : `translate3d(0, ${((1 - v) * .35).toFixed(3)}em, 0)`;
+        dress(w, part ? out * v : v, coming || !part ? (v === 1 ? '' : `translate3d(0, ${((1 - v) * .35).toFixed(3)}em, 0)`) : undefined);
       });
       if (i === 0) {
-        const [first, second] = chapter.querySelectorAll('h1 > span');
         const part = clamp(d * 1.7, 0, .7);
-        first.style.transform = `translate3d(${part * 60}%, 0, 0)`;
-        second.style.transform = `translate3d(${-part * 60}%, 0, 0)`;
+        dress(title[0], undefined, `translate3d(${part * 60}%, 0, 0)`);
+        dress(title[1], undefined, `translate3d(${-part * 60}%, 0, 0)`);
       }
       chapter.classList.toggle('is-here', reach < .2);
     });
@@ -131,6 +139,7 @@
     return true;
   }
 
+  if (!free) {
   let wheelAt = -1e9, wheelSize = 0, spent = false;
   addEventListener('wheel', event => {
     if (event.ctrlKey || !active() || busy() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
@@ -170,6 +179,7 @@
       : event.key === 'ArrowUp' || event.key === 'PageUp' || (space && event.shiftKey) ? -1 : 0;
     if (dir && nudge(dir)) event.preventDefault();
   });
+  }
 
   // هر اسکرولی که از راه‌های بالا نیامده: لغزش لمسی، نوار اسکرول، کلید Home، برگشت از پایین صفحه.
   let wasInside = true;
@@ -177,6 +187,7 @@
     const b = box(), now = inside(b);
     root.classList.toggle('past-film', b.bottom < 90);
     if (!active()) return;
+    if (free) { play(b.bottom < innerHeight - 1 ? last : nearest()); return; }
     if (now) {
       const byHand = clock() - gestureAt < 900;
       if (!wasInside && b.top < -1) { if (byHand) { spent = true; play(last); pin(last); } else play(nearest()); }
@@ -185,7 +196,7 @@
     wasInside = now;
   }
   addEventListener('scroll', scrolled, { passive: true });
-  addEventListener('resize', () => { if (active() && inside(box())) pin(goal); });
+  addEventListener('resize', () => { if (active() && !free && inside(box())) pin(goal); });
 
   document.querySelector('[data-film-next]').addEventListener('click', event => {
     if (!active()) return;
@@ -201,7 +212,7 @@
     cancelAnimationFrame(frame); frame = 0;
     root.classList.toggle('film', on);
     if (on) { current = goal = nearest(); paint(); }
-    else chapters.forEach(c => c.querySelectorAll('*').forEach(e => { e.style.opacity = e.style.transform = ''; }));
+    else chapters.forEach(c => c.querySelectorAll('*').forEach(e => { written.delete(e); e.style.opacity = e.style.transform = ''; }));
     scrolled();
   }
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => setFilm(!event.matches && root.classList.contains('scene-on')));

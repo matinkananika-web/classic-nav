@@ -1,16 +1,16 @@
 /* صفحه‌ی اول: زرشکی، با رنگ‌هایی که از خود مخمل و نقره آمده‌اند. */
-[data-page=home]{--velvet:#480e1d;--velvet-deep:#2a0711;--crimson:#6b1a2c;--ivory-ink:#faeee2;--ivory-soft:#e3c6bd;--silver-gold:#dcb987;background:var(--velvet)}
-[data-page=home] ::selection{background:var(--silver-gold);color:var(--velvet-deep)}
-[data-page=home] :focus-visible{outline:3px solid var(--silver-gold);outline-offset:4px}
+:is([data-page=home],[data-page=museum]){--velvet:#480e1d;--velvet-deep:#2a0711;--crimson:#6b1a2c;--ivory-ink:#faeee2;--ivory-soft:#e3c6bd;--silver-gold:#dcb987;background:var(--velvet)}
+:is([data-page=home],[data-page=museum]) ::selection{background:var(--silver-gold);color:var(--velvet-deep)}
+:is([data-page=home],[data-page=museum]) :focus-visible{outline:3px solid var(--silver-gold);outline-offset:4px}
 
 /* هدر روی مخمل */
-[data-page=home] .site-header{position:fixed;inset:0 0 auto;z-index:20;background:transparent;color:var(--ivory-ink);transition:background-color .3s ease}
-html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-header,[data-page=home] .site-header:has([aria-expanded=true]){background:var(--velvet)}
-[data-page=home] .main-nav a,[data-page=home] .mobile-nav a{color:var(--ivory-ink)}
-[data-page=home] .main-nav a:hover{color:var(--silver-gold)}
-[data-page=home] .site-header .icon-button:hover{background:#ffffff1c;color:var(--ivory-ink)}
-[data-page=home] .mobile-nav{background:var(--velvet)}
-[data-page=home] .bag small{background:var(--ivory-ink);color:var(--crimson);border-color:var(--velvet)}
+:is([data-page=home],[data-page=museum]) .site-header{position:fixed;inset:0 0 auto;z-index:20;background:transparent;color:var(--ivory-ink);transition:background-color .3s ease}
+html:not(.film) :is([data-page=home],[data-page=museum]) .site-header,.past-film :is([data-page=home],[data-page=museum]) .site-header,:is([data-page=home],[data-page=museum]) .site-header:has([aria-expanded=true]){background:var(--velvet)}
+:is([data-page=home],[data-page=museum]) .main-nav a,:is([data-page=home],[data-page=museum]) .mobile-nav a{color:var(--ivory-ink)}
+:is([data-page=home],[data-page=museum]) .main-nav a:hover{color:var(--silver-gold)}
+:is([data-page=home],[data-page=museum]) .site-header .icon-button:hover{background:#ffffff1c;color:var(--ivory-ink)}
+:is([data-page=home],[data-page=museum]) .mobile-nav{background:var(--velvet)}
+:is([data-page=home],[data-page=museum]) .bag small{background:var(--ivory-ink);color:var(--crimson);border-color:var(--velvet)}
 
 /* دکمه و پیوند */
 .film-button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:26px;background:var(--ivory-ink);color:#4a0e1c;font-size:16px;font-weight:700;transition:background-color .2s ease,transform .16s cubic-bezier(.23,1,.32,1)}
@@ -80,7 +80,7 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 @media(hover:hover){.tray .card-image-link:hover .collectible-image{transform:translateY(-8px) rotate(-4deg)}}
 
 /* روزگارها */
-[data-page=home] main{background:#fff}
+:is([data-page=home],[data-page=museum]) main{background:#fff}
 .eras{padding-block:clamp(100px,12vw,190px)}
 .eras h2{color:var(--ink);font-size:clamp(18px,1.6vw,24px);font-weight:700}
 .eras ul{list-style:none;margin:clamp(20px,3vw,44px) 0 0;padding:0}
@@ -105,9 +105,9 @@ html:not(.film) [data-page=home] .site-header,.past-film [data-page=home] .site-
 .word dd{margin:4px 0 0;color:#f0d5cd;font-size:clamp(16px,1.3vw,19px);line-height:1.95;max-width:52ch}
 .nightly{display:flex;align-items:center;justify-content:space-between;gap:32px;margin-top:clamp(100px,11vw,180px)}
 .nightly h2{max-width:18ch;text-wrap:balance}
-[data-page=home] .site-footer{background:var(--velvet);border:0;color:var(--ivory-soft)}
-[data-page=home] .site-footer :is(.footer-nav a,.footer-bottom){color:var(--ivory-soft)}
-[data-page=home] .footer-social a{background:#ffffff1a;color:var(--ivory-ink)}
+:is([data-page=home],[data-page=museum]) .site-footer{background:var(--velvet);border:0;color:var(--ivory-soft)}
+:is([data-page=home],[data-page=museum]) .site-footer :is(.footer-nav a,.footer-bottom){color:var(--ivory-soft)}
+:is([data-page=home],[data-page=museum]) .footer-social a{background:#ffffff1a;color:var(--ivory-ink)}
 
 /* قاب بلند: گوشی و تبلت ایستاده */
 @media(max-aspect-ratio:105/100){

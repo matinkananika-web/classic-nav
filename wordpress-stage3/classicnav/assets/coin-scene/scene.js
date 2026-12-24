@@ -68,8 +68,8 @@ void main(){
  float wx=abs(cos(yaw))+H*1.6*abs(sin(yaw));
  float sd=length(so/vec2(max(wx,.07),1.));float soft=.16+lift*.5;
  b*=1.-.86*(1.-smoothstep(1.-soft*.55,1.+soft*1.5,sd))/(1.+lift*.7);
- vec3 c=b;float l=length(p);
- if(l<1.75){
+ vec3 c=b;float l=length(p),z=D-lift;
+ if(l<D*1.004/sqrt(z*z-1.004)){
   float ls=length(p/vec2(max(abs(cos(yaw)),.2),1.));
   if(busy>.5||abs(ls-1.)<.13){vec4 s=vec4(0.);float e=.25/R;
    for(int i=0;i<4;i++){vec2 k=vec2(i==0||i==3?-1.:1.,i<2?-1.:1.)*e+vec2(i<2?e*.4:-e*.4,0.);vec4 h=hit(p+k);s+=vec4(h.rgb*h.a,h.a);}

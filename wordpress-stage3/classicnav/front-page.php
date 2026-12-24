@@ -4,58 +4,23 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-$new  = classicnav_new_items( 8 );
-$reza = classicnav_item( 'id', 'coin-reza' );
-$link = fn( $id ) => classicnav_item( 'id', $id )['url'] ?? classicnav_shop_url();
+// چیدمان تازه‌ای که مدیر در «نمایش › صفحه‌ی اصلی» منتشر کرده؛ تا آن وقت، همین صفحه می‌ماند.
+if ( classicnav_new_home() ) {
+	get_header();
+	echo '<main id="main-content" tabindex="-1" data-home>';
+	foreach ( cns_home_sections() as $section ) {
+		classicnav_home_section( $section );
+	}
+	echo '</main>';
+	get_footer();
+	return;
+}
+
+$new = classicnav_new_items( 8 );
 get_header();
 ?>
 <main id="main-content" tabindex="-1">
-    <section class="film-track" data-film aria-label="داستان کلاسیک ناو">
-      <div class="film-stage">
-        <picture class="film-still">
-          <source media="(max-width: 700px)" srcset="<?php echo esc_url( classicnav_asset( 'coin-scene/still_phone.webp' ) ); ?>">
-          <img src="<?php echo esc_url( classicnav_asset( 'coin-scene/still.webp' ) ); ?>" alt="سکه‌ی نقره با نقش شیر و خورشید روی مخمل زرشکی" loading="lazy">
-        </picture>
-        <canvas data-coin-canvas aria-hidden="true"></canvas>
-        <button type="button" class="film-spin" data-coin-spin aria-label="چرخاندن سکه"></button>
-
-        <div class="chapter chapter-open" data-chapter>
-          <h1><span>هر سکه،</span> <span>یک قصه</span></h1>
-          <div class="chapter-foot">
-            <p>سکه‌ها، اسکناس‌ها و مدال‌های قدیمی ایران</p>
-            <a class="film-button" href="<?php echo esc_url( classicnav_shop_url() ); ?>">تماشای ویترین</a>
-            <a class="film-link" href="#our-story" data-film-next>داستان ما</a>
-          </div>
-        </div>
-
-        <article class="chapter chapter-start" id="our-story" data-chapter>
-          <img class="chapter-coin" src="<?php echo esc_url( classicnav_asset( 'home/coin-ahmad-front.webp' ) ); ?>" alt="" loading="lazy" width="852" height="856">
-          <h2>روزی توی جیب خودمان بود.</h2>
-          <p>با این پول‌ها نان خریدند، کرایه دادند و عیدی گرفتند. بعد کم‌کم از کار افتادند و رفتند ته کشوی پدربزرگ‌ها.</p>
-          <a class="film-link" href="<?php echo esc_url( $link( 'coin-ahmad' ) ); ?>">دیدن این سکه</a>
-        </article>
-
-        <article class="chapter chapter-end" data-chapter>
-          <img class="chapter-coin" src="<?php echo esc_url( classicnav_asset( 'home/coin-reza-front.webp' ) ); ?>" alt="" loading="lazy" width="856" height="856">
-          <h2>پنج هزار دینار، فقط نیم تومان بود.</h2>
-          <p>امروز یک نمونه‌ی ۱۳۰۸ از همین پول، در ویترین ما <strong data-price-of="coin-reza"><?php echo esc_html( $reza && $reza['price'] ? classicnav_money( $reza['price'] ) : '۱۷٬۰۰۰٬۰۰۰ تومان' ); ?></strong> است.</p>
-          <a class="film-link" href="<?php echo esc_url( $link( 'coin-reza' ) ); ?>">دیدن این سکه</a>
-        </article>
-
-        <article class="chapter chapter-start" data-chapter>
-          <img class="chapter-coin" src="<?php echo esc_url( classicnav_asset( 'home/gold-mashhad-front.webp' ) ); ?>" alt="" loading="lazy" width="1207" height="1207">
-          <h2>ما قصه‌شان را تعریف می‌کنیم.</h2>
-          <p>کلاسیک ناو ویترین سکه و اسکناس قدیمی ایران است. کنار هر قطعه نوشته‌ایم مال کدام دوره است، نقش رویش چه می‌گوید و قیمتش چقدر است.</p>
-          <div class="film-links"><a class="film-link" href="<?php echo esc_url( classicnav_stories_url( 'gold-mashhad' ) ); ?>">قصه‌ی این سکه</a><a class="film-link" href="<?php echo esc_url( classicnav_stories_url() ); ?>">همه‌ی قصه‌ها</a></div>
-        </article>
-
-        <article class="chapter chapter-last" data-chapter>
-          <img class="chapter-coin" src="<?php echo esc_url( classicnav_asset( 'home/series-five-rial-reverse-sample.webp' ) ); ?>" alt="" loading="lazy" width="1042" height="1024">
-          <h2>قصه‌ی بعدی، توی دست شماست.</h2>
-          <a class="film-button" href="<?php echo esc_url( classicnav_shop_url() ); ?>">تماشای ویترین</a>
-        </article>
-      </div>
-    </section>
+<?php get_template_part( 'parts/film' ); ?>
 
     <section class="tray" aria-labelledby="tray-title">
       <div class="wrap tray-head">
