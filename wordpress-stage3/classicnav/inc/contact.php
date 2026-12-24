@@ -50,7 +50,8 @@ function classicnav_handle_contact() {
 	}
 	// فرمی که بدون باز کردن صفحه یا در کمتر از سه ثانیه فرستاده شده باشد هم کار ربات است.
 	$stamp = sanitize_text_field( wp_unslash( $_POST['cn_time'] ?? '' ) );
-	if ( ! hash_equals( classicnav_contact_stamp( (int) $stamp ), $stamp ) || time() - (int) $stamp < 3 ) {
+	$time  = (int) strstr( $stamp, '.', true ); // نه ‎(int) $stamp: امضایی مثل 47e1… را PHP توان عدد می‌خواند.
+	if ( ! hash_equals( classicnav_contact_stamp( $time ), $stamp ) || time() - $time < 3 ) {
 		wp_safe_redirect( add_query_arg( 'problem', 'expired', $back ) );
 		exit;
 	}
