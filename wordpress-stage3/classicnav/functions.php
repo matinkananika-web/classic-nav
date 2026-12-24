@@ -17,6 +17,7 @@ require get_template_directory() . '/inc/items.php';
 require get_template_directory() . '/inc/wc-hooks.php';
 require get_template_directory() . '/inc/bag.php';
 require get_template_directory() . '/inc/checkout.php';
+require get_template_directory() . '/inc/account.php';
 require get_template_directory() . '/inc/head.php';
 require get_template_directory() . '/inc/contact.php';
 

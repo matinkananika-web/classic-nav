@@ -63,14 +63,6 @@ Text Domain: classicnav
 .checkout .cn-qty button{width:44px;min-height:44px}
 @media(hover:hover){.cn-qty button:not(:disabled):hover,.checkout .cn-qty button:not(:disabled):hover{background:var(--line);color:var(--wine)}}
 
-/* گوشی‌های خیلی باریک (کمتر از ۳۴۴ پیکسل): سربرگ در عرض صفحه جا شود. */
-@media(max-width:343px){
-  .header-inner{gap:0}
-  .header-actions{gap:0}
-  .header-actions .icon-button{width:40px}
-  .header-inner:has(.saved-trigger:not([hidden])) .brand{width:88px}
-}
-
 /* دسته‌ها در ردیف بالای ویترین حالا پیوندند تا هر دسته نشانی خودش را داشته باشد؛ شکلشان همان دکمه‌های قبلی است. */
 a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .cn-selects,.catalog-status [data-part]:not(p){display:contents}
@@ -88,3 +80,45 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
 
 /* کالای عکس‌دار، عکس زمینه‌ی قدیمی را نشان نمی‌دهد؛ پس بارگذاری هم نشود. */
 .detail-image:is(.has-photo,.no-product-photo)::before{background:none}
+
+/* حساب من: سفارش‌ها و جزئیات سفارش */
+.woocommerce mark{background:none;color:inherit}
+.woocommerce-OrderUpdates{list-style:none;margin:0;padding:0}
+.woocommerce-OrderUpdate-meta{margin-bottom:0;color:var(--muted);font-size:14px}
+.account-orders-table :is(small,time,.amount){white-space:nowrap}
+.account-orders-table small{color:var(--muted)}
+.account-orders-table td:last-child .button+.button,.order_details td .button+.button{margin-inline-start:6px}
+.account-orders-table .button{margin-block:3px}
+.woocommerce-customer-details address{font-style:normal}
+.woocommerce-customer-details p{margin:4px 0}
+.woocommerce-customer-details--phone,.woocommerce-customer-details--email{direction:ltr;text-align:right}
+@media(max-width:800px){
+  .account-orders-table thead{display:none}
+  .account-orders-table :is(tbody,tr,th,td){display:block}
+  .account-orders-table tr{padding:14px 0;border-bottom:1px solid var(--line)}
+  .woocommerce-MyAccount-content table.account-orders-table :is(th,td){display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:5px 0;border:0}
+  .account-orders-table :is(th,td)::before{content:attr(data-title);flex:none;color:var(--muted);font-weight:400}
+  .woocommerce-MyAccount-content table.account-orders-table td.woocommerce-orders-table__cell-order-actions{justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:12px}
+  .account-orders-table .woocommerce-orders-table__cell-order-actions::before{content:none}
+  .account-orders-table td:last-child .button+.button,.order_details td .button+.button{margin:0}
+  .order_details td:has(.button){display:flex;flex-wrap:wrap;gap:8px}
+}
+
+/* سربرگ گوشی وقتی کالایی ذخیره شده: نشان چهارم هم در عرض صفحه جا شود. */
+@media(min-width:344px) and (max-width:430px){
+  .header-inner:has(.saved-trigger:not([hidden])){gap:4px}
+  .header-inner:has(.saved-trigger:not([hidden])) .header-actions{gap:0}
+  .header-inner:has(.saved-trigger:not([hidden])) .header-actions .icon-button{width:40px}
+  .header-inner .saved-trigger>span{left:0}
+}
+@media(min-width:344px) and (max-width:380px){
+  .header-inner:has(.saved-trigger:not([hidden])) .brand{width:106px}
+}
+
+/* گوشی‌های خیلی باریک (کمتر از ۳۴۴ پیکسل): سربرگ در عرض صفحه جا شود. */
+@media(max-width:343px){
+  .header-inner{gap:0}
+  .header-actions{gap:0}
+  .header-actions .icon-button{width:40px}
+  .header-inner:has(.saved-trigger:not([hidden])) .brand{width:88px}
+}
