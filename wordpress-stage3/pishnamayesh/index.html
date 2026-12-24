@@ -50,7 +50,7 @@ tbody th{color:var(--muted);width:22%}
 .bars small,.note{display:block;color:var(--muted);font-size:14px;line-height:1.8}
 .bars li{list-style:none;display:grid;grid-template-columns:88px 1fr;align-items:center;gap:4px 10px;margin-top:12px;font-size:15px}
 .bars i{display:flex;align-items:center;gap:10px;font-style:normal}
-.bars i::before{content:'';width:var(--w);max-width:calc(100% - 92px);height:22px;border-radius:0 6px 6px 0;background:#cbbfc1}
+.bars i::before{content:'';flex:none;width:calc((100% - 116px)*var(--w));height:22px;border-radius:0 6px 6px 0;background:#cbbfc1}
 .bars .on i::before{background:var(--wine)}
 .bars b{white-space:nowrap;font-weight:700}
 .tips{display:grid;gap:22px;margin-top:24px;max-width:78ch;counter-reset:n}
@@ -78,7 +78,7 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
  tr{display:grid;padding-block:14px;border-top:1px solid var(--line)}
  th,td{padding:2px 0;border:0}
  tbody th{width:auto;color:var(--ink);font-weight:700}
- td::before{content:attr(data-l) '؛ ';font-weight:700;color:var(--wine)}
+ td[data-l]::before{content:attr(data-l) ' · ';font-weight:700;color:var(--wine)}
 }
 </style>
 </head>
@@ -118,6 +118,19 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
  <section>
   <h2>پیشنهاد من: طرح B، کمی کوتاه‌تر</h2>
   <ul class="tips" id="tips"></ul>
+ </section>
+ <section>
+  <h2>مشتری ثابت، بدون ردگیری</h2>
+  <p style="margin-top:12px;max-width:78ch">کنار «تازه‌های کلاسیک ناو» نوشته می‌شود چند قطعه از آخرین بازدیدش تازه‌تر است، و با یک لمس همان‌ها اول ویترین می‌آیند. تاریخ بازدید و کالاهای دیده‌شده فقط در مرورگر خود مشتری می‌ماند؛ نه در سایت ذخیره می‌شود، نه به حسابش وصل است. برای نشان دادن «اخیراً دیده‌اید» فقط کد همان کالاها پرسیده می‌شود تا قیمت روز بیاید. دکمه‌ی پاک کردن دارد و با خروج از حساب هم پاک می‌شود. روی گوشی یا مرورگر دیگر، شمارش از نو شروع می‌شود.</p>
+ </section>
+ <section>
+  <h2>از چهار فروشگاهی که نام بردید</h2>
+  <table><tbody id="shops">
+   <tr><th>M.S. Rau</th><td>تازه‌ها درست بعد از نمای اول است و روی «فقط یکی از هر کدام» تکیه دارد. تک‌نسخه‌ها از همین آمد. قیمت را پنهان می‌کند؛ این را نگرفتم.</td></tr>
+   <tr><th>Artemest</th><td>در صفحه‌ی اصلی فقط چهار کالای تازه دارد و یک پیوند به بقیه. پیشنهاد چهار به‌جای هشت از این‌جاست.</td></tr>
+   <tr><th>ABASK</th><td>قیمت، ذخیره و برچسب «تنها نمونه» روی خود کارت است. قیمت، ذخیره و وضعیت واقعی روی کارت‌های شما هم آمد. اسلایدر و بنر فصلی‌اش را نگرفتم.</td></tr>
+   <tr><th>1stDibs</th><td>آخرین بخش پیش از فوتر، اعتماد است: اصالت، بازگشت پول، ارسال. جای «قول ما» و راهنماها همین است، فقط با حرف‌هایی که خود سایت شما از قبل گفته.</td></tr>
+  </tbody></table>
  </section>
  <section>
   <h2>تصویر کامل هر صفحه</h2>
@@ -167,7 +180,7 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;p
 
  const fa = n => n.toLocaleString('fa-IR', { maximumFractionDigits: 1 }), { charts, title, note, tips, shots } = window.REPORT;
  $('#speed-title').textContent = title; $('#speed-note').textContent = note;
- $('#bars').innerHTML = charts.map(c => { const top = Math.max(...c.rows.map(r => r[1])); return `<div><h3>${c.name}</h3><small>${c.hint}</small><ul>${c.rows.map(([n, v]) => `<li${/طرح/.test(n) ? ' class="on"' : ''}><span>${n}</span><i style="--w:${v / top * 100}%"><b>${fa(v)} ${c.unit}</b></i></li>`).join('')}</ul></div>`; }).join('');
+ $('#bars').innerHTML = charts.map(c => { const top = Math.max(...c.rows.map(r => r[1])); return `<div><h3>${c.name}</h3><small>${c.hint}</small><ul>${c.rows.map(([n, v]) => `<li${/طرح/.test(n) ? ' class="on"' : ''}><span>${n}</span><i style="--w:${v / top}"><b>${fa(v)} ${c.unit}</b></i></li>`).join('')}</ul></div>`; }).join('');
  $('#tips').innerHTML = tips.map(([h, t]) => `<li><h3>${h}</h3>${t}</li>`).join('');
  $('#shots').innerHTML = shots.map(([src, name]) => `<button data-src="${src}"><img src="${src.replace('.webp', '-s.webp')}" alt="" loading="lazy"><span>${name}</span></button>`).join('');
  const big = $('#big');

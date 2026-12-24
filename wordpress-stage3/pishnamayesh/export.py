@@ -32,9 +32,9 @@ def fetch(path, design):
 @functools.lru_cache(None)
 def one_size(path):
     """در پیش‌نمایش از هر عکس یک اندازه می‌آید تا تعداد فایل‌ها کم بماند."""
-    base, ext = os.path.splitext(re.sub(r'-\d+x\d+(?=\.\w+$)', '', path))
+    base, ext = os.path.splitext(re.sub(r'-(?:\d+x\d+|small)(?=\.\w+$)', '', path))
     found = glob.glob(glob.escape(WP + base) + '-768x*' + ext)
-    return found[0][len(WP):] if found else base + ext
+    return found[0][len(WP):] if found else base + ext if os.path.isfile(WP + base + ext) else path
 
 
 def local(url):
@@ -144,5 +144,8 @@ for path, short in files:
     else:
         print('پیدا نشد', path)
 shutil.copyfile(f'{HERE}/shim.js', f'{OUT}/shim.js')
+if not SMALL:
+    for name in ('index.html', 'data.js'):
+        shutil.copyfile(f'{HERE}/{name}', f'{OUT}/{name}')
 total = [os.path.join(d, f) for d, _, fs in os.walk(OUT) for f in fs]
 print(len(total), 'فایل', round(sum(map(os.path.getsize, total)) / 1e6, 1), 'مگابایت')
