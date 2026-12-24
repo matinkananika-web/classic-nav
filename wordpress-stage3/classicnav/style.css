@@ -122,3 +122,6 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
   .header-actions .icon-button{width:40px}
   .header-inner:has(.saved-trigger:not([hidden])) .brand{width:88px}
 }
+
+/* پله‌ی آخر مسیر در صفحه‌ی کالا حالا به دسته‌ی همان کالا پیوند دارد؛ رنگش همان است که بود. */
+.breadcrumbs>a:last-child:not(:hover){color:#433a34}

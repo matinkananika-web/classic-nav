@@ -12,6 +12,12 @@ function classicnav_code( WC_Product $product ): string {
 	return $sku ? strtolower( $sku ) : 'cn-' . $product->get_id();
 }
 
+/** دسته‌ی اصلی کالا: پایین‌ترین دسته‌ای که در آن است. */
+function classicnav_item_term( array $item ): ?WP_Term {
+	$product = function_exists( 'cns_product_categories' ) ? wc_get_product( $item['pid'] ) : null;
+	return $product ? ( cns_product_categories( $product )[0] ?? null ) : null;
+}
+
 /** آیا کالا دو رو دارد؟ (سکه، اسکناس، مدال) در بقیه «رو» و «پشت» معنی ندارد. */
 function classicnav_two_sided( WC_Product $product ): bool {
 	if ( ! function_exists( 'cns_product_categories' ) ) {

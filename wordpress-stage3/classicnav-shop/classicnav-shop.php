@@ -25,6 +25,7 @@ require __DIR__ . '/inc/specs.php';
 require __DIR__ . '/inc/categories.php';
 require __DIR__ . '/inc/catalog-index.php';
 require __DIR__ . '/inc/csv.php';
+require __DIR__ . '/inc/seo.php';
 require __DIR__ . '/inc/checkout.php';
 require __DIR__ . '/inc/order-access.php';
 require __DIR__ . '/inc/settings.php';
