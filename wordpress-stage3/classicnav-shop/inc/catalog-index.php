@@ -65,6 +65,13 @@ add_action( 'init', function () {
 		cns_index_restart();
 	}
 }, 31 );
+// نسخه‌ی قبلی این گزینه را نمی‌شناسد. اگر کسی به آن برگشته و دوباره این نسخه را نصب کرده باشد، ردیف‌های آن دوره این‌جا پیدا می‌شوند.
+add_action( 'admin_init', function () {
+	global $wpdb;
+	if ( ! wp_doing_ajax() && get_option( 'cns_setup' ) && ! get_option( 'cns_index_behind' ) && $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM ' . cns_index_table( 'items' ) . ' WHERE version NOT IN (0, %d) LIMIT 1', CNS_INDEX_VERSION ) ) ) { // phpcs:ignore WordPress.DB
+		cns_index_restart();
+	}
+} );
 
 /* ---- متن جست‌وجو ---- */
 
