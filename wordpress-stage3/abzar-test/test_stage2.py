@@ -33,7 +33,7 @@ def order():
     r=buy(s,n); ok('سفارش ثبت شد',r['result']=='success',r.get('messages','')[:200]); oid=r.get('order_id')
     ok('آخرین عدد فروخته شد → فروخته‌شده',state(k)[:4]==['sold',0,'outofstock',False],state(k))
     h=requests.get(P[k]['url']); ok('صفحه‌ی کالای فروخته‌شده ۲۰۰ و بدون دکمه‌ی خرید',h.status_code==200 and 'order-button' not in h.text and 'آرشیو' in h.text)
-    ok('اسکیما OutOfStock','OutOfStock' in h.text); wp('update_option("blog_public",1);flush_rewrite_rules();'); sm=requests.get(B+'/wp-sitemap-posts-product-1.xml').text; ok('کالای فروخته‌شده در نقشه‌ی سایت و قابل ایندکس',P[k]['url'] in sm and 'noindex' not in requests.get(P[k]['url']).text,len(sm)); wp('update_option("blog_public",0);')
+    ok('اسکیمای کالای فروخته‌شده: نه قیمت، نه «موجود»','"@type":"Offer"' not in h.text and 'InStock' not in h.text and '"@type":"ItemPage"' in h.text); wp('update_option("blog_public",1);flush_rewrite_rules();'); sm=requests.get(B+'/wp-sitemap-posts-product-1.xml').text; ok('کالای فروخته‌شده در نقشه‌ی سایت و قابل ایندکس',P[k]['url'] in sm and 'noindex' not in requests.get(P[k]['url']).text,len(sm)); wp('update_option("blog_public",0);')
     ok('از ویترین رفت، قصه ماند','data-buy="coin-reza"' not in requests.get(B+'/shop/').text and requests.get(B+'/stories/?story=coin-reza').status_code==200)
     v=requests.Session(); bag(v,k); ok('نفر بعدی نمی‌تواند بخرد',cart(v)['items_count']==0)
     t=s.get(r['redirect']).text; ok('صفحه‌ی وضعیت: منتظر تأیید موجودی، بدون شماره‌ی کارت','در انتظار تأیید موجودی' in t and '6037' not in t)

@@ -35,7 +35,8 @@ function classicnav_brief( string $text, int $max = 155 ): string {
 		return $text;
 	}
 	$cut = mb_substr( $text, 0, $max );
-	return rtrim( mb_substr( $cut, 0, mb_strrpos( $cut, ' ' ) ? mb_strrpos( $cut, ' ' ) : $max ), ' ،؛:-' ) . '…';
+	// rtrim() بایت‌ها را می‌برد و حرف آخر فارسی را خراب می‌کند؛ پس با الگوی یونیکد.
+	return preg_replace( '/[\s،؛:\-]+$/u', '', mb_substr( $cut, 0, mb_strrpos( $cut, ' ' ) ? mb_strrpos( $cut, ' ' ) : $max ) ) . '…';
 }
 
 /** عنوان کالا: نام، و اگر سال یا سریال در نام نیست همان هم، تا دو قطعه‌ی هم‌نام عنوان یکسان نداشته باشند. */
@@ -55,7 +56,7 @@ function classicnav_product_title( array $item ): string {
 /** توضیح کالا: توضیح کوتاه خودش و مشخصات واقعی‌اش. قیمت نوشته نمی‌شود، چون در گوگل کهنه می‌ماند. */
 function classicnav_product_text( array $item ): string {
 	$facts = implode( '، ', array_filter( array( $item['era'], $item['year'], $item['serial'] ? 'سریال ' . $item['serial'] : '' ) ) );
-	$text  = $item['description'];
+	$text  = trim( $item['description'] );
 	if ( '' === $text ) {
 		return classicnav_brief( $item['name'] . ( $facts ? '؛ ' . $facts : '' ) . '. عکس و مشخصات همین قطعه در کلاسیک ناو.' );
 	}
@@ -82,7 +83,7 @@ function classicnav_shop_meta(): array {
 	}
 	$first = classicnav_items( array_slice( classicnav_shop_results()['ids'], 0, 1 ) );
 	$image = $first && $first[0]['image'] ? (string) wp_get_attachment_image_url( $first[0]['image'], 'full' ) : '';
-	return array( $title . classicnav_page_suffix(), $text . ( classicnav_page_suffix() ? ltrim( classicnav_page_suffix(), '،' ) . '.' : '' ), $image, classicnav_shop_link() );
+	return array( $title . classicnav_page_suffix(), $text . ( classicnav_page_suffix() ? mb_substr( classicnav_page_suffix(), 1 ) . '.' : '' ), $image, classicnav_shop_link() );
 }
 
 /** توضیح دسته‌ای که مدیر برایش چیزی ننوشته: دوره‌هایی که واقعاً در همین دسته کالا دارند. */
@@ -160,10 +161,10 @@ function classicnav_find_page_meta() {
 				return array( 'قصه پیدا نشد', '', '', '' );
 			}
 			if ( $story ) {
-				return array( $story['storyTitle'], $story['storyText'] ? classicnav_brief( $story['storyText'] ) : classicnav_product_text( $story ), $story['photos'][0]['src'] ?? '', classicnav_stories_url( $story['id'] ) );
+				return array( $story['storyTitle'], classicnav_brief( $story['storyText'] ) ?: classicnav_product_text( $story ), $story['photos'][0]['src'] ?? '', classicnav_stories_url( $story['id'] ) );
 			}
 			$meta = $own( array( ...classicnav_post_meta( $post ), '', classicnav_paged_link( classicnav_stories_url(), max( 1, (int) get_query_var( 'paged' ) ) ) ) );
-			return array( $meta[0] . classicnav_page_suffix(), $meta[1] . ( classicnav_page_suffix() ? ltrim( classicnav_page_suffix(), '،' ) . '.' : '' ), $meta[2], $meta[3] );
+			return array( $meta[0] . classicnav_page_suffix(), $meta[1] . ( classicnav_page_suffix() ? mb_substr( classicnav_page_suffix(), 1 ) . '.' : '' ), $meta[2], $meta[3] );
 		case 'account':
 			return array( is_user_logged_in() ? 'حساب من' : 'ورود یا ثبت‌نام', '', '', '' );
 		case 'cart':

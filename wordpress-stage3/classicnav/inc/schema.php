@@ -27,7 +27,7 @@ function classicnav_organization(): array {
 		'name'          => CLASSICNAV_NAME,
 		'alternateName' => 'Classic Nav',
 		'url'           => home_url( '/' ),
-		'logo'          => array( '@type' => 'ImageObject', '@id' => classicnav_schema_id( 'logo' ), 'url' => classicnav_asset( 'coin-scene/logo.webp' ), 'width' => 900, 'height' => 253 ),
+		'logo'          => array( '@type' => 'ImageObject', '@id' => classicnav_schema_id( 'logo' ), 'url' => classicnav_asset( 'coin-scene/logo.webp' ) ),
 		'sameAs'        => array( classicnav_instagram_url(), classicnav_telegram_url() ),
 		'contactPoint'  => array( '@type' => 'ContactPoint', 'telephone' => '+' . classicnav_phone(), 'contactType' => 'customer service', 'availableLanguage' => 'fa' ),
 	);
@@ -132,7 +132,7 @@ function classicnav_page_schema( string $title, string $text, string $image, str
 				'url'                => $url,
 				'name'               => $item['name'],
 				'description'        => $text,
-				'primaryImageOfPage' => $image,
+				'primaryImageOfPage' => $image ? array( '@type' => 'ImageObject', 'url' => $image ) : null,
 				'inLanguage'         => 'fa-IR',
 				'isPartOf'           => array( '@id' => classicnav_schema_id( 'website' ) ),
 				'subjectOf'          => $item['storyTitle'] ? array( '@id' => classicnav_stories_url( $item['id'] ) . '#article' ) : null,
