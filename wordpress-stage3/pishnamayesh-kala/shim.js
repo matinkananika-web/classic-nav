@@ -27,6 +27,10 @@
   window.fetch = async (input, options) => {
     const query = new URL(input.url || input, location.href).searchParams, ajax = query.get('wc-ajax');
     if (options?.body?.get?.('action') === 'cns_wanted') {
+      if (options.body.get('do') === 'cancel') {
+        if (!options.body.get('code')) return answer({ state: 'code', message: 'پیش‌نمایش است و پیامکی نمی‌رود. در سایت کدی به همان شماره پیامک می‌شود. این‌جا هر عددی بنویسید.' });
+        return answer({ state: 'off', message: 'درخواست لغو شد. (پیش‌نمایش)' });
+      }
       const ok = /^(0|\+?98|0098)?9\d{9}$/.test(digits(options.body.get('phone')).replace(/[\s()-]/g, ''));
       return answer({ ok, message: ok ? 'پیش‌نمایش است و چیزی ثبت نشد. در سایت همین‌جا نوشته می‌شود: ثبت شد، با همین شماره خبر می‌دهیم.' : 'شماره‌ی موبایل درست نیست. مثل ۰۹۱۲۳۴۵۶۷۸۹ بنویسید.' });
     }
