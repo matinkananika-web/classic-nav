@@ -24,7 +24,23 @@ function cnf_photo( ?WC_Product $product, bool $pdf ): string {
 	$full = (string) get_attached_file( $id );
 	$size = image_get_intermediate_size( $id, 'woocommerce_gallery_thumbnail' );
 	$file = $size && $full ? path_join( dirname( $full ), $size['file'] ) : $full;
-	return is_file( $file ) ? $file : '';
+	return is_file( $file ) ? cnf_flat( $file ) : '';
+}
+
+/** عکس‌های دورِ شفاف (سکه‌ها) روی سفید می‌نشینند؛ سازنده‌ی PDF شفافیت WebP را سیاه نشان می‌دهد. */
+function cnf_flat( string $file ): string {
+	$raw = function_exists( 'imagecreatefromstring' ) && filesize( $file ) < 8 * MB_IN_BYTES ? imagecreatefromstring( (string) file_get_contents( $file ) ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions -- فایل روی همین هاست است.
+	if ( ! $raw ) {
+		return $file;
+	}
+	$w    = imagesx( $raw );
+	$h    = imagesy( $raw );
+	$page = imagecreatetruecolor( $w, $h );
+	imagefill( $page, 0, 0, imagecolorallocate( $page, 255, 255, 255 ) );
+	imagecopy( $page, $raw, 0, 0, 0, 0, $w, $h );
+	ob_start();
+	imagejpeg( $page, null, 90 );
+	return 'data:image/jpeg;base64,' . base64_encode( (string) ob_get_clean() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 }
 
 /** [عنوان، وضعیت، رنگ، شماره یا خالی، تاریخ] */
