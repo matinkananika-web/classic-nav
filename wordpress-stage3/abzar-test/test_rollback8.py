@@ -1,6 +1,6 @@
 # مرحله‌ی هفتم ← مرحله‌ی هشتم ← بازگشت ← دوباره مرحله‌ی هشتم، روی نصب مستقل و فقط با فایل‌های zip.
 #   bash yekja.sh فایل‌های‌مرحله‌ی‌۷ raft8 8158 ; python3 test_rollback8.py /srv/raft8 http://127.0.0.1:8158 پوشه‌ی‌نصب پوشه‌ی‌بازگشت
-import concurrent.futures as cf, json, os, re, subprocess, sys, requests
+import concurrent.futures as cf, json, os, re, subprocess, sys, time, requests
 H, B, NEW, OLD = sys.argv[1:5]; res = []
 def ok(n, c, x=''): res.append((n, bool(c))); print('✓' if c else '✗ FAIL', n, '' if c else str(x)[:500], flush=True)
 def run(*a): return subprocess.run([H + '/wp', *a], capture_output=True, text=True)
@@ -8,7 +8,7 @@ def wp(php): r = run('eval', 'wp_set_current_user(1);' + php); assert r.returnco
 def put(d, *names):
     for n in names:
         subprocess.run(f'cp {d}/classicnav-{n}.zip {H}/zip/ && chown nobody {H}/zip/*.zip', shell=True, check=True); r = run('theme' if n == 'theme' else 'plugin', 'install', f'{H}/zip/classicnav-{n}.zip', '--force', *(['--activate'] if n != 'theme' else [])); assert r.returncode == 0, r.stderr
-    requests.get(B + '/')
+    time.sleep(3); requests.get(B + '/') # نصب از خط فرمان، حافظه‌ی opcache وب‌سرور را خالی نمی‌کند؛ نصب از پیشخوان می‌کند.
 ver = lambda: wp('$t=wp_get_theme("classicnav");$t->cache_delete();echo CNS_VERSION,"/",wp_get_theme("classicnav")->get("Version");')
 snap = lambda: wp('$o=[];foreach(wc_get_products(["limit"=>-1,"orderby"=>"ID"]) as $p)$o[]=[$p->get_id(),$p->get_name(),$p->get_slug(),$p->get_regular_price(),$p->get_stock_quantity(),$p->get_image_id(),cns_status($p),$p->get_category_ids()];$q=[];foreach(wc_get_orders(["limit"=>-1,"type"=>"shop_order"]) as $x)$q[]=[$x->get_id(),$x->get_status(),$x->get_total()];echo md5(json_encode([$o,$q])),count($o),"/",count($q);')
 ONE, GONE = json.loads(wp('echo json_encode([get_permalink(wc_get_product_id_by_sku("GOLD-AHMAD-DATE")),get_permalink(wc_get_product_id_by_sku("MEDAL-25TH"))]);'))
