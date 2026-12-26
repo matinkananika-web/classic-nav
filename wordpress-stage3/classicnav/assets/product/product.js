@@ -25,6 +25,12 @@
       strip.scrollTo({ left: strip.scrollLeft + slides[index].getBoundingClientRect().left - strip.getBoundingClientRect().left, behavior }); // نه scrollBy: آن روی عکس بعدی می‌ایستد.
       mark(index);
     };
+    // اینترنت ضعیف: اول عکس اصلی کامل می‌رسد، بعد نسخه‌ی بزرگ عکس‌های دیگر (با اولین لمس گالری، زودتر).
+    const main = $('img', slides[0]);
+    const rest = () => slides.forEach(slide => { const image = $('img', slide); if (image.dataset.srcset) { image.srcset = image.dataset.srcset; delete image.dataset.srcset; } });
+    if (main.complete) rest(); else ['load', 'error'].forEach(name => main.addEventListener(name, rest, { once: true }));
+    gallery.addEventListener('pointerdown', rest, { once: true });
+    strip.addEventListener('focus', rest, { once: true });
     // عکسی که بیشترش دیده می‌شود، عکس انتخاب‌شده است؛ چه با انگشت، چه با دکمه.
     let waiting;
     strip.addEventListener('scroll', () => {

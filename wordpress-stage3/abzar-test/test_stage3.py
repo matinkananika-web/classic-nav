@@ -80,7 +80,7 @@ def csv():
     for n,cell in (('کوتاه و مبهم','42,'),('نماد علمی اکسل','9.55555E+05,'),('تاریخ اکسل','11-Apr,'),('تعداد رقم ناسازگار','123456,4')): r=c(H+'A1,اسکناس,اسکناس‌ها,'+cell+'\n'); ok('رد شد: '+n,r['errors'],r)
 
 def similar():
-    u=P['COIN-REZA']['url']; ok('کالاهای مشابه پیش‌فرض خاموش است','cn-similar' not in get(u).text)
+    u=P['COIN-REZA']['url']; ok('کالاهای مشابه از ۱٫۸ پیش‌فرض روشن است','cn-similar' in get(u).text); wp('$o=cns_options();$o["similar"]="no";update_option("cns_options",$o);'); ok('مدیر می‌تواند خاموشش کند','cn-similar' not in get(u).text)
     wp('$o=get_option("cns_options",[]);$o=is_array($o)?$o:[];$o["similar"]="yes";update_option("cns_options",$o);'); t=get(u).text; b=re.search(r'<section class="[^"]*cn-similar.*?</section>',t,re.S); l=set(unquote(x) for x in re.findall(r'href="([^"]*/product/[^"]+)"',b[0])) if b else set(); sold={unquote(p['url']) for p in P.values() if p['st']=='sold'}
     ok('روشن: حداکثر ۴ کالای واقعی، بدون خود کالا و فروخته‌شده',1<=len(l)<=4 and unquote(u) not in l and not l&sold,l)
 

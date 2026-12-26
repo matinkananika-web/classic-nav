@@ -23,7 +23,7 @@ function cns_option_defaults(): array {
 		'open_customer'  => 2,
 		'open_ip'        => 5,
 		'noshow'         => 2,
-		'similar'        => 'no',
+		'similar'        => 'yes',
 		'trust'          => array(), // فقط تغییرهای مدیر؛ متن‌های تأییدشده در product-page.php است.
 		'sms_mode'       => 'test',
 		'sms'            => array(), // فقط تغییرهای مدیر؛ متن‌های پیش‌فرض در sms.php است.

@@ -24,7 +24,7 @@ function classicnav_date( ?WC_DateTime $date, bool $time = false ): string {
 	return classicnav_fa_digits( wc_format_datetime( $date ) );
 }
 
-// قیمت‌ها: ۱۷٬۰۰۰٬۰۰۰ تومان
+// قیمت‌ها با رقم فارسی و جداکننده: ۱٬۲۰۰٬۰۰۰ تومان
 add_filter( 'wc_price', function ( $html, $price, $args, $raw ) {
 	return classicnav_in_account() ? '<span class="woocommerce-Price-amount amount">' . ( (float) $raw < 0 ? '−' : '' ) . esc_html( classicnav_money( abs( (float) $raw ) ) ) . '</span>' : $html;
 }, 10, 4 );

@@ -20,7 +20,7 @@ def notes(o): return php(f'foreach(wc_get_order_notes(["order_id"=>{o}]) as $n)e
 def confirm_gate():
     fresh(); ok('آزمایشی: تأییدنشده قابل خرید',tryadd(P['COIN-REZA'])[2]==[1]*4)
     opt(trial='no'); r=[tryadd(x) for x in P.values() if x['st']=='buyable']; ok('نهایی: هر ۱۸ کالای تأییدنشده از ۴ راه رد شدند',len(r)==18 and all(a[2]==[0]*4 for a in r),r)
-    h=requests.get(P['COIN-REZA']['url']).text; ok('صفحه‌ی کالا: قیمت و استعلام، بدون دکمه‌ی خرید','order-button' not in h and 'استعلام قیمت در واتس‌اپ' in h)
+    h=requests.get(P['COIN-REZA']['url']).text; ok('صفحه‌ی کالا: قیمت و استعلام، بدون دکمه‌ی خرید','order-button' not in h and 'استعلام موجودی در واتس‌اپ' in h)
     php(f'$p=wc_get_product({P["COIN-REZA"]["id"]});$p->update_meta_data("_cn_stock_confirmed","yes");$p->save();'); ok('بعد از تأیید مدیر قابل خرید',tryadd(P['COIN-REZA'])[2]==[1]*4)
     opt(trial='yes'); php('update_option("blog_public",1);'); ok('حالت آزمایشی با عمومی شدن سایت بی‌اثر شد',tryadd(P['COIN-AHMAD'])[2]==[0]*4); php('update_option("blog_public",0);')
     ok('۶ کالای استعلامی استعلامی ماندند',sum(state(k)[0]=='inquiry' for k in P)==6)
