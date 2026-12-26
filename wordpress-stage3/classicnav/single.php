@@ -25,7 +25,7 @@ get_header();
 	<div class="article-body"><?php echo $body; // phpcs:ignore WordPress.Security.EscapeOutput -- خروجی the_content. ?></div>
 	<?php if ( $sources ) : ?><section class="article-from"><h2>منبع‌ها</h2><ul><?php foreach ( $sources as [ $name, $url ] ) : ?><li><?php if ( $url ) : ?><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $name ); ?></a><?php else : ?><?php echo esc_html( $name ); ?><?php endif; ?></li><?php endforeach; ?></ul></section><?php endif; ?>
 </article>
-<?php if ( $items ) : ?><section class="cn-similar" aria-labelledby="items-title"><h2 id="items-title">قطعه‌های این نوشته</h2><div class="product-grid"><?php foreach ( $items as $item ) { echo classicnav_card( $item ); } // phpcs:ignore ?></div></section><?php endif; ?>
+<?php if ( $items ) : ?><section class="cn-similar" aria-labelledby="items-title"><h2 id="items-title">قطعه‌های این نوشته</h2><div class="product-grid"><?php foreach ( $items as $item ) { echo classicnav_card( $item ); } // phpcs:ignore ?></div><?php if ( classicnav_shelf_links( $items ) ) : ?><p class="story-links"><?php echo classicnav_shelf_links( $items ); // phpcs:ignore ?></p><?php endif; ?></section><?php endif; ?>
 <?php if ( $related ) : ?><section class="cn-similar" aria-labelledby="related-title"><h2 id="related-title">نوشته‌های مرتبط</h2><div class="product-grid"><?php foreach ( $related as $one ) { echo str_replace( array( '<h2>', '</h2>' ), array( '<h3>', '</h3>' ), classicnav_article_card( $one ) ); } // phpcs:ignore ?></div></section><?php endif; ?>
 </main>
 <?php

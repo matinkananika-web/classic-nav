@@ -44,8 +44,10 @@ $rules = array_diff_key( $trust, $talk );
 $era   = '' !== $item['era'] && classicnav_new_home() ? classicnav_era_url( $item['era'] ) : '';
 $story = $item['storyTitle'] && $item['storyText'];
 $press = classicnav_item_articles( $item['pid'] );
+$aisle = classicnav_item_shelf_link( $item );
+$crumb = $shelf && $shelf->parent && classicnav_shop_call( 'cns_category_eras', array(), $shelf ) ? get_term( $shelf->parent, 'product_cat' ) : $shelf; // نوع کالا به دسته‌ی اصلی می‌رود، نه زیردسته‌ی دوره.
 ?>
-<main id="main-content" tabindex="-1" class="wrap page-main cn-product"><?php do_action( 'woocommerce_before_main_content' ); ?><nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">خانه</a><span>›</span><a href="<?php echo esc_url( classicnav_shop_url() ); ?>">ویترین کالاها</a><span>›</span><?php if ( $shelf && ! is_wp_error( get_term_link( $shelf ) ) ) : ?><a data-breadcrumb-product href="<?php echo esc_url( get_term_link( $shelf ) ); ?>"><?php echo esc_html( $item['type'] ); ?></a><?php else : ?><span data-breadcrumb-product><?php echo esc_html( $item['type'] ); ?></span><?php endif; ?></nav>
+<main id="main-content" tabindex="-1" class="wrap page-main cn-product"><?php do_action( 'woocommerce_before_main_content' ); ?><nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">خانه</a><span>›</span><a href="<?php echo esc_url( classicnav_shop_url() ); ?>">ویترین کالاها</a><span>›</span><?php if ( $crumb && ! is_wp_error( get_term_link( $crumb ) ) ) : ?><a data-breadcrumb-product href="<?php echo esc_url( get_term_link( $crumb ) ); ?>"><?php echo esc_html( $item['type'] ); ?></a><?php else : ?><span data-breadcrumb-product><?php echo esc_html( $item['type'] ); ?></span><?php endif; ?></nav>
 	<?php classicnav_notices(); do_action( 'woocommerce_before_single_product' ); ?>
 <section class="product-detail" aria-label="<?php echo esc_attr( $item['name'] ); ?>">
 	<div class="detail-gallery" data-gallery>
@@ -105,14 +107,14 @@ $press = classicnav_item_articles( $item['pid'] );
 </section>
 <?php endif; ?>
 
-<?php if ( $item['expert'] || $item['defects'] || $story || $era || $press ) : ?>
+<?php if ( $item['expert'] || $item['defects'] || $story || $era || $press || $aisle ) : ?>
 <div class="cn-notes">
 	<?php if ( $item['expert'] ) : ?><section><h2>توضیح تخصصی</h2><div><?php echo classicnav_read_more( $item['expert'], 'ادامه‌ی توضیح' ); // phpcs:ignore ?></div></section><?php endif; ?>
 	<?php if ( $item['defects'] ) : ?><section><h2>وضعیت فیزیکی و ایرادها</h2><div><?php echo classicnav_read_more( $item['defects'], 'ادامه‌ی توضیح' ); // phpcs:ignore ?><?php if ( $flaw >= 0 ) : ?><p class="note-links"><button type="button" class="text-link" data-show-photo="<?php echo (int) $flaw; ?>">دیدن عکس «<?php echo esc_html( $photos[ $flaw ]['label'] ); ?>»</button></p><?php endif; ?></div></section><?php endif; ?>
 	<?php if ( $story ) : ?><section class="detail-story"><h2><?php echo esc_html( $item['storyTitle'] ); ?></h2><div><?php echo classicnav_read_more( $item['storyText'], 'خواندن ادامه‌ی قصه' ); // phpcs:ignore ?>
 		<?php if ( $item['sources'] ) : ?><div class="note-sources"><h3>منبع‌ها</h3><ul><?php foreach ( $item['sources'] as [ $title, $url ] ) : ?><li><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $title ); ?></a></li><?php endforeach; ?></ul></div><?php endif; ?>
-		<p class="note-links"><a class="text-link" href="<?php echo esc_url( classicnav_stories_url( $item['id'] ) ); ?>">همین قصه در صفحه‌ی قصه‌ها <span>←</span></a><?php if ( $era ) : ?><a class="text-link" href="<?php echo esc_url( $era ); ?>">دوره‌ی <?php echo esc_html( $item['era'] ); ?> <span>←</span></a><?php endif; ?></p></div></section>
-	<?php elseif ( $era ) : ?><p class="note-links"><a class="text-link" href="<?php echo esc_url( $era ); ?>">دوره‌ی <?php echo esc_html( $item['era'] ); ?> <span>←</span></a></p><?php endif; ?>
+		<p class="note-links"><a class="text-link" href="<?php echo esc_url( classicnav_stories_url( $item['id'] ) ); ?>">همین قصه در صفحه‌ی قصه‌ها <span>←</span></a><?php echo $aisle; // phpcs:ignore ?><?php if ( $era ) : ?><a class="text-link" href="<?php echo esc_url( $era ); ?>">دوره‌ی <?php echo esc_html( $item['era'] ); ?> <span>←</span></a><?php endif; ?></p></div></section>
+	<?php elseif ( $era || $aisle ) : ?><p class="note-links"><?php echo $aisle; // phpcs:ignore ?><?php if ( $era ) : ?><a class="text-link" href="<?php echo esc_url( $era ); ?>">دوره‌ی <?php echo esc_html( $item['era'] ); ?> <span>←</span></a><?php endif; ?></p><?php endif; ?>
 	<?php if ( $press ) : ?><p class="note-links"><?php echo $press; // phpcs:ignore ?></p><?php endif; ?>
 </div>
 <?php endif; ?>

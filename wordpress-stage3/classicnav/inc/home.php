@@ -438,6 +438,38 @@ function classicnav_era_goods( string $era ): void {
 		echo classicnav_card( $item ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	echo '</div><div class="cn-more" data-part="more">' . classicnav_more( $page + classicnav_shop_span() - 1, $found['pages'], fn( $n ) => classicnav_paged_link( $url, $n ) ) . '</div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	classicnav_era_links( $era );
+}
+
+/** زیر کالاهای یک دوره: زیردسته‌های همان دوره در ویترین و چند قصه‌ی همان دوره. */
+function classicnav_era_links( string $era ): void {
+	$links = array_map( fn( $term ) => array( $term->name, get_term_link( $term ) ), classicnav_shop_call( 'cns_era_categories', array(), $era ) );
+	foreach ( classicnav_items( cns_find( array( 'specs' => array( 'era' => $era ), 'story' => true, 'archive' => null, 'per_page' => 6, 'count' => false ) )['ids'] ) as $item ) {
+		$links[] = array( $item['storyTitle'], classicnav_stories_url( $item['id'] ) );
+	}
+	echo classicnav_topics( $links, 'دسته‌ها و قصه‌های این دوره' ); // phpcs:ignore WordPress.Security.EscapeOutput
+}
+
+/** زیردسته‌ای از ویترین که این کالا در آن است؛ مثل «سکه‌های قاجار». */
+function classicnav_item_shelf_link( array $item ): string {
+	$terms = isset( $item['era'] ) && '' !== $item['era'] ? classicnav_shop_call( 'cns_era_categories', array(), $item['era'] ) : array();
+	foreach ( $terms as $term ) {
+		if ( has_term( $term->term_id, 'product_cat', $item['pid'] ) ) {
+			return '<a class="text-link" href="' . esc_url( (string) get_term_link( $term ) ) . '">' . esc_html( $term->name ) . ' <span>←</span></a>';
+		}
+	}
+	return '';
+}
+
+/** پیوند یک یا چند کالا به زیردسته و صفحه‌ی دوره‌شان، بدون تکرار؛ زیر قصه و نوشته‌ی مجله. صفحه‌ی دوره فقط اگر واقعاً ساخته شده باشد. */
+function classicnav_shelf_links( array $items ): string {
+	$out = array();
+	foreach ( $items as $item ) {
+		$page  = classicnav_shop_call( 'cns_era_page_url', '', $item['era'] );
+		$out[] = classicnav_item_shelf_link( $item );
+		$out[] = $page ? '<a class="text-link" href="' . esc_url( $page ) . '">دوره‌ی ' . esc_html( $item['era'] ) . ' <span>←</span></a>' : '';
+	}
+	return implode( '', array_slice( array_unique( array_filter( $out ) ), 0, 6 ) );
 }
 
 /* ---- آنچه مرورگر بازدیدکننده برای «دیده‌شده‌ها» و «تازه از آخرین بازدید» لازم دارد ---- */

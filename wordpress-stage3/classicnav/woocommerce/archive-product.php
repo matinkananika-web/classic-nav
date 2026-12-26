@@ -26,7 +26,7 @@ $last    = $state['page'] + $state['span'] - 1;
 classicnav_is_part() || get_header( 'shop' );
 ?>
 <main id="main-content" tabindex="-1" class="wrap page-main" data-shop data-title="<?php echo esc_attr( wp_get_document_title() ); ?>"><?php do_action( 'woocommerce_before_main_content' ); ?><nav class="breadcrumbs"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">خانه</a><span>›</span><span>ویترین کالاها</span></nav>
-  <header class="page-title" data-part="title"><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( $text ); ?></p></header><?php do_action( 'woocommerce_shop_loop_header' ); ?>
+  <header class="page-title" data-part="title"><h1><?php echo esc_html( $title ); ?></h1><p><?php echo esc_html( $text ); ?></p><?php echo classicnav_shop_topics( $subs, $term ); // phpcs:ignore ?></header><?php do_action( 'woocommerce_shop_loop_header' ); ?>
   <section class="catalog-tools" aria-label="جست‌وجو و فیلتر کالاها">
     <nav class="filters" aria-label="دسته‌بندی کالاها"><a class="filter<?php echo $term ? '' : ' active'; ?>" href="<?php echo esc_url( $home ); ?>"<?php echo $term ? '' : ' aria-current="page"'; ?>>همه</a><?php foreach ( $shelves as $shelf ) : $on = $shelf['term']->term_id === $active; ?><a class="filter<?php echo $on ? ' active' : ''; ?>" href="<?php echo esc_url( get_term_link( $shelf['term'] ) ); ?>"<?php echo $on ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $shelf['label'] ); ?></a><?php endforeach; ?></nav>
     <form class="catalog-bar" method="get" role="search" action="<?php echo esc_url( $term ? get_term_link( $term ) : $home ); ?>" data-shop-form data-home="<?php echo esc_url( $home ); ?>">

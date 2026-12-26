@@ -2,13 +2,16 @@
 /**
  * معماری دسته‌ها: «محصولات › سئو › دسته‌ها».
  *
- * فهرست زیر پیشنهاد است و هیچ دسته‌ای خودکار ساخته نمی‌شود. کنار هر پیشنهاد، تعداد کالاهای واقعی‌ای نوشته می‌شود که با مشخصات
- * ثبت‌شده‌شان به آن می‌خورند؛ دکمه‌ی ساخت فقط وقتی می‌آید که کالای کافی باشد و همان مجموعه از قبل دسته‌ی دیگری نداشته باشد.
+ * فهرست زیر پیشنهاد است. کنار هر پیشنهاد، تعداد کالاهای واقعی‌ای نوشته می‌شود که با مشخصات ثبت‌شده‌شان به آن می‌خورند؛ دکمه‌ی ساخت
+ * فقط وقتی می‌آید که کالای کافی باشد و همان مجموعه از قبل دسته‌ی دیگری نداشته باشد. فقط چهار زیردسته‌ای که صاحب فروشگاه تأیید
+ * کرده (CNS_TREE_APPROVED) یک بار خودکار ساخته می‌شوند؛ بقیه با دکمه.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-const CNS_TREE_MIN = 3; // دسته‌ای با یکی دو کالا برای گوگل و خریدار صفحه‌ی کم‌مایه است.
+const CNS_TREE_MIN      = 3; // دسته‌ای با یکی دو کالا برای گوگل و خریدار صفحه‌ی کم‌مایه است.
+const CNS_TREE_APPROVED = array( 'coin-qajar', 'coin-pahlavi', 'banknote-pahlavi', 'banknote-republic' );
+const CNS_TREE_DUE      = 'cns_tree_due'; // زیردسته‌های تأییدشده‌ای که هنوز ساخته نشده‌اند.
 
 /** [کلید => نام، نامک، کلید دسته‌ی مادر، شرط: مشخصه => مقدارها، یا null برای دسته‌ای که خودش از قبل هست] */
 function cns_tree(): array {
@@ -97,32 +100,126 @@ function cns_tree_ids( int $term ): array {
 	return array_merge( array( $term ), array_map( 'intval', (array) get_term_children( $term, 'product_cat' ) ) );
 }
 
+/**
+ * متن آغازین زیردسته‌ها: [توضیح زیر عنوان، عنوان گوگل، توضیح گوگل]. درباره‌ی خرید از همین فهرست است، نه تاریخ آن دوره؛ تاریخ جایش
+ * صفحه‌ی خود دوره است. بعد از ساخت، هر سه فقط از «محصولات › دسته‌ها» عوض می‌شوند.
+ */
+function cns_tree_texts( string $key ): array {
+	return array(
+		'coin-qajar'        => array( 'سکه‌هایی که در شناسنامه‌شان دوره‌ی قاجار ثبت شده؛ هر قطعه با عکس، مشخصات و قیمت خودش.', 'خرید سکه‌های قاجار', 'سکه‌های دوره‌ی قاجار در ویترین کلاسیک ناو. پادشاه، سال ضرب و عکس هر قطعه را ببینید و همان نمونه را سفارش دهید یا درباره‌اش بپرسید.' ),
+		'coin-pahlavi'      => array( 'سکه‌های پهلوی اول و پهلوی دوم؛ هر قطعه با عکس، مشخصات و قیمت خودش.', 'خرید سکه‌های پهلوی', 'سکه‌های پهلوی اول و دوم در ویترین کلاسیک ناو. سال ضرب، ارزش اسمی و عکس هر قطعه را ببینید و همان نمونه را سفارش دهید یا درباره‌اش بپرسید.' ),
+		'banknote-pahlavi'  => array( 'اسکناس‌های پهلوی اول و پهلوی دوم؛ هر برگ با عکس، مشخصات و قیمت خودش.', 'خرید اسکناس‌های پهلوی', 'اسکناس‌های دوره‌ی پهلوی در ویترین کلاسیک ناو. ارزش اسمی، شماره‌ی سریال و عکس هر برگ را ببینید و همان نمونه را سفارش دهید یا درباره‌اش بپرسید.' ),
+		'banknote-republic' => array( 'اسکناس‌هایی که در شناسنامه‌شان دوره‌ی جمهوری اسلامی ثبت شده؛ هر برگ با عکس، مشخصات و قیمت خودش.', 'خرید اسکناس‌های جمهوری اسلامی', 'اسکناس‌های دوره‌ی جمهوری اسلامی در ویترین کلاسیک ناو. ارزش اسمی، شماره‌ی سریال و عکس هر برگ یا دسته را ببینید و همان نمونه را سفارش دهید یا درباره‌اش بپرسید.' ),
+	)[ $key ] ?? array( '', '', '' );
+}
+
+/** زیردسته را اگر نیست می‌سازد و کالاهای جامانده را به آن اضافه می‌کند. دسته‌ی قبلی کالا می‌ماند و نشانی کالا عوض نمی‌شود. */
+function cns_tree_make( string $key ): bool {
+	$now                      = cns_tree_state( $key );
+	[ $name, $slug, $parent ] = cns_tree()[ $key ];
+	if ( 'ready' !== $now['state'] && ! $now['missing'] ) {
+		return false;
+	}
+	$term = $now['term'] ? $now['term']->term_id : 0;
+	if ( ! $term ) {
+		[ $about, $title, $text ] = cns_tree_texts( $key );
+		$new                      = wp_insert_term( $name, 'product_cat', array( 'slug' => $slug, 'parent' => cns_category_by_key( $parent )->term_id, 'description' => $about ) );
+		if ( is_wp_error( $new ) ) {
+			return false;
+		}
+		$term = (int) $new['term_id'];
+		foreach ( array_filter( array( 'cns_key' => $key, 'cns_seo_title' => $title, 'cns_seo_text' => $text ) ) as $meta => $value ) {
+			update_term_meta( $term, $meta, $value );
+		}
+	}
+	foreach ( array_slice( $now['missing'] ? $now['missing'] : $now['ids'], 0, 300 ) as $id ) { // بقیه در نوبت بعد.
+		wp_set_object_terms( $id, $term, 'product_cat', true );
+		cns_index_queue( $id );
+	}
+	cns_index_flush();
+	return true;
+}
+
+/**
+ * ساخت خودکار زیردسته‌های تأییدشده، هرکدام فقط یک بار: اگر مدیر بعداً یکی را حذف کند، برنمی‌گردد. تا نمایه‌ی کالاها کامل نشده یا
+ * کالای کافی وارد نشده، صبر می‌کند. در بازدید مشتری اجرا نمی‌شود.
+ */
+function cns_tree_due(): void {
+	global $wpdb;
+	$due = get_option( CNS_TREE_DUE, CNS_TREE_APPROVED );
+	if ( ! $due || wp_installing() || (int) get_option( 'cns_setup' ) < 2 || get_transient( 'cns_tree_wait' ) || '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $wpdb->prefix . 'cns_tree' ) ) ) {
+		return;
+	}
+	set_transient( 'cns_tree_wait', 1, 5 * MINUTE_IN_SECONDS );
+	if ( ! cns_index_left() ) {
+		foreach ( $due as $i => $key ) {
+			$made = cns_tree_make( $key );
+			if ( ( $made || cns_tree_term( $key ) ) && ! cns_tree_state( $key )['missing'] ) {
+				unset( $due[ $i ] );
+			}
+		}
+		update_option( CNS_TREE_DUE, array_values( $due ) );
+	}
+	$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'cns_tree' ) );
+}
+add_action( 'admin_init', fn() => wp_doing_ajax() || cns_tree_due(), 30 );
+add_action( 'cns_index_daily', 'cns_tree_due', 20 );
+
+/**
+ * کالایی که تازه ثبت یا اصلاح می‌شود، خودش به زیردسته‌ی دوره‌ی ثبت‌شده‌اش می‌رود و از زیردسته‌ی دوره‌ی قبلی بیرون می‌آید. فقط
+ * زیردسته‌هایی که از همین فهرست ساخته شده‌اند؛ کالای بی‌دوره دست نمی‌خورد. @param int[] $ids
+ */
+function cns_tree_sync( array $ids ): void {
+	static $busy = false;
+	if ( $busy ) {
+		return;
+	}
+	$rules = array();
+	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'meta_key' => 'cns_key', 'meta_value' => array_keys( array_filter( cns_tree(), fn( $x ) => isset( $x[3]['era'] ) ) ), 'meta_compare' => 'IN' ) ) as $term ) {
+		$rules[ $term->term_id ] = array( $term->parent, cns_tree()[ get_term_meta( $term->term_id, 'cns_key', true ) ][3]['era'] );
+	}
+	$busy = true;
+	foreach ( $rules ? $ids : array() as $id ) {
+		$product = 'product' === get_post_type( $id ) && 'trash' !== get_post_status( $id ) ? wc_get_product( $id ) : null;
+		$eras    = $product ? array_map( 'trim', preg_split( '/[،|]/u', strtr( cns_product_specs( $product )['era'] ?? '', array( 'ي' => 'ی', 'ك' => 'ک' ) ), -1, PREG_SPLIT_NO_EMPTY ) ) : array();
+		if ( ! $eras ) {
+			continue;
+		}
+		$have = array_map( 'intval', wp_get_object_terms( $id, 'product_cat', array( 'fields' => 'ids' ) ) );
+		$all  = array_merge( $have, ...array_map( fn( $t ) => get_ancestors( $t, 'product_cat', 'taxonomy' ), $have ) );
+		$fit  = array_keys( array_filter( $rules, fn( $rule ) => array_intersect( $eras, $rule[1] ) && in_array( $rule[0], $all, true ) ) );
+		$want = $fit ? array_unique( array_merge( array_diff( $have, array_keys( $rules ) ), $fit ) ) : $have;
+		if ( array_diff( $want, $have ) || array_diff( $have, $want ) ) {
+			wp_set_object_terms( $id, array_values( $want ), 'product_cat' );
+		}
+	}
+	$busy = false;
+}
+
+/** زیردسته‌های ساخته‌شده‌ی یک دوره، برای پیوند از صفحه‌ی دوره، قصه و نوشته؛ $parents: فقط زیر همین دسته‌ها. @return WP_Term[] */
+function cns_era_categories( string $era, array $parents = array() ): array {
+	$out = array();
+	foreach ( cns_tree() as $key => $x ) {
+		$term = in_array( $era, $x[3]['era'] ?? array(), true ) ? cns_category_by_key( $key ) : null;
+		if ( $term && ! empty( cns_category_counts()[ $term->term_id ] ) && ( ! $parents || in_array( $term->parent, $parents, true ) ) ) {
+			$out[] = $term;
+		}
+	}
+	return $out;
+}
+
+/** دوره‌های یک زیردسته، برای پیوند به صفحه‌ی همان دوره‌ها. @return string[] */
+function cns_category_eras( WP_Term $term ): array {
+	return cns_tree()[ cns_category_key( $term ) ][3]['era'] ?? array();
+}
+
 add_action( 'admin_post_cns_tree', function () {
 	check_admin_referer( 'cns_tree' );
 	$key = sanitize_key( $_POST['key'] ?? '' );
 	if ( ! current_user_can( 'manage_product_terms' ) || ! current_user_can( 'edit_others_products' ) || ! isset( cns_tree()[ $key ] ) ) {
 		wp_die( 'دسترسی ندارید.', '', array( 'response' => 403 ) );
 	}
-	$now                        = cns_tree_state( $key );
-	[ $name, $slug, $parent ]   = cns_tree()[ $key ];
-	$say                        = array( 'error', 'کاری انجام نشد؛ وضعیت این دسته عوض شده است.' );
-	if ( 'ready' === $now['state'] || $now['missing'] ) {
-		$term = $now['term'] ? $now['term']->term_id : 0;
-		if ( ! $term ) {
-			$new = wp_insert_term( $name, 'product_cat', array( 'slug' => $slug, 'parent' => cns_category_by_key( $parent )->term_id ) );
-			if ( ! is_wp_error( $new ) ) {
-				$term = (int) $new['term_id'];
-				update_term_meta( $term, 'cns_key', $key );
-			}
-		}
-		foreach ( array_slice( $term ? ( $now['missing'] ? $now['missing'] : $now['ids'] ) : array(), 0, 300 ) as $id ) { // بقیه با زدن دوباره‌ی دکمه.
-			// دسته‌ی قبلی کالا می‌ماند؛ نشانی کالا به دسته ربطی ندارد و عوض نمی‌شود.
-			wp_set_object_terms( $id, $term, 'product_cat', true );
-			cns_index_queue( $id );
-		}
-		cns_index_flush();
-		$say = $term ? array( 'success', '«' . $name . '» آماده است.' ) : $say;
-	}
+	$say = cns_tree_make( $key ) ? array( 'success', '«' . cns_tree()[ $key ][0] . '» آماده است.' ) : array( 'error', 'کاری انجام نشد؛ وضعیت این دسته عوض شده است.' );
 	set_transient( 'cns_seo_say_' . get_current_user_id(), $say, 60 );
 	wp_safe_redirect( cns_seo_url( 'tree' ) );
 	exit;
@@ -131,7 +228,7 @@ add_action( 'admin_post_cns_tree', function () {
 function cns_tree_tab(): void {
 	$form = fn( $key, $label ) => sprintf( '<form method="post" action="%s"><input type="hidden" name="action" value="cns_tree"><input type="hidden" name="key" value="%s">%s<button class="button">%s</button></form>', esc_url( admin_url( 'admin-post.php' ) ), esc_attr( $key ), wp_nonce_field( 'cns_tree', '_wpnonce', false, false ), esc_html( $label ) );
 	// phpcs:disable WordPress.Security.EscapeOutput -- تکه‌ها همان‌جا امن شده‌اند.
-	echo '<h2>معماری دسته‌ها</h2><p>پیشنهاد برای رشد تا ۳۰۰۰ کالا. تعدادها از مشخصات ثبت‌شده‌ی خود کالاها آمده است. با «ساختن»، زیردسته ساخته و همان کالاها به آن اضافه می‌شوند؛ دسته‌ی قبلی و نشانی کالاها عوض نمی‌شود. زیردسته‌ی تازه در پنجره‌ی فیلتر ویترین می‌آید، نه در منوی بالا.</p><table class="widefat striped"><thead><tr><th>دسته</th><th>کالای متناظر</th><th>وضعیت</th><th></th></tr></thead><tbody>';
+	echo '<h2>معماری دسته‌ها</h2><p>پیشنهاد برای رشد تا ۳۰۰۰ کالا. تعدادها از مشخصات ثبت‌شده‌ی خود کالاها آمده است. با «ساختن»، زیردسته ساخته و همان کالاها به آن اضافه می‌شوند؛ دسته‌ی قبلی و نشانی کالاها عوض نمی‌شود. زیردسته‌ی تازه در پنجره‌ی فیلتر ویترین و بالای صفحه‌ی دسته‌ی مادر می‌آید، نه در منوی بالا. کالای تازه با ثبت دوره‌اش خودش به زیردسته‌ی همان دوره می‌رود.</p><table class="widefat striped"><thead><tr><th>دسته</th><th>کالای متناظر</th><th>وضعیت</th><th></th></tr></thead><tbody>';
 	foreach ( cns_tree() as $key => [ $name, , $parent, $rule ] ) {
 		$now = cns_tree_state( $key );
 		$n   = $rule ? count( $now['ids'] ) : ( $now['term'] ? count( array_unique( (array) get_objects_in_term( cns_tree_ids( $now['term']->term_id ), 'product_cat' ) ) ) : 0 );

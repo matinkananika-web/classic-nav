@@ -115,6 +115,7 @@ function cns_index_queue( $id = 0 ): array {
 
 /** ردیف‌های در نوبت را می‌نویسد: پیش از هر جست‌وجو و در پایان درخواست. */
 function cns_index_flush(): void {
+	cns_tree_sync( cns_index_queue() ); // پیش از خالی شدن نوبت، تا دسته‌ی تازه هم در همین بار نوشته شود.
 	foreach ( array_chunk( cns_index_queue( -1 ), 100 ) as $ids ) {
 		cns_index_write( $ids );
 	}

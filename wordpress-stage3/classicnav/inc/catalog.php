@@ -131,6 +131,31 @@ function classicnav_shop_subcategories( ?WP_Term $term ): ?array {
 }
 
 /**
+ * پیوند صفحه‌ی دسته به زیردسته‌های خودش یا هم‌ردیف‌هایش و به صفحه‌ی دوره: پیوند معمولی، تا خریدار و موتور جست‌وجو بدون باز کردن
+ * پنجره‌ی فیلتر به آن‌ها برسند. در ویترین کلی و دسته‌ای که زیردسته ندارد، چیزی اضافه نمی‌شود.
+ */
+function classicnav_shop_topics( ?array $subs, ?WP_Term $term ): string {
+	$links = array();
+	foreach ( $subs['terms'] ?? array() as $sub ) {
+		$sub->term_id === $subs['now'] || $links[] = array( $sub->name, get_term_link( $sub ) );
+	}
+	foreach ( $term ? classicnav_shop_call( 'cns_category_eras', array(), $term ) : array() as $era ) {
+		$page = cns_era_page_url( $era );
+		$page && $links[] = array( 'دوره‌ی ' . $era, $page );
+	}
+	return classicnav_topics( $links, 'زیردسته‌ها و دوره‌ها' );
+}
+
+/** یک ردیف پیوند، به همان شکل موضوع‌های مجله. @param array<array{string,string}> $links */
+function classicnav_topics( array $links, string $label ): string {
+	$out = '';
+	foreach ( $links as [ $name, $url ] ) {
+		$out .= is_string( $url ) && $url ? '<a class="text-link" href="' . esc_url( $url ) . '">' . esc_html( $name ) . '</a>' : '';
+	}
+	return $out ? '<nav class="cn-topics" aria-label="' . esc_attr( $label ) . '">' . $out . '</nav>' : '';
+}
+
+/**
  * گزینه‌های هر فیلتر از کالاهای موجود همین دسته: [کلید => مقدارها]. دوره همه‌ی گزینه‌ها را دارد و بقیه با دوره‌ی
  * انتخاب‌شده کم می‌شوند. فیلتری که کمتر از دو گزینه دارد به کاری نمی‌آید و نشان داده نمی‌شود.
  */
@@ -298,12 +323,21 @@ function classicnav_more( int $page, int $pages, callable $link ): string {
 	}
 	if ( $pages > 1 ) {
 		$html .= '<nav class="cn-pages" aria-label="صفحه‌ها">';
+		// در فهرست بلند، هر چند صفحه یک «ایستگاه» هم پیوند دارد و هر ایستگاه به همسایه‌هایش؛ پس هر صفحه از اولین صفحه حداکثر دو کلیک
+		// فاصله دارد. تا هفت صفحه، همان ردیف کوتاه همیشگی است.
+		$step  = $pages > 7 ? (int) ceil( sqrt( $pages ) ) : $pages + 1;
+		$stop  = $pages > 7 ? intdiv( $step, 2 ) : $pages + 1;
+		$side  = $pages > 7 && ( $page % $step === $stop || $page === $pages ) ? max( 2, $stop ) : 2;
 		$last  = 0;
+		$was   = true;
 		foreach ( range( 1, $pages ) as $n ) {
-			if ( 1 !== $n && $pages !== $n && abs( $n - $page ) > 2 ) {
+			$near = abs( $n - $page ) <= $side || 1 === $n || $pages === $n;
+			if ( ! $near && $n % $step !== $stop ) {
 				continue;
 			}
-			$html .= $n > $last + 1 ? '<i>…</i>' : '';
+			// بین ایستگاه‌های پشت‌سرهم نقطه نمی‌آید تا ردیف کوتاه بماند.
+			$html .= $n > $last + 1 && ( $near || $was ) ? '<i>…</i>' : '';
+			$was   = $near;
 			$html .= $n === $page
 				? '<span aria-current="page">' . esc_html( classicnav_number( $n ) ) . '</span>'
 				: sprintf( '<a href="%s" aria-label="صفحه‌ی %2$s">%2$s</a>', esc_url( $link( $n ) ), esc_html( classicnav_number( $n ) ) );

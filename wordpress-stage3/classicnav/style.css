@@ -168,3 +168,7 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
 .article-from li{line-height:2}
 .cn-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;margin:0 0 clamp(28px,3vw,44px)}
 .cn-topics a{min-height:44px}
+.page-title .cn-topics{margin:14px 0 0}
+.cn-era .cn-topics,.cn-era+.cn-topics{margin:clamp(28px,3vw,44px) 0 0}
+.story-links{display:flex;flex-wrap:wrap;gap:0 28px}
+.story-links .text-link{min-height:44px}
