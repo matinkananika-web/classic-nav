@@ -45,12 +45,21 @@ function classicnav_item_photos( WC_Product $product ) {
 		if ( ! $full ) {
 			continue;
 		}
+		$label    = ! empty( $names[ $i ] ) ? $names[ $i ] : ( $sides[ $i ] ?? 'عکس ' . classicnav_fa_digits( $i + 1 ) );
+		$own      = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
+		$size     = wp_get_attachment_metadata( $id );
+		$original = wp_get_original_image_url( $id ); // عکس بزرگ‌تر از ۲۵۶۰ پیکسل، همان‌طور که بارگذاری شده.
 		$photos[] = array(
-			'id'     => (int) $id,
-			'src'    => $full,
-			'small'  => wp_get_attachment_image_url( $id, 'classicnav-small' ),
-			'srcset' => (string) wp_get_attachment_image_srcset( $id, 'full' ),
-			'label'  => ! empty( $names[ $i ] ) ? $names[ $i ] : ( $sides[ $i ] ?? 'عکس ' . classicnav_fa_digits( $i + 1 ) ),
+			'id'       => (int) $id,
+			'src'      => $full,
+			'original' => $original ? $original : $full,
+			'small'    => wp_get_attachment_image_url( $id, 'classicnav-small' ),
+			'srcset'   => (string) wp_get_attachment_image_srcset( $id, 'full' ),
+			'label'    => $label,
+			'width'    => (int) ( $size['width'] ?? 0 ) ?: 1200,
+			'height'   => (int) ( $size['height'] ?? 0 ) ?: 1200,
+			// متن جایگزینی که مدیر در «رسانه» نوشته، وگرنه نام عکس و کالا.
+			'alt'      => $own ? $own : $label . '، ' . $product->get_name(),
 		);
 	}
 	return $photos;

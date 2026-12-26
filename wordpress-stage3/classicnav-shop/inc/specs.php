@@ -3,21 +3,23 @@
  * مشخصات اختصاصی هر دسته. فهرست مشخصات را مدیر در صفحه‌ی ویرایش دسته می‌سازد (categories.php)؛ اینجا مقدارشان برای هر کالا
  * خوانده، نوشته و نشان داده می‌شود.
  *
- * هیچ مقداری خودکار ساخته نمی‌شود: مشخصه‌ی خالی یا نشان داده نمی‌شود یا جلویش «نیازمند استعلام» می‌آید.
+ * هیچ مقداری خودکار ساخته نمی‌شود و مشخصه‌ی خالی در سایت دیده نمی‌شود.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-const CNS_ASK = 'نیازمند استعلام';
+const CNS_ASK = 'نیازمند استعلام'; // در «ویژگی‌ها»ی بعضی کالاهای قدیمی نوشته شده؛ یعنی هنوز معلوم نیست، پس مثل خالی است.
 
 /** نام‌هایی که یک مشخصه را نشان می‌دهند؛ «درجه» و «کیفیت» یکی‌اند و دو بار نوشته نمی‌شوند. */
 function cns_spec_names(): array {
 	return array(
 		'country'      => array( 'کشور' ),
-		'era'          => array( 'دوره' ),
+		'era'          => array( 'دوره', 'دوره‌ی تاریخی', 'دوره تاریخی', 'دوره‌ی انتشار', 'دوره انتشار' ),
 		'ruler'        => array( 'پادشاه', 'شاه' ),
-		'year'         => array( 'سال', 'سال ضرب', 'سال چاپ', 'سال خلق', 'سال ساخت', 'تاریخ تقریبی' ),
+		'year'         => array( 'سال', 'سال ضرب', 'سال چاپ', 'سال انتشار', 'سال خلق', 'سال ساخت', 'تاریخ تقریبی' ),
+		'calendar'     => array( 'نوع تقویم', 'تقویم' ),
 		'serial'       => array( 'شماره سریال', 'سریال', 'شماره‌ی سریال' ),
+		'serialtype'   => array( 'نوع سریال' ),
 		'denomination' => array( 'ارزش اسمی' ),
 		'material'     => array( 'جنس' ),
 		'fineness'     => array( 'عیار' ),
@@ -25,16 +27,19 @@ function cns_spec_names(): array {
 		'diameter'     => array( 'قطر' ),
 		'mint'         => array( 'محل ضرب', 'ضرابخانه' ),
 		'catalog'      => array( 'کاتالوگ' ),
-		'signature'    => array( 'امضا' ),
+		'signature'    => array( 'امضا', 'امضاها' ),
 		'watermark'    => array( 'فیلیگران' ),
+		'print'        => array( 'نوع چاپ' ),
+		'feature'      => array( 'ویژگی خاص', 'ویژگی', 'ویژگی‌های خاص' ),
+		'striking'     => array( 'خطای ضرب' ),
 		'grade'        => array( 'کیفیت', 'درجه' ),
-		'condition'    => array( 'وضعیت ظاهری' ),
-		'age'          => array( 'قدمت' ),
-		'origin'       => array( 'منشأ', 'منشا' ),
+		'condition'    => array( 'وضعیت ظاهری', 'وضعیت سلامت' ),
+		'age'          => array( 'قدمت', 'قدمت تقریبی' ),
+		'origin'       => array( 'منشأ', 'منشا', 'محل ساخت' ),
 		'dimensions'   => array( 'ابعاد' ),
-		'restoration'  => array( 'مرمت' ),
+		'restoration'  => array( 'مرمت', 'سابقه‌ی مرمت', 'سابقه تعمیر و مرمت' ),
 		'authenticity' => array( 'اطلاعات اصالت', 'اصالت' ),
-		'artist'       => array( 'هنرمند' ),
+		'artist'       => array( 'هنرمند', 'هنرمند یا سازنده', 'سازنده' ),
 		'city'         => array( 'شهر سازنده' ),
 		'technique'    => array( 'تکنیک ساخت', 'تکنیک' ),
 		'creator'      => array( 'خالق اثر' ),
@@ -65,7 +70,7 @@ function cns_spec_meta( string $key ): string {
 /**
  * مشخصات یک دسته، با آنچه از دسته‌ی مادر به ارث می‌برد.
  *
- * @return array<string,array{label:string,filter:bool,ask:bool}>
+ * @return array<string,array{label:string,filter:bool}>
  */
 function cns_category_specs( int $term_id ): array {
 	$out = array();
@@ -80,7 +85,7 @@ function cns_own_specs( int $term_id ): array {
 	$out = array();
 	foreach ( (array) get_term_meta( $term_id, 'cns_specs', true ) as $spec ) {
 		if ( is_array( $spec ) && ! empty( $spec['key'] ) && ! empty( $spec['label'] ) ) {
-			$out[ $spec['key'] ] = array( 'label' => (string) $spec['label'], 'filter' => ! empty( $spec['filter'] ), 'ask' => ! empty( $spec['ask'] ) );
+			$out[ $spec['key'] ] = array( 'label' => (string) $spec['label'], 'filter' => ! empty( $spec['filter'] ) );
 		}
 	}
 	return $out;
@@ -94,7 +99,7 @@ function cns_product_definitions( WC_Product $product ): array {
 	}
 	if ( ! $out ) {
 		foreach ( array( 'country', 'era', 'ruler', 'serial', 'year' ) as $key ) {
-			$out[ $key ] = array( 'label' => cns_spec_names()[ $key ][0], 'filter' => false, 'ask' => false );
+			$out[ $key ] = array( 'label' => cns_spec_names()[ $key ][0], 'filter' => false );
 		}
 	}
 	return $out;
@@ -133,7 +138,7 @@ function cns_product_attributes( WC_Product $product ): array {
 /** مقدار یک مشخصه: آنچه در «مشخصات» نوشته شده، وگرنه ویژگی هم‌نام ووکامرس، وگرنه خالی. */
 function cns_spec_value( WC_Product $product, string $key, ?array $attributes = null ): string {
 	$value = trim( (string) $product->get_meta( cns_spec_meta( $key ) ) );
-	if ( '' !== $value ) {
+	if ( '' !== $value && CNS_ASK !== $value ) {
 		return $value;
 	}
 	foreach ( $attributes ?? cns_product_attributes( $product ) as [ $k, , $v ] ) {
@@ -159,23 +164,21 @@ function cns_product_specs( WC_Product $product ): array {
 
 /**
  * ردیف‌های شناسنامه‌ی کالا به ترتیب نمایش: [کلید، نام، مقدار].
- * ویژگی‌های ووکامرس، اگر باشند، به ترتیب خودشان پس از کشور، دوره و پادشاه می‌آیند.
+ * ویژگی‌های ووکامرس، اگر باشند، به ترتیب خودشان پس از کشور، دوره و پادشاه می‌آیند. مشخصه‌ی خالی ردیف ندارد.
  */
 function cns_spec_rows( WC_Product $product ): array {
 	$specs      = cns_product_definitions( $product );
 	$attributes = cns_product_attributes( $product );
 	$rows       = array();
 	$add        = function ( $key, $label, $value ) use ( &$rows ) {
-		if ( ! isset( $rows[ $key ] ) && '' !== $value ) {
+		if ( ! isset( $rows[ $key ] ) && '' !== $value && CNS_ASK !== $value ) {
 			$rows[ $key ] = array( $key, $label, $value );
 		}
 	};
 	$spec_row   = function ( $key ) use ( $specs, $product, $attributes, $add ) {
 		$value = cns_spec_value( $product, $key, $attributes );
-		if ( $specs[ $key ]['ask'] && ( '' === $value || ( 'year' === $key && ! preg_match( '/[0-9۰-۹]/u', $value ) ) ) ) {
-			$value = CNS_ASK;
-		}
-		$add( $key, $specs[ $key ]['label'], $value );
+		// سالی که عدد ندارد (مثل «دورهٔ جمهوری اسلامی») همان دوره است و دو بار نوشته نمی‌شود.
+		$add( $key, $specs[ $key ]['label'], 'year' === $key && ! preg_match( '/[0-9۰-۹]/u', $value ) ? '' : $value );
 	};
 	foreach ( array_keys( $specs ) as $key ) {
 		if ( ! in_array( $key, array( 'country', 'era', 'ruler' ), true ) ) {
@@ -259,7 +262,7 @@ add_action( 'woocommerce_product_data_panels', function () {
 			printf( '<datalist id="cns_list_%s">%s</datalist>', esc_attr( $key ), implode( '', array_map( fn( $v ) => '<option value="' . esc_attr( $v ) . '">', $used[ $key ] ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 	}
-	echo '</div><p class="description" style="padding:0 12px 12px">خانه‌ی خالی در سایت نشان داده نمی‌شود، یا اگر در تنظیم دسته خواسته باشید «نیازمند استعلام» نوشته می‌شود. فهرست این مشخصات را از «محصولات › دسته‌ها › ویرایش دسته» کم و زیاد کنید.</p></div>';
+	echo '</div><p class="description" style="padding:0 12px 12px">خانه‌ی خالی در سایت نشان داده نمی‌شود. چیزی را که مطمئن نیستید، خالی بگذارید. فهرست این مشخصات را از «محصولات › دسته‌ها › ویرایش دسته» کم و زیاد کنید.</p></div>';
 	?>
 <script>
 jQuery( $ => {

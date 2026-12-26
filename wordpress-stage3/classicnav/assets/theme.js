@@ -129,47 +129,6 @@
     more.addEventListener('keydown', event => { if (event.key === 'Escape') { more.open = false; $('summary', more).focus(); } });
   }
 
-  // گالری صفحه‌ی کالا
-  const photo = $('[data-product-photo]');
-  if (photo) {
-    const name = $('[data-detail-title]').textContent;
-    const caption = $('.image-caption');
-    const sides = $$('.gallery-side');
-    const dialog = $('#photo-viewer');
-    const enlarged = $('img', dialog);
-    let selected = 0;
-    function showSide(index) {
-      selected = index;
-      const { src, srcset, label } = sides[index].dataset;
-      photo.srcset = srcset;
-      photo.src = src;
-      photo.alt = `${label} — ${name}`;
-      caption.textContent = sides.length === 1 ? `${label} · یک عکس در دسترس` : label;
-      sides.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-    }
-    sides.forEach((button, index) => button.addEventListener('click', () => showSide(index)));
-    $('[data-flip]').addEventListener('click', () => showSide((selected + 1) % sides.length));
-    $('[data-zoom]').addEventListener('click', () => {
-      enlarged.src = sides[selected].dataset.src; // فایل اصلی، فقط برای نمای بزرگ
-      enlarged.alt = photo.alt;
-      enlarged.classList.remove('enlarged');
-      $('[data-enlarge]').setAttribute('aria-pressed', 'false');
-      dialog.showModal();
-    });
-    $('[data-enlarge]').addEventListener('click', event => {
-      event.currentTarget.setAttribute('aria-pressed', String(enlarged.classList.toggle('enlarged')));
-    });
-    $('[data-copy-code]').addEventListener('click', async () => {
-      const code = $('[data-order-code]'), status = $('[data-code-status]');
-      try {
-        await navigator.clipboard.writeText(code.textContent);
-        status.textContent = 'کد کالا کپی شد.';
-      } catch {
-        status.textContent = 'کد کالا را انتخاب و کپی کنید.';
-      }
-    });
-  }
-
   function refreshSaved() {
     $$('[data-save-count]').forEach(el => el.textContent = saved.size ? money(saved.size) : '');
     $$('.saved-trigger:not([data-stay])').forEach(el => el.hidden = !saved.size);

@@ -436,14 +436,17 @@ function cns_category_counts(): array {
 /* ---- کالاهای مشابه ---- */
 
 /**
- * کالاهای موجودی که مشخصات واقعی مشترک دارند. هر مشخصه‌ی یکسان امتیازی دارد (سال و ارزش اسمی بیشتر از کشور) و فقط
- * کالایی می‌آید که در همان گروه دسته باشد و دست‌کم یک نشانه‌ی کلکسیونی مشترک داشته باشد. چیزی حدس زده نمی‌شود.
+ * کالاهای موجودی که به این یکی می‌خورند: هم‌گروه، با مشخصات واقعی مشترک (پادشاه، دوره، سال، جنس…)، همان دسته و قیمت نزدیک.
+ * هر مشخصه‌ی یکسان امتیازی دارد. کالایی که هیچ نشانه‌ی کلکسیونی مشترکی ندارد، فقط وقتی می‌آید که قیمتش نزدیک باشد، یا
+ * در همان دسته جنسش یکی باشد. از شبیه‌ترین‌ها، آنچه همین حالا خریدنی است جلوتر می‌نشیند. چیزی حدس زده نمی‌شود.
  *
- * @return int[] شناسه‌ی کالاها، شبیه‌ترین اول
+ * انتخاب در پایگاه داده است و از هزاران کالا فقط چند ردیف خوانده می‌شود.
+ *
+ * @return int[] شناسه‌ی کالاها
  */
 function cns_similar( WC_Product $product, int $count = 4 ): array {
 	global $wpdb;
-	$weights = array( 'ruler' => 4, 'era' => 3, 'denomination' => 3, 'year' => 3, 'artist' => 4, 'creator' => 4, 'city' => 2, 'technique' => 2, 'style' => 2, 'origin' => 2, 'signature' => 2, 'mint' => 2, 'material' => 1 );
+	$weights = array( 'ruler' => 4, 'era' => 3, 'denomination' => 3, 'year' => 3, 'artist' => 4, 'creator' => 4, 'city' => 2, 'technique' => 2, 'style' => 2, 'origin' => 2, 'signature' => 2, 'mint' => 2, 'striking' => 2, 'material' => 1 );
 	$terms   = cns_product_categories( $product );
 	if ( ! $terms ) {
 		return array();
@@ -457,26 +460,35 @@ function cns_similar( WC_Product $product, int $count = 4 ): array {
 		$case .= $wpdb->prepare( ' WHEN %s THEN %d', $spec, $weight );
 	}
 	$specs = implode( ',', array_map( fn( $spec ) => $wpdb->prepare( '%s', $spec ), array_keys( $weights ) ) );
+	$price = (float) $product->get_price();
+	$near  = $price > 0 ? $wpdb->prepare( 'CASE WHEN i.price BETWEEN %f AND %f THEN 2 WHEN i.price BETWEEN %f AND %f THEN 1 ELSE 0 END', $price / 1.6, $price * 1.6, $price / 3, $price * 3 ) : '0';
 	cns_index_flush();
-	$sold = 'sold' === cns_status( $product );
 	// phpcs:disable WordPress.DB -- نام جدول‌ها و عددها از خود کد می‌آیند.
 	$ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
-		"SELECT s.id FROM (
-			SELECT o.product_id id, SUM(CASE o.spec $case ELSE 0 END) score, MAX(o.spec <> 'material') real_match
-			FROM $facets m JOIN $facets o ON o.spec = m.spec AND o.value = m.value AND o.product_id <> m.product_id
-			WHERE m.product_id = %d AND m.spec IN ($specs) GROUP BY o.product_id
-		) s JOIN " . cns_index_table( 'items' ) . " i ON i.product_id = s.id AND i.archive = 0 JOIN $wpdb->posts p ON p.ID = s.id AND p.post_status = 'publish'
-		WHERE s.real_match = 1 AND EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = s.id AND r.term_taxonomy_id IN ($family))
-		ORDER BY s.score + 2 * EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = s.id AND r.term_taxonomy_id = %d) DESC, i.photo DESC, s.id DESC LIMIT %d",
+		"SELECT c.id FROM (
+			SELECT i.product_id id, i.photo, $near near, COALESCE(s.score, 0) score, COALESCE(s.real_match, 0) real_match,
+				EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = i.product_id AND r.term_taxonomy_id = $own) own
+			FROM " . cns_index_table( 'items' ) . " i
+			JOIN $wpdb->posts p ON p.ID = i.product_id AND p.post_status = 'publish'
+			LEFT JOIN (
+				SELECT o.product_id id, SUM(CASE o.spec $case ELSE 0 END) score, MAX(o.spec <> 'material') real_match
+				FROM $facets m JOIN $facets o ON o.spec = m.spec AND o.value = m.value
+				WHERE m.product_id = %d AND m.spec IN ($specs) GROUP BY o.product_id
+			) s ON s.id = i.product_id
+			WHERE i.archive = 0 AND i.product_id <> %d
+				AND EXISTS (SELECT 1 FROM $wpdb->term_relationships r WHERE r.object_id = i.product_id AND r.term_taxonomy_id IN ($family))
+		) c WHERE c.real_match = 1 OR c.near > 0 OR (c.own = 1 AND c.score > 0)
+		ORDER BY c.score + 2 * c.own + c.near DESC, c.photo DESC, c.id DESC LIMIT %d",
 		$product->get_id(),
-		$own,
-		$sold ? $count * 4 : $count
+		$product->get_id(),
+		$count * 4
 	) ) );
 	// phpcs:enable
-	if ( $sold ) { // زیر کالای فروخته‌شده، اول قطعه‌هایی که همین حالا خریدنی‌اند؛ خریدار دنبال جایگزین همان قطعه است.
-		$can = fn( $id ) => (int) cns_can_buy( wc_get_product( $id ) );
-		usort( $ids, fn( $a, $b ) => $can( $b ) <=> $can( $a ) ); // مرتب‌سازی PHP پایدار است و ترتیب شباهت می‌ماند.
-		$ids = array_slice( $ids, 0, $count );
+	_prime_post_caches( $ids, true, true );
+	$can = array();
+	foreach ( $ids as $id ) {
+		$can[ $id ] = (int) cns_can_buy( wc_get_product( $id ) );
 	}
-	return $ids;
+	usort( $ids, fn( $a, $b ) => $can[ $b ] <=> $can[ $a ] ); // مرتب‌سازی PHP پایدار است و ترتیب شباهت می‌ماند.
+	return array_slice( $ids, 0, $count );
 }

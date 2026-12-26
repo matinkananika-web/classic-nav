@@ -9,12 +9,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '2.6.0' );
+define( 'CLASSICNAV_VERSION', '2.7.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';
 require get_template_directory() . '/inc/images.php';
 require get_template_directory() . '/inc/items.php';
+require get_template_directory() . '/inc/product.php';
 require get_template_directory() . '/inc/wc-hooks.php';
 require get_template_directory() . '/inc/bag.php';
 require get_template_directory() . '/inc/checkout.php';
@@ -76,6 +77,10 @@ add_action( 'wp_enqueue_scripts', function () {
 		}
 	}
 	wp_enqueue_style( 'classicnav-theme', get_stylesheet_uri(), array( 'classicnav-white' ), $v );
+	if ( 'product' === classicnav_page_key() ) {
+		wp_enqueue_style( 'classicnav-product', classicnav_asset( 'product/product.css' ), array( 'classicnav-theme' ), $v );
+		wp_enqueue_script( 'classicnav-product', classicnav_asset( 'product/product.js' ), array( 'classicnav' ), $v, $defer );
+	}
 } );
 
 // سبک‌های بلوک فقط برای برگه‌هایی که خودتان در ویرایشگر می‌سازید بارگذاری شوند.

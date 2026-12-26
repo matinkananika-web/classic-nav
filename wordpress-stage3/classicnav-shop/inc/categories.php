@@ -8,17 +8,17 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * تنظیم آغازین دسته‌ها: [کلید، نام، مشخصات]. مشخصات هر دسته بعد از اولین بار فقط از پیشخوان عوض می‌شود.
- * هر مشخصه: «کلید» یا «کلید:نام»، با * یعنی فیلتر هم دارد و با ? یعنی اگر خالی بود «نیازمند استعلام» نوشته شود.
+ * هر مشخصه: «کلید» یا «کلید:نام» و با * یعنی فیلتر هم دارد.
  */
 function cns_category_presets(): array {
 	return array(
-		'سکه‌ها'                      => array( 'coin', 'country era* ruler* denomination material* fineness weight diameter catalog mint* grade*? condition? year?:سال_ضرب' ),
-		'اسکناس‌ها'                   => array( 'banknote', 'country era* ruler* denomination* serial catalog signature* watermark grade*? condition? year?' ),
-		'مدال‌ها'                     => array( 'medal', 'country era* ruler* material* fineness weight diameter grade? condition? year?' ),
+		'سکه‌ها'                      => array( 'coin', 'country era* ruler* denomination material* fineness weight diameter catalog mint* grade* condition feature striking year:سال_ضرب calendar' ),
+		'اسکناس‌ها'                   => array( 'banknote', 'country era* ruler* denomination* serial serialtype catalog signature* watermark print grade* condition feature year:سال_انتشار' ),
+		'مدال‌ها'                     => array( 'medal', 'country era* ruler* material* fineness weight diameter grade condition year' ),
 		'خطای ضرب'                   => array( 'error', '' ), // زیردسته‌ی سکه‌ها؛ مشخصاتش را از آن می‌گیرد.
 		'مجموعه'                     => array( 'set', '' ),
-		'عتیقه‌جات و اشیای قدیمی'     => array( 'antique', 'age* origin* material* dimensions condition* restoration authenticity' ),
-		'صنایع دستی'                 => array( 'handicraft', 'artist* city* material* technique* dimensions' ),
+		'عتیقه‌جات و اشیای قدیمی'     => array( 'antique', 'age*:قدمت_تقریبی era*:دوره‌ی_تاریخی origin*:محل_ساخت material* dimensions weight artist:هنرمند_یا_سازنده condition*:وضعیت_سلامت restoration:سابقه‌ی_تعمیر_و_مرمت authenticity' ),
+		'صنایع دستی'                 => array( 'handicraft', 'artist*:هنرمند_یا_سازنده age:قدمت_تقریبی era*:دوره‌ی_تاریخی city*:محل_ساخت material* technique* dimensions weight condition:وضعیت_سلامت restoration:سابقه‌ی_تعمیر_و_مرمت' ),
 		'آثار هنری'                  => array( 'art', 'creator* style* technique*:تکنیک dimensions year:سال_خلق' ),
 		'سایر کالاهای کلکسیونی'       => array( 'other', 'era* material* dimensions condition year' ),
 	);
@@ -36,19 +36,82 @@ function cns_apply_preset( WP_Term $term ): void {
 	if ( 'set' === $preset[0] ) {
 		update_term_meta( $term->term_id, 'cns_menu_label', 'مجموعه‌ها' );
 	}
+	update_term_meta( $term->term_id, 'cns_specs', cns_preset_specs( $preset[1] ) );
+}
+
+/** فهرست فشرده‌ی بالا → مشخصات یک دسته */
+function cns_preset_specs( string $codes ): array {
 	$specs = array();
-	foreach ( array_filter( explode( ' ', $preset[1] ) ) as $code ) {
+	foreach ( array_filter( explode( ' ', $codes ) ) as $code ) {
 		[ $code, $label ] = explode( ':', $code ) + array( '', '' );
-		$key              = rtrim( $code, '*?' );
+		$key              = rtrim( $code, '*' );
 		$specs[]          = array(
 			'key'    => $key,
 			'label'  => $label ? str_replace( '_', ' ', $label ) : cns_spec_names()[ $key ][0],
 			'filter' => str_contains( $code, '*' ),
-			'ask'    => str_contains( $code, '?' ),
 		);
+	}
+	return $specs;
+}
+
+/**
+ * مشخصات تازه‌ی نسخه‌ی ۱٫۸ برای دسته‌هایی که از قبل ساخته شده‌اند. فقط اضافه می‌کند: ترتیب، فیلتر و نام‌هایی که مدیر گذاشته
+ * می‌ماند و مشخصه‌ای که او برداشته، برنمی‌گردد. نام پیش‌فرض قدیمی فقط اگر دست نخورده باشد به نام دقیق‌تر عوض می‌شود.
+ */
+function cns_add_new_specs( WP_Term $term ): void {
+	$new = array(
+		'coin'       => array( 'feature', 'striking', 'calendar' ),
+		'banknote'   => array( 'serialtype', 'print', 'feature' ),
+		'antique'    => array( 'era', 'weight', 'artist' ),
+		'handicraft' => array( 'age', 'era', 'weight', 'condition', 'restoration' ),
+	);
+	$old = array(
+		'banknote'   => array( 'year' => 'سال' ),
+		'antique'    => array( 'age' => 'قدمت', 'origin' => 'منشأ', 'condition' => 'وضعیت ظاهری', 'restoration' => 'مرمت' ),
+		'handicraft' => array( 'artist' => 'هنرمند', 'city' => 'شهر سازنده' ),
+	);
+	$key   = (string) get_term_meta( $term->term_id, 'cns_key', true );
+	$specs = get_term_meta( $term->term_id, 'cns_specs', true );
+	if ( ! isset( $new[ $key ] ) || ! is_array( $specs ) || ! $specs ) {
+		return;
+	}
+	$preset = array_column( cns_preset_specs( array_column( cns_category_presets(), 1, 0 )[ $key ] ), null, 'key' );
+	foreach ( $specs as &$spec ) {
+		if ( isset( $old[ $key ][ $spec['key'] ?? '' ] ) && $old[ $key ][ $spec['key'] ] === $spec['label'] ) {
+			$spec['label'] = $preset[ $spec['key'] ]['label'];
+		}
+		unset( $spec['ask'] );
+	}
+	unset( $spec );
+	$order = array_keys( $preset );
+	foreach ( $new[ $key ] as $add ) {
+		$have = array_column( $specs, 'key' );
+		if ( in_array( $add, $have, true ) || in_array( $add, array_map( 'cns_spec_key', array_column( $specs, 'label' ) ), true ) ) {
+			continue;
+		}
+		// بعد از نزدیک‌ترین مشخصه‌ی پیش از خودش می‌نشیند؛ اگر هیچ‌کدام نبود، ته فهرست.
+		$at = false;
+		for ( $i = array_search( $add, $order, true ) - 1; $i >= 0 && false === $at; $i-- ) {
+			$at = array_search( $order[ $i ], $have, true );
+		}
+		array_splice( $specs, false === $at ? count( $specs ) : $at + 1, 0, array( $preset[ $add ] ) );
 	}
 	update_term_meta( $term->term_id, 'cns_specs', $specs );
 }
+
+add_action( 'init', function () {
+	global $wpdb;
+	if ( (int) get_option( 'cns_setup' ) !== 1 || ! taxonomy_exists( 'product_cat' ) || wp_installing() || '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $wpdb->prefix . 'cns_setup' ) ) ) {
+		return; // هنوز نصب نشده، یا همین حالا درخواست دیگری انجامش می‌دهد.
+	}
+	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $term ) {
+		cns_add_new_specs( $term );
+	}
+	cns_wanted_install();
+	cns_index_restart(); // «ویژگی» کالاهای قبلی حالا در فیلترها با نام مشخصه‌ی خودش می‌آید.
+	update_option( 'cns_setup', 2 );
+	$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'cns_setup' ) );
+}, 31 );
 
 /** یک بار پس از نصب یا به‌روزرسانی: جدول‌های نمایه، و دسته‌های تازه کنار دسته‌های موجود. هیچ دسته‌ای حذف یا تغییر نام داده نمی‌شود. */
 add_action( 'init', function () {
@@ -60,6 +123,7 @@ add_action( 'init', function () {
 		return;
 	}
 	cns_index_install();
+	cns_wanted_install();
 	$place = count( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'fields' => 'ids' ) ) );
 	foreach ( cns_category_presets() as $name => [ $key ] ) {
 		if ( in_array( $key, array( 'antique', 'handicraft', 'art', 'other' ), true ) && ! term_exists( $name, 'product_cat' ) ) {
@@ -71,7 +135,7 @@ add_action( 'init', function () {
 	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $term ) {
 		cns_apply_preset( $term );
 	}
-	update_option( 'cns_setup', 1 );
+	update_option( 'cns_setup', 2 );
 	$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'cns_setup' ) );
 }, 30 );
 
@@ -174,12 +238,11 @@ add_action( 'product_cat_add_form_fields', function () {
 function cns_spec_editor_row( $i, string $key = '', array $spec = array() ): string {
 	$name = 'cns_specs[' . $i . ']';
 	return sprintf(
-		'<tr><td class="cns-move" title="جابه‌جا کنید">☰</td><td><input type="hidden" name="%1$s[key]" value="%2$s"><input type="text" name="%1$s[label]" value="%3$s" placeholder="مثل وزن" aria-label="نام مشخصه"></td><td><label><input type="checkbox" name="%1$s[filter]" value="1"%4$s> در ویترین فیلتر شود</label></td><td><select name="%1$s[ask]" aria-label="اگر خالی بود"><option value="">نشان داده نشود</option><option value="1"%5$s>«نیازمند استعلام» بنویسد</option></select></td><td><button type="button" class="button-link button-link-delete" data-cns-drop>برداشتن</button></td></tr>',
+		'<tr><td class="cns-move" title="جابه‌جا کنید">☰</td><td><input type="hidden" name="%1$s[key]" value="%2$s"><input type="text" name="%1$s[label]" value="%3$s" placeholder="مثل وزن" aria-label="نام مشخصه"></td><td><label><input type="checkbox" name="%1$s[filter]" value="1"%4$s> در ویترین فیلتر شود</label></td><td><button type="button" class="button-link button-link-delete" data-cns-drop>برداشتن</button></td></tr>',
 		esc_attr( $name ),
 		esc_attr( $key ),
 		esc_attr( $spec['label'] ?? '' ),
-		checked( ! empty( $spec['filter'] ), true, false ),
-		selected( ! empty( $spec['ask'] ), true, false )
+		checked( ! empty( $spec['filter'] ), true, false )
 	);
 }
 
@@ -191,7 +254,7 @@ add_action( 'product_cat_edit_form_fields', function ( $term ) {
 	?>
 <tr class="form-field"><th scope="row">مشخصات کالاهای این دسته</th><td>
 	<?php if ( $parent ) : ?><p>از دسته‌ی مادر می‌آید: <strong><?php echo esc_html( implode( '، ', array_column( $parent, 'label' ) ) ); ?></strong></p><?php endif; ?>
-	<table class="widefat striped" id="cns-specs" style="max-width:820px"><thead><tr><th style="width:24px"></th><th>نام مشخصه</th><th>فیلتر</th><th>اگر برای کالایی خالی بود</th><th></th></tr></thead><tbody>
+	<table class="widefat striped" id="cns-specs" style="max-width:820px"><thead><tr><th style="width:24px"></th><th>نام مشخصه</th><th>فیلتر</th><th></th></tr></thead><tbody>
 	<?php
 	$i = 0;
 	foreach ( cns_own_specs( $term->term_id ) as $key => $spec ) {
@@ -200,7 +263,7 @@ add_action( 'product_cat_edit_form_fields', function ( $term ) {
 	?>
 	</tbody></table>
 	<p><button type="button" class="button" data-cns-add>افزودن مشخصه</button></p>
-	<p class="description">این مشخصات در فرم کالا، صفحه‌ی کالا و فیلترهای همین دسته می‌آیند. برداشتن یک مشخصه، نوشته‌های قبلی کالاها را پاک نمی‌کند؛ اگر دوباره با همان نام اضافه‌اش کنید، برمی‌گردند.</p>
+	<p class="description">این مشخصات در فرم کالا، صفحه‌ی کالا و فیلترهای همین دسته می‌آیند. اگر برای کالایی خالی باشد، در صفحه‌ی آن دیده نمی‌شود. برداشتن یک مشخصه، نوشته‌های قبلی کالاها را پاک نمی‌کند؛ اگر دوباره با همان نام اضافه‌اش کنید، برمی‌گردند.</p>
 	<template id="cns-spec-row"><?php echo cns_spec_editor_row( '__i__' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></template>
 	<style>#cns-specs td{vertical-align:middle}#cns-specs input[type=text]{width:100%}#cns-specs .cns-move{cursor:move;color:#787c82}</style>
 	<script>
@@ -238,7 +301,7 @@ add_action( 'edited_product_cat', function ( $term_id ) {
 		$key = $key ? $key : cns_spec_key( $label );
 		if ( ! isset( $taken[ $key ] ) ) {
 			$taken[ $key ] = true;
-			$specs[]       = array( 'key' => $key, 'label' => $label, 'filter' => ! empty( $row['filter'] ), 'ask' => ! empty( $row['ask'] ) );
+			$specs[]       = array( 'key' => $key, 'label' => $label, 'filter' => ! empty( $row['filter'] ) );
 		}
 	}
 	update_term_meta( $term_id, 'cns_specs', $specs );

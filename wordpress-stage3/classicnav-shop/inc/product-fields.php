@@ -9,9 +9,18 @@ defined( 'ABSPATH' ) || exit;
 function cns_product_fields(): array {
 	return array(
 		'_cn_type'         => array( 'نوع', 'مثل سکه‌ی نقره؛ خالی بماند، نام دسته نوشته می‌شود.' ),
-		'_cn_photo_labels' => array( 'نام عکس‌ها', 'به ترتیب عکس محصول و گالری، با | جدا کنید. خالی بماند: رو | پشت' ),
-		'_cn_photo_note'   => array( 'توضیح عکس‌ها', 'اختیاری؛ زیر مشخصات نوشته می‌شود.' ),
+		'_cn_photo_labels' => array( 'نام عکس‌ها', 'به ترتیب عکس محصول و گالری، با | جدا کنید. خالی بماند: رو | پشت. برای عکس‌های بعدی مثلاً لبه، جزئیات، ایراد.' ),
+		'_cn_photo_note'   => array( 'توضیح عکس‌ها', 'اختیاری؛ زیر عکس‌ها نوشته می‌شود.' ),
 		'_cn_story_title'  => array( 'عنوان قصه', 'متن قصه همان «توضیحات» کالاست.' ),
+	);
+}
+
+/** متن‌های چندخطی: [نام، راهنما] */
+function cns_product_texts(): array {
+	return array(
+		'_cn_expert'  => array( 'توضیح تخصصی', 'شرح فنی همین قطعه. خالی بماند، در صفحه دیده نمی‌شود.' ),
+		'_cn_defects' => array( 'وضعیت فیزیکی و ایرادها', 'ساییدگی، لکه، پارگی، خط و هرچه خریدار باید پیش از خرید بداند. فقط آنچه خودتان دیده‌اید.' ),
+		'_cn_sources' => array( 'منبع‌های قصه', 'هر خط یک منبع: عنوان | نشانی' ),
 	);
 }
 
@@ -34,13 +43,18 @@ add_action( 'woocommerce_product_options_general_product_data', function () {
 			'desc_tip'    => true,
 		) );
 	}
-	woocommerce_wp_textarea_input( array(
-		'id'          => '_cn_sources',
-		'label'       => 'منبع‌های قصه',
-		'description' => 'هر خط یک منبع: عنوان | نشانی',
-		'desc_tip'    => true,
-	) );
+	foreach ( cns_product_texts() as $key => [ $label, $help ] ) {
+		woocommerce_wp_textarea_input( array(
+			'id'          => $key,
+			'label'       => $label,
+			'description' => $help,
+			'desc_tip'    => true,
+			'rows'        => 4,
+			'style'       => 'height:auto',
+		) );
+	}
 	echo '</div>';
+	cns_photo_label_script();
 } );
 
 add_action( 'woocommerce_product_options_stock_fields', function () {
@@ -60,8 +74,10 @@ add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $p
 			$product->update_meta_data( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
 		}
 	}
-	if ( isset( $_POST['_cn_sources'] ) ) {
-		$product->update_meta_data( '_cn_sources', sanitize_textarea_field( wp_unslash( $_POST['_cn_sources'] ) ) );
+	foreach ( array_keys( cns_product_texts() ) as $key ) {
+		if ( isset( $_POST[ $key ] ) ) {
+			$product->update_meta_data( $key, trim( sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) ) );
+		}
 	}
 	$product->update_meta_data( CNS_STOCK_CONFIRMED, isset( $_POST[ CNS_STOCK_CONFIRMED ] ) ? 'yes' : 'no' );
 
@@ -88,3 +104,33 @@ add_action( 'admin_notices', function () {
 		printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( $note ) );
 	}
 } );
+
+/** جای «رو | پشت | لبه» نوشتن، کنار هر عکس نام خودش را می‌نویسید. بدون جاوااسکریپت همان خانه‌ی متنی می‌ماند. */
+function cns_photo_label_script(): void {
+	?>
+<datalist id="cns-photo-names"><option value="رو"><option value="پشت"><option value="لبه"><option value="جزئیات"><option value="ایراد"><option value="بسته‌بندی"></datalist>
+<style>.cns-photos{display:flex;flex-wrap:wrap;gap:10px}.cns-photos label{float:none!important;width:92px!important;margin:0!important;display:grid!important;gap:4px}.cns-photos img{width:92px;height:70px;object-fit:contain;background:#f6f5f4}.cns-photos input{width:100%!important;float:none!important}</style>
+<script>
+jQuery( $ => {
+	const field = $( '#_cn_photo_labels' ), names = new Map();
+	const box = $( '<span class="cns-photos"></span>' ).insertBefore( field.hide() );
+	const ids = () => [ ...new Set( [ $( '#_thumbnail_id' ).val(), ...String( $( '#product_image_gallery' ).val() || '' ).split( ',' ) ].filter( id => +id > 0 ) ) ];
+	const picture = id => $( `#product_images_container [data-attachment_id="${ id }"] img` ).attr( 'src' ) || $( '#set-post-thumbnail img' ).attr( 'src' ) || '';
+	const write = () => field.val( ids().map( id => ( names.get( id ) || '' ).replaceAll( '|', ' ' ).trim() ).join( ' | ' ).replace( /[\s|]+$/, '' ) );
+	field.val().split( '|' ).forEach( ( name, i ) => ids()[ i ] && names.set( ids()[ i ], name.trim() ) );
+	let shown = '';
+	function draw() {
+		const now = ids();
+		if ( now.join() === shown ) return;
+		shown = now.join();
+		box.empty();
+		now.forEach( ( id, i ) => $( '<label>' ).append( $( '<img alt="">' ).attr( 'src', picture( id ) ), $( '<input type="text" list="cns-photo-names">' ).attr( { placeholder: [ 'رو', 'پشت' ][ i ] || 'مثل لبه', 'aria-label': `نام عکس ${ i + 1 }` } ).val( names.get( id ) || '' ).on( 'input', event => { names.set( id, event.target.value ); write(); } ) ).appendTo( box ) );
+		if ( ! now.length ) box.text( 'اول عکس محصول را بگذارید.' );
+		names.size && write();
+	}
+	draw();
+	setInterval( draw, 1000 ); // ووکامرس با عوض شدن عکس‌ها خبری نمی‌دهد.
+} );
+</script>
+	<?php
+}

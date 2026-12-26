@@ -24,6 +24,7 @@ function cns_option_defaults(): array {
 		'open_ip'        => 5,
 		'noshow'         => 2,
 		'similar'        => 'no',
+		'trust'          => array(), // فقط تغییرهای مدیر؛ متن‌های تأییدشده در product-page.php است.
 		'sms_mode'       => 'test',
 		'sms'            => array(), // فقط تغییرهای مدیر؛ متن‌های پیش‌فرض در sms.php است.
 	);
@@ -71,6 +72,7 @@ function cns_sanitize_options( $in ): array {
 	if ( ! isset( $in['sms_mode'] ) ) {
 		$out['sms_mode'] = $old['sms_mode'];
 	}
+	$out['trust'] = isset( $in['trust'] ) ? cns_trust_clean( $in['trust'] ) : $old['trust'];
 	foreach ( cns_option_defaults()['hours'] as $status => $default ) {
 		$out['hours'][ $status ] = $num( $in['hours'][ $status ] ?? $default, 8760 );
 	}
@@ -142,8 +144,8 @@ function cns_settings_page(): void {
 			<h2>صفحه‌ی کالا</h2>
 			<table class="form-table" role="presentation"><tr><th scope="row">کالاهای مشابه</th><td>
 				<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[similar]" value="yes" <?php checked( 'yes', $o['similar'] ); ?>> زیر قصه‌ی هر کالا، تا چهار کالای مشابه نشان داده شود</label>
-				<p class="description">فقط از روی مشخصات واقعی مشترک (پادشاه، دوره، سال، ارزش اسمی…) و فقط کالاهای موجود. اگر چیزی مشابه نباشد، بخشی دیده نمی‌شود.</p>
-			</td></tr></table>
+				<p class="description">از روی دسته، مشخصات واقعی مشترک (پادشاه، دوره، سال، جنس…) و بازه‌ی قیمت، و فقط کالاهای موجود. اگر چیزی مشابه نباشد، بخشی دیده نمی‌شود.</p>
+			</td></tr><?php cns_trust_fields( $name ); ?></table>
 
 			<h2>پیامک‌های سفارش</h2>
 			<?php if ( cns_mp() ) : ?>
