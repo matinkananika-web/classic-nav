@@ -106,7 +106,7 @@ function cns_seo_templates_tab(): void {
 		$auto = (array) apply_filters( 'cns_seo_auto', array( '', '' ), get_post( $sample[0] ) );
 		printf( '<tr><th scope="row">نمونه با قالب ذخیره‌شده</th><td><strong>%s</strong><br>%s</td></tr>', esc_html( $auto[0] ), esc_html( $auto[1] ) );
 	}
-	printf( '</table><h2>پیوندهای پایین سایت</h2><p><label><input type="checkbox" name="cns_seo[footer]" value="yes"%s> پیوند «مجله» و «آرشیو فروخته‌شده‌ها» هم کنار بقیه‌ی پیوندهای پایین سایت بیاید</label></p><p class="description">خاموش است، چون ظاهر پایین سایت را عوض می‌کند. هر پیوند فقط وقتی می‌آید که صفحه‌اش محتوا داشته باشد.</p>', checked( 'yes', $o['footer'], false ) );
+	printf( '</table><h2>پیوندهای پایین سایت</h2><p><label><input type="checkbox" name="cns_seo[footer]" value="yes"%s> پیوند «آرشیو فروش» و «مجله‌ی کلاسیک ناو» کنار بقیه‌ی پیوندهای پایین سایت بیاید</label></p><p class="description">هر پیوند فقط وقتی می‌آید که صفحه‌اش محتوا داشته باشد؛ مجله تا اولین نوشته منتشر نشود، دیده نمی‌شود.</p>', checked( 'yes', $o['footer'], false ) );
 }
 
 /* ---- گزارش ---- */

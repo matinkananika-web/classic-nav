@@ -23,7 +23,7 @@ function cns_seo_templates(): array {
 }
 
 function cns_seo_options(): array {
-	return (array) get_option( CNS_SEO_OPTION, array() ) + array( 'templates' => array(), 'footer' => 'no', 'google' => array() );
+	return (array) get_option( CNS_SEO_OPTION, array() ) + array( 'templates' => array(), 'footer' => 'yes', 'google' => array() );
 }
 
 function cns_seo_template( string $key ): string {

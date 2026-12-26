@@ -133,7 +133,30 @@ def sold():
     save(s,i,cns_may_drop='yes'); ok('با اجازه‌ی صریح می‌شود',wp(f'wp_set_current_user({s.uid});echo current_user_can("delete_post",{i})?"y":"n";')=='y'); save(s,i,drop=('cns_may_drop',)); ok('پس گرفتن اجازه',wp(f'wp_set_current_user({s.uid});echo current_user_can("delete_post",{i})?"y":"n";')=='n')
     m=user('t8shop','shop_manager'); e=m.get(f'{B}/wp-admin/post.php?post={i}&action=edit').text; ok('مدیر فروشگاه گزینه‌ی اجازه را ندارد','name="cns_may_drop"' not in e)
     a=get('/sold/'); k=int(wp('echo cns_find(["archive"=>1,"sold"=>true])["total"];')); ok('آرشیو همه‌ی فروخته‌شده‌ها را دارد',a.status_code==200 and len(re.findall('product-card"',a.text))==k,k); wp('for($k=0;$k<30;$k++){$p=new WC_Product_Simple();$p->set_props(["name"=>"فروخته‌ی آزمایشی $k","sku"=>"T8S-$k","status"=>"publish"]);$p->update_meta_data("_cn_status","sold");$p->save();}'); a=get('/sold/page/2/'); ok('صفحه‌ی دوم آرشیو',a.status_code==200 and canon(a.text)==B+'/sold/page/2/' and 'product-card"' in a.text and get('/sold/page/9/').status_code==404,(a.status_code,canon(a.text)))
-    ok('آرشیو در منو و فوتر نیست','/sold/' not in get('/about/').text)
+
+def robots(t): m=re.search(r'<meta name=.robots. content=.([^"\']*)',t); return m.group(1) if m else ''
+def feet(p='/about/'): return re.findall(r'<a ([^>]*)>([^<]+)</a>',re.search(r'<div class="wrap footer-nav">(.*?)</div>',get(p).text).group(1))
+@part
+def footer():
+    n=lambda:[x[1] for x in feet()]; base=['ویترین','قصه‌ها','موزه','راهنمای اصالت','درباره‌ی ما']; end=['آرشیو فروش','پیگیری سفارش']; full=end[:1]+['مجله‌ی کلاسیک ناو']+end[1:]
+    ok('بی‌صفحه‌ی مجله: فقط آرشیو و پیگیری',n()==base+end,n())
+    pg=wp('$p=wp_insert_post(["post_type"=>"page","post_status"=>"publish","post_title"=>"مجله","post_name"=>"magazine"]);update_option("page_for_posts",$p);echo $p;'); ok('مجله‌ی خالی در فوتر نیست و از گوگل پنهان است',n()==base+end and 'noindex' in get('/magazine/').text,n())
+    a=wp('echo wp_insert_post(["post_type"=>"post","post_status"=>"draft","post_title"=>"نوشته‌ی آزمایشی","post_name"=>"t8-foot","post_content"=>"متن آزمایشی"]);'); ok('پیش‌نویس کافی نیست',n()==base+end)
+    wp(f'wp_update_post(["ID"=>{a},"post_status"=>"publish"]);'); ok('نوشته‌ی تأییدنشده هم کافی نیست',n()==base+end and wp(f'echo get_post_status({a});')=='pending')
+    wp(f'update_post_meta({a},"_cns_approved","yes");wp_update_post(["ID"=>{a},"post_status"=>"publish"]);'); ok('با اولین نوشته‌ی منتشرشده می‌آید',n()==base+full,n()); ok('در صفحه‌ی اصلی، ویترین، کالا و موزه هم همان',all([x[1] for x in feet(p)]==base+full for p in['/','/shop/','/museum/','/sold/','/magazine/','/order-tracking/',wp(f'echo get_permalink({sku(OLD)});')]))
+    links=feet(); urls=[re.search('href="([^"]+)"',x[0]).group(1) for x in links]; ok('پیوند معمولی، بدون nofollow و بدون تکرار',all('rel=' not in x[0] and x[0].startswith('href="') for x in links) and len(set(urls))==len(urls),links)
+    r=[get(u) for u in urls]; ok('همه ۲۰۰، بدون پرش، و هر نشانی همان نشانی اصلی',all(x.status_code==200 for x in r) and all(canon(x.text)==u for x,u in zip(r,urls) if 'order-tracking' not in u),[(u,x.status_code,canon(x.text)) for x,u in zip(r,urls)])
+    ok('صفحه‌ی این پیوندها از دید گوگل بسته نیست',all('nofollow' not in robots(x.text) for x,u in zip(r,urls) if 'order-tracking' not in u) and 'nofollow' not in robots(get('/').text))
+    t=get('/order-tracking/'); smap=''.join(get(z).text for z in re.findall('<loc>([^<]+)',get('/wp-sitemap.xml').text)); ok('پیگیری سفارش: noindex در سربرگ و صفحه، بیرون از نقشه‌ی سایت، و نه بسته در robots.txt تا گوگل noindex را ببیند','noindex' in t.headers.get('X-Robots-Tag','') and 'noindex' in robots(t.text) and 'order-tracking' not in smap and 'order-tracking' not in get('/robots.txt').text)
+    t=get('/order-tracking/?order=1&phone=09120000000'); ok('با نشانی دنباله‌دار هم noindex','noindex' in t.headers.get('X-Robots-Tag','') and 'noindex' in robots(t.text))
+    ok('آرشیو و مجله در نقشه‌ی سایت‌اند، هرکدام یک بار',all(smap.count('<loc>'+B+p+'</loc>')==1 for p in['/sold/','/magazine/']))
+    d={p:get(p) for p in['/sold','/magazine','/order-tracking','/sold/page/1/','/magazine/page/1/',f'/?page_id={pg}','/?cns_sold=1']}; ok('نشانی‌های دیگر همین صفحه‌ها نسخه‌ی تکراری نمی‌سازند',all(x.status_code==301 or (x.status_code==200 and canon(x.text) in(B+'/sold/',B+'/magazine/')) for x in d.values()),{p:(x.status_code,x.headers.get('Location'),canon(x.text)) for p,x in d.items()})
+    ok('دنباله‌ی تبلیغاتی به نشانی اصلی اشاره می‌کند',canon(get('/sold/?utm_source=x').text)==B+'/sold/' and canon(get('/magazine/?utm_source=x').text)==B+'/magazine/')
+    m=wp('$m=wp_create_nav_menu("t8foot");foreach([["ویترین","/shop/"],["فروخته‌ها","/sold/"]] as $x)wp_update_nav_menu_item($m,0,["menu-item-title"=>$x[0],"menu-item-url"=>home_url($x[1]),"menu-item-status"=>"publish"]);$l=get_theme_mod("nav_menu_locations",[]);$l["primary"]=$m;set_theme_mod("nav_menu_locations",$l);echo $m;'); u=[re.search('href="([^"]+)"',x[0]).group(1) for x in feet()]; ok('آنچه در منوی مدیر هست دو بار نمی‌آید',u.count(B+'/sold/')==1 and len(set(u))==len(u),u); wp(f'wp_delete_nav_menu({m});$l=get_theme_mod("nav_menu_locations",[]);unset($l["primary"]);set_theme_mod("nav_menu_locations",$l);')
+    wp(f'wp_update_post(["ID"=>{a},"post_status"=>"draft"]);'); ok('با برداشتن آخرین نوشته، مجله از فوتر می‌رود',n()==base+end,n())
+    s=user('t8admin','administrator'); q=B+'/wp-admin/edit.php?post_type=product&page=cns-seo&tab=templates'; t=s.get(q).text; ok('گزینه در پیشخوان روشن است',re.search(r'name="cns_seo\[footer\]" value="yes"[^>]*checked',t),re.findall(r'<input[^>]*cns_seo\[footer[^>]*>',t))
+    wp('update_option("cns_seo",["templates"=>[],"footer"=>"no","google"=>[]]);'); ok('مدیر می‌تواند خاموش کند؛ پیگیری می‌ماند',n()==base+end[1:],n()); wp('delete_option("cns_seo");')
+    wp('global $wpdb;$wpdb->query("UPDATE {$wpdb->prefix}cns_items SET archive=0");wp_cache_flush();'); ok('بدون کالای فروخته‌شده، آرشیو در فوتر نیست',n()==base+end[1:],n())
 
 @part
 def tree():

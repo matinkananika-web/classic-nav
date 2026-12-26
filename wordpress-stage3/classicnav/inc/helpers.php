@@ -190,14 +190,16 @@ function classicnav_shop_call( string $name, $else, ...$args ) {
 	return function_exists( $name ) ? $name( ...$args ) : $else;
 }
 
-/** پیوندهایی که فقط پایین صفحه‌اند. مجله و آرشیو تا در «سئو › قالب عنوان و توضیح» روشن نشوند، نمی‌آیند. */
+/** پیوندهایی که فقط پایین صفحه‌اند. مجله و آرشیو فقط وقتی می‌آیند که محتوا داشته باشند و در «سئو › قالب عنوان و توضیح» خاموش نشده باشند. */
 function classicnav_footer_links(): array {
 	$links = array();
 	if ( function_exists( 'cns_seo_options' ) && 'yes' === cns_seo_options()['footer'] ) {
-		$links = array( array( 'مجله', cns_journal_url() ), array( 'فروخته‌شده‌ها', cns_sold_url() ) );
+		$links = array( array( 'آرشیو فروش', cns_sold_url() ), array( 'مجله‌ی کلاسیک ناو', cns_journal_url() ) );
 	}
 	$links[] = array( 'پیگیری سفارش', function_exists( 'cns_track_url' ) ? cns_track_url() : '' );
-	return array_filter( $links, fn( $link ) => '' !== $link[1] );
+	// صفحه‌ای که مدیر خودش در منو گذاشته، پایین سایت دو بار نمی‌آید.
+	$menu = array_map( 'untrailingslashit', array_column( classicnav_nav_items(), 1 ) );
+	return array_filter( $links, fn( $link ) => '' !== $link[1] && ! in_array( untrailingslashit( $link[1] ), $menu, true ) );
 }
 // گزارش «بدون لینک داخلی» و بررسی لینک خراب، این پیوندها را هم می‌شناسند.
 add_filter( 'cns_linked_urls', fn( $urls ) => array_merge( (array) $urls, array_column( classicnav_nav_items(), 1 ), array_column( classicnav_footer_links(), 1 ) ) );
