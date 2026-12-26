@@ -19,8 +19,11 @@ const CNZB_ID      = 'cnzb';
 
 require __DIR__ . '/api.php';
 require __DIR__ . '/store.php';
-require __DIR__ . '/pay.php';
-require __DIR__ . '/admin.php';
+
+/** بدون ووکامرس یا با فروشگاه نسخه‌ی قدیمی (مثلاً میان به‌روزرسانی یا بازگشت) درگاه خاموش می‌ماند و سایت بسته نمی‌شود. */
+function cnzb_ready(): bool {
+	return class_exists( 'WC_Payment_Gateway' ) && function_exists( 'cns_lock_order' ) && function_exists( 'cns_hold_start' );
+}
 
 add_action( 'before_woocommerce_init', function () {
 	if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
@@ -30,7 +33,7 @@ add_action( 'before_woocommerce_init', function () {
 } );
 
 add_action( 'plugins_loaded', function () {
-	if ( ! class_exists( 'WC_Payment_Gateway' ) || ! function_exists( 'cns_lock_order' ) || ! function_exists( 'cns_hold_start' ) ) {
+	if ( ! cnzb_ready() ) {
 		add_action( 'admin_notices', function () {
 			if ( current_user_can( 'activate_plugins' ) ) {
 				echo '<div class="notice notice-error"><p>درگاه زیبال به ووکامرس و «هسته‌ی فروشگاه (کلاسیک ناو)» نسخه‌ی ۲ یا بالاتر نیاز دارد و الان خاموش است.</p></div>';
@@ -38,12 +41,14 @@ add_action( 'plugins_loaded', function () {
 		} );
 		return;
 	}
+	require __DIR__ . '/pay.php';
+	require __DIR__ . '/admin.php';
 	require __DIR__ . '/class-cnzb-gateway.php';
 	add_filter( 'woocommerce_payment_gateways', fn( $list ) => array_merge( array( 'CNZB_Gateway' ), $list ) ); // اول فهرست، تا گزینه‌ی پیشنهادی باشد.
-} );
+}, 1 );
 
 add_action( 'woocommerce_blocks_loaded', function () {
-	if ( ! class_exists( \Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType::class ) ) {
+	if ( ! cnzb_ready() || ! class_exists( \Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType::class ) ) {
 		return;
 	}
 	require __DIR__ . '/class-cnzb-blocks.php';

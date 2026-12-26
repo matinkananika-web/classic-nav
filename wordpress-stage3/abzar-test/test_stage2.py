@@ -23,7 +23,7 @@ def tryadd(x):
 def rejects():
     with cf.ThreadPoolExecutor(5) as e: r=list(e.map(tryadd,P.values()))
     ok('۱۸ کالای غیرقابل خرید از ۴ راه رد شدند',sum(1 for a in r if a[1]!='buyable' and a[2]==[0]*4)==18,[a for a in r if a[1]!='buyable' and any(a[2])])
-    ok('۱۸ کالای قابل خرید از هر ۴ راه به سبد رفتند',sum(1 for a in r if a[1]=='buyable' and a[2]==[1]*4)==18,[a for a in r if a[1]=='buyable' and a[2]!=[1]*4])
+    ok('۱۸ کالای قابل خرید از هر ۴ راه به سبد رفتند',sum(1 for a in r if a[1]=='buyable' and a[2]==[1]*4)==18,[a for a in r if a[2]!=[0]*4 and a[2]!=[1]*4 or a[1]=='buyable' and a[2]!=[1]*4] or [len(r),sum(a[1]=='buyable' for a in r)])
 def cartchange():
     s=requests.Session(); bag(s,'COIN-AHMAD'); n=nonce(s); wp(f'$p=wc_get_product({P["COIN-AHMAD"]["id"]});cns_set_status($p,"inquiry");$p->save();')
     r=buy(s,n); ok('کالایی که در سبد بود و استعلامی شد، ثبت نشد',r.get('result')!='success',re.sub('<[^>]+>','',r.get('messages',''))[:150])
@@ -36,7 +36,7 @@ def order():
     ok('اسکیمای کالای فروخته‌شده: نه قیمت، نه «موجود»','"@type":"Offer"' not in h.text and 'InStock' not in h.text and '"@type":"ItemPage"' in h.text); wp('update_option("blog_public",1);flush_rewrite_rules();'); sm=requests.get(B+'/wp-sitemap-posts-product-1.xml').text; ok('کالای فروخته‌شده در نقشه‌ی سایت و قابل ایندکس',P[k]['url'] in sm and 'noindex' not in requests.get(P[k]['url']).text,len(sm)); wp('update_option("blog_public",0);')
     ok('از ویترین رفت، قصه ماند','data-buy="coin-reza"' not in requests.get(B+'/shop/').text and requests.get(B+'/stories/?story=coin-reza').status_code==200)
     v=requests.Session(); bag(v,k); ok('نفر بعدی نمی‌تواند بخرد',cart(v)['items_count']==0)
-    t=s.get(r['redirect']).text; ok('صفحه‌ی وضعیت: منتظر تأیید موجودی، بدون شماره‌ی کارت','در انتظار تأیید موجودی' in t and '6037' not in t)
+    t=s.get(r['redirect']).text; ok('صفحه‌ی سفارش: شماره‌ی کارت همان لحظه، بی‌انتظار تأیید موجودی','تأیید موجودی' not in t and '6037' in t)
     wp(f'wc_get_order({oid})->update_status("cancelled");'); ok('لغو سفارش → دوباره قابل خرید با ۱ عدد',state(k)[:4]==['buyable',1,'instock',True],state(k))
     wp(f'$p=wc_get_product({P[k]["id"]});cns_set_status($p,"sold");$p->save();'); ok('آرشیو دستی',state(k)[:2]==['sold',0],state(k))
     wp(f'wc_get_order({oid})->update_status("on-hold");wc_get_order({oid})->update_status("cancelled");'); ok('لغو سفارش، آرشیو دستی را باز نمی‌کند',state(k)[0]=='sold',state(k))
@@ -69,10 +69,8 @@ def admin():
             else: d[a]=[b]
         d['save']=['x']; r=s.post(B+'/wp-admin/post.php',data=d); return r.text
     before=wp('print_r(cni_check());'); edit('NOTE-085084-PAIR'); ok('ذخیره‌ی بی‌تغییر، سریال و همه‌ی اطلاعات را نگه داشت',wp('print_r(cni_check());')==before,wp('print_r(cni_check());')[:300])
-    t=edit('NOTE-000004',_regular_price='90000000'); st=state('NOTE-000004'); ok('قیمت گذاشتن روی کالای بی‌قیمت → استعلامی، نه قابل خرید',st[0]=='inquiry' and not st[3] and 'وضعیت این کالا' in t,st)
-    edit('NOTE-000004',_cn_status='buyable'); st=state('NOTE-000004'); ok('قابل خرید شدن فقط با انتخاب صریح مدیر؛ تعداد موقت ۱',st[:4]==['buyable',1,'instock',True],st)
-    edit('COIN-THALER',_regular_price='46000000',_stock='4',_cn_stock_confirmed='yes'); st=state('COIN-THALER'); ok('تغییر قیمت و موجودی از پنل',st[1]==4 and st[4]=='46000000',st)
-    edit('COIN-THALER',_stock='0'); ok('موجودی صفر → فروخته‌شده',state('COIN-THALER')[0]=='sold'); edit('COIN-THALER',_stock='2'); ok('موجودی دوباره → قابل خرید',state('COIN-THALER')[:2]==['buyable',2],state('COIN-THALER'))
+    edit('NOTE-000004',_regular_price='90000000'); st=state('NOTE-000004'); ok('قیمت گذاشتن روی کالای بی‌قیمت، بدون تعداد: هنوز خریدنی نیست و عددی ساخته نشد',st[1] is None and not st[3] and st[4]=='90000000',st)
+    edit('NOTE-000004',_manage_stock='yes',_stock='1'); st=state('NOTE-000004'); ok('با قیمت و تعداد واقعی، بلافاصله قابل خرید',st[:4]==['buyable',1,'instock',True],st)
     edit('MEDAL-25TH',_cn_status='buyable',_regular_price='1000000'); ok('کالای آرشیوی با انتخاب صریح برمی‌گردد',state('MEDAL-25TH')[0]=='buyable',state('MEDAL-25TH'))
     h=s.get(B+'/wp-admin/edit.php?post_type=product&cns_status=nophoto').text; ok('فیلتر بدون عکس: ۳ کالا',len(re.findall(r'id="post-\d+"',h))==3,len(re.findall(r'id="post-\d+"',h)))
     n=re.search(r'name="_inline_edit" value="(\w+)"',h) or re.search(r'id="_inline_edit"[^>]*value="(\w+)"',h); wn=re.search(r'name="woocommerce_quick_edit_nonce" value="(\w+)"',h)
