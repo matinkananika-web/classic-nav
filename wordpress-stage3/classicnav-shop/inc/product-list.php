@@ -39,16 +39,37 @@ add_action( 'admin_print_styles-edit.php', function () {
 add_filter( 'bulk_actions-edit-product', fn( $a ) => $a + array( 'cns_confirm' => 'تعداد فعلی، تعداد واقعی است' ) );
 add_filter( 'handle_bulk_actions-edit-product', function ( $url, $action, $ids ) {
 	if ( 'cns_confirm' === $action && current_user_can( 'edit_products' ) ) {
+		$empty = 0;
 		foreach ( $ids as $id ) {
 			$product = wc_get_product( $id );
-			if ( $product && current_user_can( 'edit_post', $id ) && $product->managing_stock() ) {
-				$product->update_meta_data( CNS_STOCK_CONFIRMED, 'yes' );
-				$product->save();
+			if ( ! $product || ! current_user_can( 'edit_post', $id ) ) {
+				continue;
 			}
+			if ( ! $product->managing_stock() ) {
+				++$empty; // عددی ثبت نشده که تأیید شود.
+				continue;
+			}
+			$product->update_meta_data( CNS_STOCK_CONFIRMED, 'yes' );
+			$product->save();
 		}
+		$url = add_query_arg( 'cns_empty', $empty, $url );
 	}
 	return $url;
 }, 10, 3 );
+/** «ویرایش دسته‌جمعی» ووکامرس تعداد را مستقیم در پایگاه داده می‌نویسد؛ این هم وارد کردن تعداد واقعی است. */
+add_action( 'woocommerce_product_bulk_edit_save', function ( WC_Product $product ) {
+	if ( ! empty( $_REQUEST['change_stock'] ) && 'no' === $product->get_meta( CNS_STOCK_CONFIRMED ) && $product->managing_stock() ) { // phpcs:ignore WordPress.Security.NonceVerification -- ووکامرس nonce و دسترسی را بررسی کرده است.
+		$product->update_meta_data( CNS_STOCK_CONFIRMED, 'yes' );
+		$product->save();
+	}
+} );
+add_action( 'admin_notices', function () {
+	$empty = absint( $_GET['cns_empty'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $empty && 'edit-product' === ( get_current_screen()->id ?? '' ) ) {
+		echo '<div class="notice notice-warning"><p>' . esc_html( cns_fa_digits( $empty ) . ' کالا هنوز هیچ تعدادی ندارد و خریدنی نشد. آن‌ها را انتخاب کنید، از «کارهای دسته‌جمعی» گزینه‌ی «ویرایش» را بزنید، «مدیریت موجودی» را «بله» کنید و تعداد واقعی را بنویسید.' ) . '</p></div>';
+	}
+} );
+add_filter( 'removable_query_args', fn( $args ) => array_merge( $args, array( 'cns_empty' ) ) );
 
 add_action( 'restrict_manage_posts', function ( $type ) {
 	if ( 'product' !== $type ) {
@@ -77,9 +98,16 @@ add_action( 'pre_get_posts', function ( WP_Query $query ) {
 			array( 'key' => '_thumbnail_id', 'value' => array( '', '0' ), 'compare' => 'IN' ),
 		);
 	} elseif ( 'unconfirmed' === $now ) {
-		$meta[] = array( 'key' => '_manage_stock', 'value' => 'yes' );
-		$meta[] = array( 'key' => '_stock', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC' );
-		$meta[] = array( 'key' => CNS_STOCK_CONFIRMED, 'value' => 'no' );
+		// همان کالاهایی که ستون «وضعیت فروش» برایشان می‌نویسد «تعداد وارد نشده»: قیمت دارند، ولی عددی ندارند یا عددشان واقعی نیست.
+		$meta[] = array( 'key' => CNS_STATUS, 'value' => CNS_BUYABLE );
+		$meta[] = array(
+			'relation' => 'OR',
+			array( 'key' => '_manage_stock', 'value' => 'yes', 'compare' => '!=' ),
+			array(
+				array( 'key' => '_stock', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC' ),
+				array( 'key' => CNS_STOCK_CONFIRMED, 'value' => 'no' ),
+			),
+		);
 	} else {
 		return;
 	}

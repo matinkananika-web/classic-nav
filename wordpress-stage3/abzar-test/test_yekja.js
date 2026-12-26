@@ -53,8 +53,13 @@ const stock = id => wp(`$p=wc_get_product(${id});echo $p->get_stock_quantity(),"
 
   const admin = await boss(browser); ok('ورود مدیر با کد دومرحله‌ای', admin.url().includes('/wp-admin/'), admin.url());
   await admin.goto(`${site}/wp-admin/edit.php?post_type=product&cns_status=unconfirmed&orderby=ID`);
-  for (const id of [first, second]) { await admin.goto(`${site}/wp-admin/edit.php?post_type=product&s=${encodeURIComponent(wp(`echo wc_get_product(${id})->get_sku();`))}`); await admin.check(`#cb-select-${id}`); await admin.selectOption('#bulk-action-selector-top', 'cns_confirm'); await Promise.all([admin.waitForNavigation(), admin.click('#doaction')]); }
-  ok('مدیر تعداد دو کالا را از فهرست تأیید کرد', wp(`echo get_post_meta(${first},"_cn_stock_confirmed",true),get_post_meta(${second},"_cn_stock_confirmed",true);`) === 'yesyes');
+  wp('update_user_meta(1,"edit_product_per_page",100);'); await admin.reload();
+  const pick = async action => { for (const id of [first, second]) await admin.check(`#cb-select-${id}`); await admin.selectOption('#bulk-action-selector-top', action); };
+  await pick('cns_confirm'); await Promise.all([admin.waitForNavigation(), admin.click('#doaction')]);
+  ok('کالای بی‌تعداد با «تأیید» هم خریدنی نمی‌شود و پیشخوان می‌گوید چه کنید', (await admin.locator('.notice-warning').allInnerTexts()).some(t => t.includes('۲ کالا هنوز هیچ تعدادی ندارد')) && wp(`echo (int)cns_can_buy(wc_get_product(${first}));`) === '0');
+  await admin.goto(`${site}/wp-admin/edit.php?post_type=product&cns_status=unconfirmed&orderby=ID`); await pick('edit'); await admin.click('#doaction'); await admin.waitForSelector('#bulk-edit');
+  await admin.selectOption('#bulk-edit [name=_manage_stock]', 'yes'); await admin.selectOption('#bulk-edit [name=change_stock]', '1'); await admin.fill('#bulk-edit [name=_stock]', '1'); await Promise.all([admin.waitForNavigation(), admin.click('#bulk_edit')]);
+  ok('مدیر تعداد واقعی دو کالا را یک‌جا از فهرست وارد کرد', wp(`foreach([${first},${second}] as $i){$p=wc_get_product($i);echo $p->get_stock_quantity(),$p->get_meta("_cn_stock_confirmed"),(int)cns_can_buy($p);}`) === '1yes11yes1', wp(`foreach([${first},${second}] as $i){$p=wc_get_product($i);echo $p->get_stock_quantity(),$p->get_meta("_cn_stock_confirmed"),(int)cns_can_buy($p);}`));
 
   const homePage = `${site}/wp-admin/themes.php?page=cns-home`;
   await admin.goto(homePage); await Promise.all([admin.waitForNavigation(), admin.click('button[name=do][value=preset_b]')]);
@@ -94,7 +99,7 @@ const stock = id => wp(`$p=wc_get_product(${id});echo $p->get_stock_quantity(),"
     if (mobile) { ok(`${who}: تا پول نرسیده کالا فقط نگه داشته شده، نه فروخته`, stock(product).startsWith('0|'), stock(product)); await page.click('#ok'); await page.waitForURL(/order-received/); }
     await F.settled(page); widths.push(await wide());
     const id = +page.url().match(/order-received\/(\d+)/)[1]; orders.push([id, page, product, who]);
-    ok(`${who}: سفارش ${id} بدون تأیید مدیر ثبت شد؛ ${mobile ? 'پرداخت آنلاین خودکار تأیید شد' : 'شماره‌ی کارت همان لحظه آمد'}`, mobile ? state(id).startsWith('["processing"') : JSON.parse(state(id))[0] === 'cn-pay' && (await page.locator('main').innerText()).includes('6037 9900'), state(id));
+    ok(`${who}: سفارش ${id} بدون تأیید مدیر ثبت شد؛ ${mobile ? 'پرداخت آنلاین خودکار تأیید شد' : 'شماره‌ی کارت همان لحظه آمد'}`, mobile ? state(id).startsWith('["processing"') : JSON.parse(state(id))[0] === 'cn-pay' && (await page.locator('main').innerText()).replace(/\s+/g, ' ').includes('6037 9900'), state(id));
     await snap(page, `${mobile ? 'm' : 'd'}6-sabt`, true);
     ok(`${who}: هیچ صفحه‌ای به پهلو سُر نمی‌خورد`, widths.every(w => w <= 0), widths);
   }
