@@ -12,7 +12,7 @@ WP = os.environ.get('WP', '/home/user/stage5/site')
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1])
 FOLDERS = {'/wp-content/themes/classicnav/': 't/', '/wp-content/uploads/': 'u/'}
-web, files = requests.Session(), set()
+web, files, photos = requests.Session(), set(), []
 
 PHP = '''$o=[];foreach(wc_get_products(["limit"=>-1,"status"=>"publish"]) as $p)$o[]=[classicnav_code($p),get_permalink($p->get_id()),implode(" ",[$p->get_name(),$p->get_sku(),cns_spec_value($p,"era"),cns_spec_value($p,"year"),cns_spec_value($p,"ruler"),cns_spec_value($p,"serial")])];echo json_encode($o);'''
 products = json.loads(os.popen(f"cd {WP}/.. && ./wp eval '{PHP}'").read())
@@ -23,6 +23,15 @@ def norm(url):
     return up.unquote(url[len(SITE):] if url.startswith(SITE) else url).split('#')[0] or '/'
 
 
+# شش نمونه و کالاهای مشابه همان‌ها؛ بقیه‌ی کالاها در پیش‌نمایش باز نمی‌شوند.
+MAIN = 'gold-ahmad-date note-ten-thousand note-000004 medal-25th gold-ahmad-1337 nemoone-atighe'.split()
+near = set(MAIN)
+for code, url, _ in products:
+    if code in MAIN:
+        text = web.get(url).text
+        part = text[text.index('class="cn-similar"'):] if 'class="cn-similar"' in text else ''
+        near |= {c for c, u, _ in products if u in part}
+products = [row for row in products if row[0] in near]
 pages = {norm(url): 'k-' + code + '.html' for code, url, _ in products}
 
 
@@ -30,6 +39,11 @@ def local(url):
     path = norm(url).split('?')[0]
     for folder, short in FOLDERS.items():
         if path.startswith(folder):
+            if short == 'u/':
+                if path not in photos:
+                    photos.append(path)
+                files.add((path, f'u/{photos.index(path) + 1}.webp'))
+                return f'u/{photos.index(path) + 1}.webp'
             files.add((path, short + path[len(folder):]))
             return up.quote(short + path[len(folder):])
     return None
@@ -78,7 +92,7 @@ def page(row):
     return code, {'words': words, **kinds}
 
 
-with ThreadPoolExecutor(3) as pool:
+with ThreadPoolExecutor(1) as pool:
     items = dict(pool.map(page, products))
 json.dump(items, open(f'{OUT}/items.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 

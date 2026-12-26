@@ -49,7 +49,7 @@
     const url = new URL(link.href, location.href), stop = text => { event.preventDefault(); event.stopPropagation(); say(text, 7000); };
     if (url.host === 'wa.me') stop('پیش‌نمایش است و واتس‌اپ باز نمی‌شود. پیام آماده در سایت: ' + (url.searchParams.get('text') || 'بدون متن'));
     else if (url.host === 't.me' || url.host.endsWith('instagram.com')) stop('در سایت، همین دکمه صفحه‌ی کلاسیک ناو را باز می‌کند.');
-    else if (link.hasAttribute('data-off')) stop('این صفحه در پیش‌نمایش نیست؛ این‌جا فقط صفحه‌ی کالاها باز می‌شود.');
+    else if (link.hasAttribute('data-off')) stop('این صفحه در پیش‌نمایش نیست؛ این‌جا فقط چند صفحه‌ی کالا باز می‌شود.');
     else if (link.origin !== location.origin && /^http/.test(link.href)) { link.target = '_blank'; link.rel = 'noopener'; }
   }, true);
   document.addEventListener('submit', event => { if (event.target.matches('[data-off]')) { event.preventDefault(); say('این فرم در پیش‌نمایش فرستاده نمی‌شود.'); } });
