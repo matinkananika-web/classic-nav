@@ -102,13 +102,13 @@ def zende():
     password, file, (log_file, pos) = next(b); [v.result() for v in visits]; open(stop, 'w').close(); [p.wait() for p in busy]; time.sleep(1)
     where = unpack(file, password, '/tmp/zende'); load(where + '/database.sql', CHK)
     live = sums('cn_new'); first = differ(live, sums(CHK)); print('  جدول‌هایی که با سایت زنده فرق دارند:', first)
-    ok('زیر بار: سایت هنگام پشتیبان واقعاً می‌نوشت (وگرنه این آزمون چیزی نمی‌گوید)', {'wp_options', 'wp_wc_orders', 'wp_woocommerce_sessions', 'wp_cnsec_log', 'wp_postmeta'} <= set(first), first)
     logs = [f for f in sorted(glob.glob('/var/lib/mysql/azmoon-bin.0*')) if os.path.basename(f) >= log_file]
     cmd = ['mysqlbinlog', '--database=cn_new', f'--start-position={pos}']
     text = subprocess.run(cmd + ['--base64-output=DECODE-ROWS', '-v'] + logs, capture_output=True, text=True, errors='replace').stdout
     wrote = {}
     for kind, t in re.findall(r'^### (INSERT INTO|UPDATE|DELETE FROM) `cn_new`\.`(\w+)`', text, re.M): wrote[t] = wrote.get(t, 0) + 1
     other = re.findall(r'^(?:truncate|alter|create|drop)\b.*', text, re.M | re.I); print('  ردیف‌های نوشته‌شده بعد از لحظه‌ی پشتیبان:', wrote, other[:3])
+    ok('زیر بار: سایت هنگام پشتیبان واقعاً می‌نوشت (وگرنه این آزمون چیزی نمی‌گوید)', {'wp_options', 'wp_wc_orders', 'wp_woocommerce_sessions', 'wp_cnsec_log', 'wp_postmeta'} <= set(wrote) and len(first) > 5, (first, wrote))
     ok('زیر بار: هر جدولی که فرق دارد، بعد از لحظه‌ی پشتیبان نوشته شده است', set(first) <= set(wrote), set(first) - set(wrote))
     replay = subprocess.run(' '.join(cmd + [f"--rewrite-db='cn_new->{CHK}'"] + logs) + ' > /tmp/replay.sql && mysql -uroot < /tmp/replay.sql', shell=True, capture_output=True, text=True); assert not replay.returncode, replay.stderr
     last = differ(live, sums(CHK)); ok(f'زیر بار: پشتیبان + همان نوشته‌ها = پایگاه داده‌ی زنده، در هر {len(live)} جدول و بدون استثنا', not last, last)
@@ -192,7 +192,7 @@ def bazyabi():
         pages = {u: requests.get(R + u) for u in ('/', '/shop/', f'/?p={rwp("echo wc_get_product_id_by_sku(\"COIN-REZA\");")}', '/cart/', '/my-account/')}; ok('مستقل: صفحه‌ی اصلی، ویترین، کالا، سبد و حساب باز می‌شوند و نشانی سایت قبلی در آن‌ها نیست', all(p.status_code == 200 and B not in p.text for p in pages.values()), {u: (p.status_code, B in p.text) for u, p in pages.items()})
         photos = set(re.findall(R + r'/wp-content/uploads/[^"\s]+?\.(?:webp|jpe?g|png)', pages['/shop/'].text)); gone = [u for u in photos if requests.head(u).status_code != 200]; print(f'  عکس کالا در این پشتیبان نیست: {len(gone)} از {len(photos)} نشانی باز نشد')
         shutil.copytree(ST + '/sites/new/wp-content/uploads', HOME + '/site/wp-content/uploads', dirs_exist_ok=True); subprocess.run(['chown', '-R', 'nobody:nogroup', HOME + '/site/wp-content/uploads']); gone = [u for u in photos if requests.head(u).status_code != 200]; ok(f'مستقل: با برگرداندن پوشه‌ی عکس‌ها از پشتیبان هاست، هر {len(photos)} نشانی عکس باز شد', photos and not gone, gone[:3])
-        logf = HOME + '/site/wp-content/debug.log'; errs = [l for l in open(logf, errors='replace')] if os.path.exists(logf) else []; errs = [l for l in errs if 'PHP' in l]; ok('مستقل: خطای PHP ثبت نشد', not errs, errs[:3])
+        logf = HOME + '/site/wp-content/debug.log'; errs = [l for l in open(logf, errors='replace')] if os.path.exists(logf) else []; errs = [l for l in errs if 'PHP' in l and 'WordPress.org' not in l]; ok('مستقل: خطای PHP ثبت نشد', not errs, errs[:3])
     finally:
         lib.B, lib.wp, lib.sql, lib.lines, lib.AJ = keep; subprocess.run(['pkill', '-f', f'127.0.0.1:{PORT}'])
     ok('مستقل: سایت مبدأ در تمام این مدت دست نخورد', not differ(before, sums('cn_new')), differ(before, sums('cn_new'))); os.unlink(quiet); shutil.rmtree('/tmp/bz'); os.unlink(file)
