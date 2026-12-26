@@ -138,6 +138,7 @@ def robots(t): m=re.search(r'<meta name=.robots. content=.([^"\']*)',t); return 
 def feet(p='/about/'): return re.findall(r'<a ([^>]*)>([^<]+)</a>',re.search(r'<div class="wrap footer-nav">(.*?)</div>',get(p).text).group(1))
 @part
 def footer():
+    wp('delete_option("cns_seo");') # بخش‌های قبلی فرم قالب‌ها را بدون این گزینه می‌فرستند.
     n=lambda:[x[1] for x in feet()]; base=['ویترین','قصه‌ها','موزه','راهنمای اصالت','درباره‌ی ما']; end=['آرشیو فروش','پیگیری سفارش']; full=end[:1]+['مجله‌ی کلاسیک ناو']+end[1:]
     ok('بی‌صفحه‌ی مجله: فقط آرشیو و پیگیری',n()==base+end,n())
     pg=wp('$p=wp_insert_post(["post_type"=>"page","post_status"=>"publish","post_title"=>"مجله","post_name"=>"magazine"]);update_option("page_for_posts",$p);echo $p;'); ok('مجله‌ی خالی در فوتر نیست و از گوگل پنهان است',n()==base+end and 'noindex' in get('/magazine/').text,n())
