@@ -102,7 +102,7 @@ function classicnav_ask_url( array $item, string $about ): string {
 		'question' => "سلام، درباره‌ی {$name} سؤال دارم.",
 		'photos'   => "سلام، از {$name} عکس بیشتری می‌خواستم.",
 	);
-	return classicnav_whatsapp_url( $text[ $about ] . "\n" . $item['url'] );
+	return classicnav_whatsapp_url( $text[ $about ] . ' ' . home_url( '/?p=' . $item['pid'] ) ); // نشانی کوتاه؛ نشانی فارسی در پیام به رشته‌ای از ٪ تبدیل می‌شود.
 }
 
 /** فرم «نمونه‌ی مشابه رسید، خبرم کن» برای کالای فروخته‌شده. */

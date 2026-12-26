@@ -27,6 +27,7 @@ def primary():
     order=['data-gallery','<h1','data-order-code','item-state','data-detail-price','data-buy=','data-save=','data-share=','item-brief','data-spec-list','cn-assure','cn-notes','cn-similar']
     ok('ترتیب: گالری، نام، کد، وضعیت، قیمت، خرید، ذخیره، پیوند، مشخصات، اعتماد، قصه، مشابه',[i(x) for x in order]==sorted(i(x) for x in order) and -1 not in [i(x) for x in order],[(x,i(x)) for x in order])
     save(COIN,'$p->set_regular_price(231000000);$p->set_price(231000000);'); h=get(COIN); ok('قیمت همان لحظه از ووکامرس، در صفحه، نوار و داده‌ی گوگل',main(h).count('۲۳۱٬۰۰۰٬۰۰۰ تومان')==2 and any(x.get('offers',{}).get('price')=='2310000000' for x in ld(h)))
+    from urllib.parse import unquote; links=[unquote(x) for x in re.findall(r'wa\.me/\d+\?text=([^"]+)',t)]; ok('پیام آماده‌ی واتس‌اپ: نام، کد و پیوند جدا از متن',len(links)>=2 and all('GOLD-AHMAD-DATE' in x and x.endswith(f'. {B}/?p={COIN}') for x in links),links)
     ok('تک‌نسخه وقتی یک عدد تأییدشده است','تک‌نسخه' in t)
     save(COIN,'$p->update_meta_data("_cn_stock_confirmed","no");'); ok('تعداد تأییدنشده: ادعای تک‌نسخه نیست','تک‌نسخه' not in main(get(COIN)))
     save(COIN,'$p->update_meta_data("_cn_stock_confirmed","yes");$p->set_sold_individually(false);$p->set_stock_quantity(3);'); t=main(get(COIN)); ok('سه عدد موجود: تک‌نسخه نیست و انتخاب تعداد هست','تک‌نسخه' not in t and 'data-max="3"' in t)
