@@ -34,6 +34,12 @@ function cns_carriers(): array {
 	return $out;
 }
 
+/** روشی که در ووکامرس نام خودش را ندارد (مثل «Free shipping»)، با نام و متن همین تنظیمات نشان داده می‌شود. */
+function cns_ship_line( string $label, float $cost, string $name, string $text ): array {
+	$plain = in_array( $label, array( '', 'Free shipping', 'حمل و نقل رایگان', 'ارسال رایگان', __( 'Free shipping', 'woocommerce' ) ), true );
+	return array( $plain && '' !== $name ? $name : $label, $cost > 0 ? '' : ( $plain && '' !== $text ? $text : 'رایگان' ), $cost );
+}
+
 /** روش و هزینه‌ی ارسال سبد فعلی: [نام، متن هزینه، مبلغ]. اگر در ووکامرس روشی ساخته شده باشد، همان. */
 function cns_cart_shipping(): array {
 	$cart = WC()->cart;
@@ -42,8 +48,7 @@ function cns_cart_shipping(): array {
 		foreach ( WC()->shipping()->get_packages() as $i => $package ) {
 			$rate = $package['rates'][ $chosen[ $i ] ?? '' ] ?? null;
 			if ( $rate ) {
-				$cost = (float) $cart->get_shipping_total();
-				return array( $rate->get_label(), $cost > 0 ? '' : 'رایگان', $cost );
+				return cns_ship_line( $rate->get_label(), (float) $cart->get_shipping_total(), cns_options()['ship_name'], cns_options()['ship_cost'] );
 			}
 		}
 	}
@@ -53,8 +58,7 @@ function cns_cart_shipping(): array {
 function cns_order_shipping( WC_Order $order ): array {
 	$name = $order->get_shipping_method();
 	if ( $name ) {
-		$cost = (float) $order->get_shipping_total();
-		return array( $name, $cost > 0 ? '' : 'رایگان', $cost );
+		return cns_ship_line( $name, (float) $order->get_shipping_total(), (string) $order->get_meta( '_cns_ship_name' ), (string) $order->get_meta( '_cns_ship_cost' ) );
 	}
 	return array( (string) $order->get_meta( '_cns_ship_name' ), (string) $order->get_meta( '_cns_ship_cost' ), 0.0 );
 }

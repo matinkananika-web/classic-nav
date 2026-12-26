@@ -236,6 +236,9 @@ function classicnav_icon( $name ) {
 		'whatsapp'  => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 20l1.1-4A8.6 8.6 0 1 1 8.6 19z"/><path d="M9 8.4c.2-.5.7-.6 1-.3l.8 1.6c.1.3 0 .6-.3.9l-.4.4a6 6 0 0 0 2.9 2.9l.4-.4c.3-.3.6-.4.9-.3l1.6.8c.3.3.2.8-.3 1-1.2.8-3.3.3-5.1-1.5S8.2 9.6 9 8.4z"/></svg>',
 		'telegram'  => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4 3 11.2l6.4 2.2L18 7.6l-6.6 7.2 6 4.6z"/><path d="M9.4 13.4 10 19l2.6-3"/></svg>',
 		'instagram' => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".8" fill="currentColor" stroke="none"/></svg>',
+		'coin'      => '<svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="46"/><circle cx="60" cy="60" r="38" stroke-dasharray="1.5 5.2"/><path d="M60 38c8 8 14 14 14 22a14 14 0 0 1-28 0c0-8 6-14 14-22Z"/><path d="M60 46v28M50 62c4 1 7 3.5 10 7 3-3.5 6-6 10-7"/></svg>',
+		'frame'     => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5h16v13H4z"/><circle cx="12" cy="12" r="3.2"/></svg>',
+		'check'     => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5.5 12.500 4.300 4.300 8.700-9.300"/></svg>',
 		'find'      => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.7 4.7"/></svg>',
 		'saved'     => '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.2 20.8V4.7A1.7 1.7 0 0 1 7 3h10a1.7 1.7 0 0 1 1.8 1.7v16.1L12 16.6Z"/></svg>',
 	);

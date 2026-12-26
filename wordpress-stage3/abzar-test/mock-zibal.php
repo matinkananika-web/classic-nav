@@ -86,3 +86,5 @@ add_action( 'init', function () {
 	}
 	exit;
 }, 1 );
+// مرورگر آزمون هرگز سراغ درگاه واقعی نمی‌رود.
+add_filter( 'wp_redirect', fn( $to ) => preg_match( '#^https://gateway\.zibal\.ir/start/(\d+)$#', $to, $m ) ? home_url( '/?zbm=' . $m[1] ) : $to );

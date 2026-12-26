@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '2.8.0' );
+define( 'CLASSICNAV_VERSION', '3.0.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';
@@ -80,6 +80,10 @@ add_action( 'wp_enqueue_scripts', function () {
 	if ( 'product' === classicnav_page_key() ) {
 		wp_enqueue_style( 'classicnav-product', classicnav_asset( 'product/product.css' ), array( 'classicnav-theme' ), $v );
 		wp_enqueue_script( 'classicnav-product', classicnav_asset( 'product/product.js' ), array( 'classicnav' ), $v, $defer );
+	}
+	if ( classicnav_is_flow() ) {
+		wp_enqueue_style( 'classicnav-order', classicnav_asset( 'order/order.css' ), array( 'classicnav-theme' ), $v );
+		wp_enqueue_script( 'classicnav-order', classicnav_asset( 'order/order.js' ), array( 'classicnav' ), $v, $defer );
 	}
 } );
 

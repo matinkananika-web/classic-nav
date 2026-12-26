@@ -142,6 +142,8 @@
     const button = event.target.closest('[data-save]');
     if (button) { const id = button.dataset.save; saved.has(id) ? saved.delete(id) : saved.add(id); save(); refreshSaved(); animate(button, [{ scale: .88 }, { scale: 1.12 }, { scale: 1 }], 230); }
   });
+  // از سبد به علاقه‌مندی‌ها
+  document.addEventListener('cn-save', event => { saved.add(event.detail); save(); refreshSaved(); });
   refreshSaved();
 
   // جست‌وجو و علاقه‌مندی‌ها: فقط همان چند کالا، وقتی پنجره باز می‌شود از سرور می‌آیند.
@@ -244,7 +246,6 @@
 ;(() => {
   const config = window.CLASSIC_NAV || {};
   const el = id => document.getElementById(id);
-  const digits = s => s.replace(/[۰-۹٠-٩]/g, c => c.charCodeAt(0) % 16);
   const badge = el('bagCount'), feedback = el('bagMessage'), announcement = el('bagAnnouncement');
   let bag = config.bag || [];
   function play(element, frames, duration) {
@@ -269,7 +270,7 @@
   // درخواست‌ها پشت سر هم می‌روند تا دو کلیک سریع روی هم ننویسند.
   let queue = Promise.resolve();
   const send = (op, id, qty = 1) => queue = queue.catch(() => {}).then(async () => {
-    const response = await fetch(config.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ op, id, qty }) });
+    const response = await fetch(config.ajax, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ op, id, qty, ...(el('basket') && { full: 1 }) }) });
     if (!response.ok) throw Error();
     return response.json();
   });
@@ -297,7 +298,7 @@
       if (inCart && +box.dataset.value === value) document.dispatchEvent(new CustomEvent('cn-basket', { detail: { html: result.basket, id, step: step.dataset.step } }));
     } catch {
       show(box, before);
-      if (inCart) el('notice').textContent = 'این تعداد موجود نیست یا تغییر ذخیره نشد.';
+      if (inCart) document.dispatchEvent(new CustomEvent('cn-say', { detail: 'این تعداد موجود نیست یا تغییر ذخیره نشد.' }));
       else tell('این تعداد موجود نیست یا تغییر ذخیره نشد.');
     }
   });
@@ -328,97 +329,6 @@
   document.addEventListener('cn-cards', () => count());
   // برگشت با دکمه‌ی «عقب» مرورگر صفحه‌ی قدیمی را نشان می‌دهد؛ تازه شود تا سبد درست باشد.
   addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-
-  const basket = el('basket'), flow = el('flow');
-  if (!basket) return;
-  let shopUrl = config.shop;
-  try {
-    const search = sessionStorage.getItem('classic-nav-shop');
-    if (search?.startsWith('/') && !search.startsWith('//')) shopUrl = search;
-  } catch { /* Optional. */ }
-  document.querySelector('[data-continue-shopping]').href = shopUrl;
-  const notify = message => { el('notice').textContent = message; };
-
-  const lastOrder = flow.querySelector('[data-last-order]')?.dataset.lastOrder;
-  try { if (lastOrder) localStorage.navLastOrder = lastOrder; } catch { /* Optional. */ }
-  function dress() {
-    const empty = basket.querySelector('[data-empty-shop]');
-    if (empty) empty.href = shopUrl;
-    let last = '';
-    try { last = localStorage.navLastOrder || ''; } catch { /* Optional. */ }
-    if (last.startsWith(location.origin + '/')) {
-      const button = document.createElement('button');
-      button.textContent = 'پیگیری آخرین سفارش';
-      button.onclick = () => { location.href = last; };
-      basket.append(button);
-    }
-  }
-  dress();
-  const form = () => flow.querySelector('form.checkout');
-  document.addEventListener('cn-basket', ({ detail }) => {
-    basket.innerHTML = detail.html;
-    notify('');
-    dress();
-    const box = stepper(detail.id);
-    (box?.querySelector(`[data-step="${detail.step}"]:not(:disabled)`) || box?.querySelector('[data-step]:not(:disabled)'))?.focus();
-  });
-  basket.addEventListener('click', async event => {
-    if (event.target.closest('#next')) {
-      if (form()) { flow.querySelector('input').focus({ preventScroll: true }); flow.scrollIntoView({ block: 'nearest' }); }
-      else location.href = config.checkout;
-      return;
-    }
-    const button = event.target.closest('[data-remove]');
-    if (!button) return;
-    const index = [...basket.querySelectorAll('[data-remove]')].indexOf(button);
-    button.disabled = true;
-    try {
-      const result = await send('remove', button.dataset.remove);
-      bag = result.bag;
-      basket.innerHTML = result.basket;
-      notify('');
-      dress(); count();
-      if (form()) flow.replaceChildren();
-      const buttons = basket.querySelectorAll('[data-remove]');
-      (buttons[Math.min(index, buttons.length - 1)] || basket.querySelector('[data-empty-shop]'))?.focus();
-      play(basket, [{ opacity: .75 }, { opacity: 1 }], 170);
-      announce(`${button.dataset.title || 'کالا'} از سبد حذف شد. ${total()} کالا در سبد خرید.`);
-    } catch { button.disabled = false; notify('تغییر سبد ذخیره نشد. دوباره تلاش کنید.'); }
-  });
-
-  if (flow.hasAttribute('data-focus')) {
-    flow.querySelector('input')?.focus({ preventScroll: true });
-    flow.scrollIntoView({ block: 'nearest' });
-  }
-  flow.querySelector('[data-refresh]')?.addEventListener('click', () => location.reload());
-  flow.querySelector('[data-copy-card]')?.addEventListener('click', async event => {
-    try { await navigator.clipboard.writeText(event.currentTarget.dataset.copyCard); notify('شماره کارت کپی شد.'); }
-    catch { notify('شماره کارت را انتخاب و کپی کنید.'); }
-  });
-
-  // فرم گیرنده: بررسی پیش از فرستادن؛ ثبت سفارش با خود ووکامرس است.
-  const warn = message => { const box = el('warn'); if (box) box.textContent = message; };
-  function invalid() {
-    const fields = form().elements, value = name => fields[name].value.trim();
-    for (const name of ['billing_postcode', 'billing_phone']) fields[name].value = digits(value(name)).replace(/[\s-]/g, '');
-    const first = !value('billing_first_name'), last = !value('billing_last_name');
-    if (first || last || value('billing_address_1').length < 12) return ['نام، نام خانوادگی و نشانی کامل را وارد کنید.', first ? 'billing_first_name' : last ? 'billing_last_name' : 'billing_address_1'];
-    if (!/^\d{10}$/.test(value('billing_postcode'))) return ['کد پستی ۱۰ رقمی را بررسی کنید.', 'billing_postcode'];
-    if (!/^09\d{9}$/.test(value('billing_phone'))) return ['شماره موبایل ۱۱ رقمی را بررسی کنید.', 'billing_phone'];
-  }
-  if (form() && window.jQuery) {
-    const $ = window.jQuery;
-    $(form()).on('checkout_place_order', () => {
-      const problem = invalid();
-      if (problem) { warn(problem[0]); form().elements[problem[1]].focus(); return false; }
-      notify('در حال بررسی…');
-      return true;
-    });
-    $(document.body).on('checkout_error', () => {
-      const box = form().querySelector('.woocommerce-NoticeGroup-checkout, .woocommerce-error');
-      notify('');
-      warn(box?.textContent.replace(/\s+/g, ' ').trim() || 'اطلاعات سفارش را بررسی کنید.');
-      flow.querySelectorAll('.woocommerce-NoticeGroup-checkout, .woocommerce-error').forEach(node => node.remove());
-    });
-  }
+  // صفحه‌ی سبد و سفارش (assets/order/order.js) همین صف و همین شمارنده را به کار می‌برد.
+  window.cnBag = { send, tell, announce, play, stepper, set: ids => { bag = ids; count(true); }, has: id => bag.includes(id) };
 })();

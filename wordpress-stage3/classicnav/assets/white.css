@@ -117,12 +117,6 @@ main:focus{outline:none}
 .about-columns article{border:0;padding:0}
 
 /* سبد */
-.checkout h1{font-size:clamp(26px,2.8vw,38px);font-weight:900}
-.checkout section:not(:empty){border:0;background:var(--ivory);border-radius:var(--radius)}
-.checkout button{border-radius:26px;min-height:48px;padding-inline:26px}
-.checkout .remove{border-radius:8px;min-height:44px;padding-inline:10px}
-.checkout .remove:hover{background:#fff}
-.checkout input,.checkout textarea{border-color:#8f8587;background:#fff}
 #bagMessage{border:0;border-radius:var(--radius)}
 
 /* فوتر */

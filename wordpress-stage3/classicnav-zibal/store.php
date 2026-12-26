@@ -36,6 +36,11 @@ function cnzb_install(): void {
 		KEY order_id (order_id),
 		KEY state (state)
 	) " . $GLOBALS['wpdb']->get_charset_collate() . ';' );
+	// گزینه‌ی پیشنهادی: بار اول، بالای فهرست روش‌های پرداخت می‌نشیند. بعد از آن ترتیب با مدیر است.
+	$order = (array) get_option( 'woocommerce_gateway_order', array() );
+	if ( ! get_option( 'cnzb_db' ) && ! isset( $order[ CNZB_ID ] ) ) {
+		update_option( 'woocommerce_gateway_order', array( CNZB_ID => 0 ) + array_map( fn( $n ) => is_numeric( $n ) ? (int) $n + 1 : $n, $order ) );
+	}
 	update_option( 'cnzb_db', CNZB_DB, true );
 }
 add_action( 'plugins_loaded', function () {

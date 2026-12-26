@@ -477,9 +477,7 @@ svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
 .image-zoom[hidden],.gallery-controls[hidden],.product-image-note[hidden],.gallery-hint[hidden]{display:none}
 
 .bag small{position:absolute;inset-block-start:-3px;inset-inline-end:-2px;display:grid;place-items:center;min-width:19px;height:19px;padding-inline:3px;border:1.5px solid var(--paper);border-radius:1em;background:var(--wine);color:white;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.buy,.checkout button{font:inherit;cursor:pointer;background:var(--wine);color:white;border:0;border-radius:8px;min-height:44px;padding:8px 18px;margin:8px 0;transition:background .18s}.buy{width:100%;position:relative}.buy:hover,.checkout button:hover{background:var(--wine-deep)}
-.checkout{width:min(92%,700px);margin:38px auto 90px}.checkout h1{margin:18px 0}.checkout section:not(:empty){background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,4vw,32px);margin:16px 0}.checkout .item{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}.item img{width:18%;max-height:90px;object-fit:contain}.item div{flex:1}.checkout .remove{background:transparent;color:var(--wine);padding:4px}.checkout p,.checkout label{display:block;margin:14px 0}.checkout input,.checkout textarea{display:block;width:100%;padding:12px;border:1px solid #aa9988;border-radius:8px;font:inherit}.checkout a{color:var(--wine);text-decoration:underline}.checkout bdi{display:block;font: bold 20px monospace;letter-spacing:1px}.checkout button:disabled{opacity:.55}
-@media(max-width:600px){.checkout{font-size:14px}}
+.buy{font:inherit;cursor:pointer;background:var(--wine);color:white;border:0;border-radius:8px;min-height:44px;padding:8px 18px;margin:8px 0;transition:background .18s}.buy{width:100%;position:relative}.buy:hover{background:var(--wine-deep)}
 
 
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -487,10 +485,6 @@ svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
 #bagMessage a{grid-column:1;justify-self:start;display:grid;align-items:center;min-height:44px;color:var(--gold-light);text-decoration:underline;text-underline-offset:4px}
 #bagMessage button{grid-area:1/2/3/3;width:44px;height:44px;border:0;border-radius:8px;background:#ffffff14;font-size:22px;cursor:pointer}
 .buy{font-size:14px;padding-inline:4px}
-.checkout input,.checkout textarea{font-size:16px}
-.checkout .item>div{min-width:0;overflow-wrap:anywhere}
-.checkout .remove{padding-inline:10px}
-.checkout #warn{color:var(--wine)}
 .spec-heading{margin:18px 0 0;font-size:18px}
 .spec-list{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
 .spec-list dt{color:#65574b}
@@ -549,10 +543,6 @@ svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
 .card-purchase{display:grid;gap:6px;margin-top:auto;padding-top:8px}
 .card-purchase .card-price{min-height:1.75em;align-items:center}
 .card-purchase .buy{display:grid;place-items:center;box-sizing:border-box;height:44px;margin:0;text-align:center;line-height:1.35}
-.checkout .item{display:grid;grid-template-columns:clamp(48px,16vw,86px) minmax(0,1fr) max-content;min-height:96px}
-.checkout .item img{width:100%;height:65px;max-height:none;object-fit:contain}
-.checkout .item>div{grid-column:2}
-.checkout .item .remove{grid-column:3;margin:0}
 .missing-photo{display:grid;place-items:center;color:#4f4438;background:#ede3d2}
 .detail-image.no-product-photo::before{content:none}
 .detail-image .detail-photo{object-fit:contain}
