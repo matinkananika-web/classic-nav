@@ -40,7 +40,7 @@ html:not(.film) :is([data-page=home],[data-page=museum]) .site-header,.past-film
 .film .film-links{justify-content:flex-start}
 
 /* فیلم */
-.film .film-track{height:460vh}
+.film .film-track{height:460vh;background:var(--velvet-deep)}
 .film .film-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--velvet-deep)}
 .film .film-still{display:none}
 .film .film-stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s ease}

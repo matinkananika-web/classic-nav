@@ -197,6 +197,36 @@ void main(){
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     let scene, U, plate, sides;
 
+    // صفحه هیچ‌وقت منتظر کارت گرافیک نمی‌ماند: تا بارگذاری عکس‌ها و سایه‌زن‌ها در آن تمام نشده، فریم اول خواسته نمی‌شود.
+    const fence = gl2 ? () => gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
+    async function settled() {
+      if (!fence) return;
+      const mark = fence(); gl.flush();
+      for (let i = 0; i < 600 && !gl.isContextLost() && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await frame();
+      gl.deleteSync(mark);
+    }
+    // دستگاه بدون کارت گرافیک هر فریم را دیر می‌کشد؛ فریم کنار صفحه کشیده و وقتی آماده شد کپی می‌شود تا اسکرول و لمس آزاد بمانند.
+    const aside = noGpu && gl2 ? { box: gl.createFramebuffer(), paper: null, w: 0, h: 0, mark: null } : null;
+    function drawAside(w, h) {
+      if (!aside.paper || aside.w !== w || aside.h !== h) {
+        gl.deleteRenderbuffer(aside.paper);
+        aside.paper = gl.createRenderbuffer(); aside.w = w; aside.h = h;
+        gl.bindRenderbuffer(gl.RENDERBUFFER, aside.paper); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, aside.box); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, aside.paper);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, aside.box); gl.viewport(0, 0, w, h);
+    }
+    /** درست: چیزی در انتظار نمانده است. */
+    function showAside() {
+      if (!aside || !aside.mark) return true;
+      if (gl.getSyncParameter(aside.mark, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+      gl.deleteSync(aside.mark); aside.mark = null;
+      if (canvas.width !== aside.w || canvas.height !== aside.h) { canvas.width = aside.w; canvas.height = aside.h; }
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, aside.box); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, aside.w, aside.h, 0, 0, aside.w, aside.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      return true;
+    }
+
     function compile(fragment) {
       const program = gl.createProgram();
       for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -276,12 +306,13 @@ void main(){
       gl.useProgram(scene); U = {};
       names.forEach(n => { U[n] = gl.getUniformLocation(scene, n); });
       gl.uniform1i(U.plate, 0); gl.uniform1i(U.coin, 1); gl.uniform1i(U.relief, 2);
+      await settled();
     }
     await prepare();
 
     let level = noGpu ? 2 : 0, frames = 0, slow = 0, seen = true, raf = 0, last = performance.now(), T = 0, idle = 0;
     let mx = 0, my = 0, tx = 0, ty = 0, dirty = true;
-    const born = performance.now();
+    const born = performance.now() - (noGpu ? 1200 : 0); // بدون کارت گرافیک، روشن شدن تدریجی پانزده فریم سنگین است؛ سکه یک‌باره روشن می‌آید.
     // دستگاهی که عقب می‌ماند، پیکسل کمتر می‌گیرد، نه حرکت بریده.
     function pace(gap) {
       if (gap > 1000 || noGpu) return;
@@ -291,12 +322,13 @@ void main(){
       frames = slow = 0;
     }
     function draw(now) {
+      if (!showAside()) return;
       const cw = canvas.clientWidth, ch = canvas.clientHeight;
       if (!cw || !ch) return;
       const density = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (cw * ch)));
       const dpr = Math.max(density * [1, .8, .64][level], Math.min(density, 1));
       const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+      if (!aside && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
       const gap = now - last, dt = Math.min(gap / 1000, .05); last = now; T += dt;
       for (let i = 0; i < 4; i++) physics(dt / 4);
       const moving = held || Math.abs(speed) > .02 || (aim !== null && Math.abs(yaw - aim) > .002);
@@ -321,7 +353,9 @@ void main(){
       gl.uniform1f(U.lum, .35 + .65 * Math.min((now - born) / 1100, 1));
       gl.uniform1f(U.busy, moving ? 1 : 0); gl.uniform1f(U.sweep, -1.7 + ((T % 7.5) / 7.5) * 7);
       gl.uniform1f(U.gain, face.gain); gl.uniform3fv(U.rimc, face.rim);
+      if (aside) drawAside(w, h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (aside) { aside.mark = fence(); gl.flush(); }
       dirty = moving || now - born < 1200;
     }
     const running = () => seen && !document.hidden && !calm.matches && !gl.isContextLost();
@@ -330,8 +364,9 @@ void main(){
       raf = 0;
       if (!running()) return;
       const resting = !dirty && !held && aim !== null && Math.abs(yaw - aim) < .002;
-      if (!resting || now - last > 31) draw(now);
-      if (resting && (noGpu || now - Math.max(touchedAt, born, movedAt) > 20000)) return;
+      if (resting && aside && aside.mark) showAside();
+      else if (!resting || now - last > 31) draw(now);
+      if (resting && !(aside && aside.mark) && (noGpu || now - Math.max(touchedAt, born, movedAt) > 20000)) return;
       raf = requestAnimationFrame(loop);
     }
     wake = () => { if (!raf && running()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
@@ -345,11 +380,12 @@ void main(){
     new ResizeObserver(() => { dirty = true; wake(); }).observe(canvas);
     document.addEventListener('visibilitychange', wake);
     canvas.addEventListener('webglcontextlost', event => event.preventDefault());
-    canvas.addEventListener('webglcontextrestored', () => prepare().then(wake, () => {}));
+    canvas.addEventListener('webglcontextrestored', () => { if (aside) { aside.box = gl.createFramebuffer(); aside.paper = aside.mark = null; aside.w = 0; } prepare().then(wake, () => {}); });
     calm.addEventListener('change', () => { hero.classList.toggle('is-live', !calm.matches); live = !calm.matches; wake(); });
     live = true;
     if (noGpu) { yaw = aim = 0; pitch = 0; }
     draw(performance.now());
+    for (let i = 0; i < 600 && !gl.isContextLost() && !showAside(); i++) await frame();
     hero.classList.add('is-live');
     wake();
   }

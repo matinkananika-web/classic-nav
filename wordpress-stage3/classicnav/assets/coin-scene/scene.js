@@ -106,6 +106,34 @@ const density = () => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.4e6 
 const small = (i) => !!gl2 && radius(i) * 2 * density() <= 720; // without WebGL2 only 1024px (power of two) pictures can be smoothed
 const upright = () => cv.clientWidth <= cv.clientHeight * 1.05;
 
+// ---- the page never waits for the graphics card: pictures are uploaded one per frame and the first frame is shown once the card is really done.
+const fence = gl2 ? () => gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
+async function settled() {
+if (!fence) return; const mark = fence(); gl.flush();
+for (let i = 0; i < 600 && !gl.isContextLost() && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await frame();
+gl.deleteSync(mark);
+}
+// Without a graphics card a frame takes long. It is drawn aside and copied to the page when ready; meanwhile scrolling and touch stay free.
+const aside = noGpu && gl2 ? { box: gl.createFramebuffer(), paper: null, w: 0, h: 0, mark: null } : null;
+function drawAside(w, h) {
+if (!aside.paper || aside.w !== w || aside.h !== h) {
+gl.deleteRenderbuffer(aside.paper); aside.paper = gl.createRenderbuffer(); aside.w = w; aside.h = h;
+gl.bindRenderbuffer(gl.RENDERBUFFER, aside.paper); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h);
+gl.bindFramebuffer(gl.FRAMEBUFFER, aside.box); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, aside.paper);
+}
+gl.bindFramebuffer(gl.FRAMEBUFFER, aside.box); gl.viewport(0, 0, w, h);
+}
+// true: nothing is waiting any more
+function showAside() {
+if (!aside || !aside.mark) return true;
+if (gl.getSyncParameter(aside.mark, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+gl.deleteSync(aside.mark); aside.mark = null;
+if (cv.width !== aside.w || cv.height !== aside.h) { cv.width = aside.w; cv.height = aside.h; }
+gl.bindFramebuffer(gl.READ_FRAMEBUFFER, aside.box); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+gl.blitFramebuffer(0, 0, aside.w, aside.h, 0, 0, aside.w, aside.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+return true;
+}
+
 // ---- program. Compiled side by side with the downloads.
 let pr, U;
 const shader = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); return o; };
@@ -160,7 +188,7 @@ order.reduce((p, i) => p.then(() => quiet(needCoin(i))), Promise.resolve());
 
 async function prepare() {
 const shaders = compile(), pictures = Promise.all([needPlate(), needCoin(0), needRelief()]); quiet(pictures);
-await link(shaders); await pictures;
+await link(shaders); await pictures; await settled();
 }
 await prepare();
 
@@ -177,10 +205,11 @@ frames = slow = slowest = 0;
 let mx = 0, my = 0, tx = 0, ty = 0, raf = 0, seen = true, born = performance.now() - (noGpu ? 1e5 : 0), k0 = -1e9, roll = 0, T = 0, last = performance.now(), drawn = '';
 const ease = (x) => 1 - Math.pow(1 - x, 4);
 const draw = (now) => {
+if (!showAside()) return;
 const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return;
 const pose = window.coinPose && window.coinPose(cw, ch);
 const still = calmly.matches, dpr = Math.max(density() * [1, .8, .64][level], Math.min(density(), 1));
-const w = Math.round(cw * dpr), h = Math.round(ch * dpr), resized = cv.width !== w || cv.height !== h;
+const w = Math.round(cw * dpr), h = Math.round(ch * dpr), resized = aside ? aside.w !== w || aside.h !== h : cv.width !== w || cv.height !== h;
 const a = still ? 1 : Math.min((now - born) / 3400, 1), e = ease(a);
 const b = still ? 1 : Math.min((now - k0) / 2600, 1), eb = ease(b);
 const busy = a < 1 || b < 1 || roll > .01 || (pose && pose.turn % 1 > .001);
@@ -189,7 +218,7 @@ if (!busy && !resized) {
 if (now - last < 9.5) return;
 if (resting && drawn === (drawn = [pose && pose.turn, Object.keys(have).map((k) => have[k].rank)].join())) return;
 }
-if (resized) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); quiet(needPlate()); quiet(needRelief()); asked = ''; }
+if (resized) { if (!aside) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } quiet(needPlate()); quiet(needRelief()); asked = ''; }
 stage(pose ? pose.turn : 0);
 const gap = now - last, dt = Math.min(gap / 1000, .1); last = now; T += dt; pace(gap);
 mx += (tx - mx) * Math.min(dt * 3.2, 1); my += (ty - my) * Math.min(dt * 3.2, 1);
@@ -216,7 +245,9 @@ gl.uniform1f(U.R, R); gl.uniform1f(U.psc, psc); gl.uniform1f(U.pw, pw); gl.unifo
 gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.pit, pit); gl.uniform1f(U.lift, lift);
 gl.uniform1f(U.lum, still ? 1 : .12 + .88 * Math.min((now - born) / 1800, 1));
 gl.uniform1f(U.busy, busy ? 1 : 0); gl.uniform1f(U.sweep, still ? -3 : -1.7 + cyc * 6.5);
+if (aside) drawAside(w, h);
 gl.drawArrays(gl.TRIANGLES, 0, 3);
+if (aside) { aside.mark = fence(); gl.flush(); }
 };
 const running = () => seen && !calmly.matches && !gl.isContextLost();
 const loop = (now) => { raf = 0; if (gl.isContextLost()) return; draw(now); if (running()) raf = requestAnimationFrame(loop); };
@@ -227,8 +258,9 @@ window.addEventListener('pointermove', move, { passive: true }); calmly.addEvent
 button.addEventListener('click', () => { const n = performance.now(); if (!calmly.matches && n - k0 > 2600 && n - born > 3400) k0 = n; });
 // A phone short of memory may take the graphics back; when it returns them, the scene is built again.
 cv.addEventListener('webglcontextlost', (ev) => ev.preventDefault());
-cv.addEventListener('webglcontextrestored', () => { Object.keys(have).forEach((k) => delete have[k]); Object.keys(coming).forEach((k) => delete coming[k]); asked = drawn = ''; quiet(prepare().then(go)); });
-draw(performance.now()); cv.style.opacity = 1; root.classList.add('scene-on'); go();
+cv.addEventListener('webglcontextrestored', () => { Object.keys(have).forEach((k) => delete have[k]); Object.keys(coming).forEach((k) => delete coming[k]); if (aside) { aside.box = gl.createFramebuffer(); aside.paper = aside.mark = null; aside.w = 0; } asked = drawn = ''; quiet(prepare().then(go)); });
+draw(performance.now()); for (let i = 0; i < 600 && !gl.isContextLost() && !showAside(); i++) await frame();
+cv.style.opacity = 1; root.classList.add('scene-on'); go();
 }
 // With «reduced motion» nothing is downloaded; if the visitor turns it off later, the film starts then.
 const film = () => start().then(() => dispatchEvent(new Event('coin-scene-on')), () => { root.classList.remove('scene-on'); dispatchEvent(new Event('coin-scene-off')); });
