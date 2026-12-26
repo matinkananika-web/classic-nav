@@ -1,6 +1,6 @@
 <?php
 /**
- * فیلدهای کالا در پنل مدیریت: وضعیت، تأیید تعداد، نوع، عکس‌ها، قصه و منبع‌ها.
+ * فیلدهای کالا در پنل مدیریت: وضعیت، تعداد نامشخص، نوع، عکس‌ها، قصه و منبع‌ها.
  * مشخصات اختصاصی هر دسته (دوره، وزن، هنرمند و…) زبانه‌ی خودشان را دارند: specs.php
  */
 
@@ -63,11 +63,12 @@ add_action( 'woocommerce_product_options_general_product_data', function () {
 } );
 
 add_action( 'woocommerce_product_options_stock_fields', function () {
-	woocommerce_wp_checkbox( array(
-		'id'          => CNS_STOCK_CONFIRMED,
-		'label'       => 'تعداد تأیید شده',
-		'description' => 'تعداد بالا را شمرده‌ام و درست است. تا این تیک نخورد، کالا در نسخه‌ی نهایی قابل خرید نیست.',
-	) );
+	global $product_object;
+	// کالای قدیمی که تعدادش را کسی وارد نکرده: خانه خالی دیده می‌شود تا عدد موقت با عدد واقعی اشتباه نشود.
+	if ( $product_object && ! cns_stock_confirmed( $product_object ) && $product_object->get_stock_quantity() > 0 ) {
+		echo '<input type="hidden" name="cns_qty_unknown" value="1"><p class="form-field"><strong style="color:#b32d2e">تعداد واقعی این کالا هنوز وارد نشده است.</strong> تا عدد را در خانه‌ی بالا ننویسید، خریدنی نمی‌شود.</p>';
+		echo '<script>jQuery(function($){$("#_stock").val("").attr("placeholder","تعداد واقعی را بنویسید")})</script>';
+	}
 } );
 // phpcs:disable WordPress.Security.NonceVerification -- ووکامرس nonce و دسترسی را پیش از این قلاب بررسی کرده است.
 add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $product ) {
@@ -84,7 +85,12 @@ add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $p
 			$product->update_meta_data( $key, trim( sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) ) );
 		}
 	}
-	$product->update_meta_data( CNS_STOCK_CONFIRMED, isset( $_POST[ CNS_STOCK_CONFIRMED ] ) ? 'yes' : 'no' );
+	if ( ! empty( $_POST['cns_qty_unknown'] ) && isset( $_POST['_stock'] ) && '' === trim( (string) $_POST['_stock'] ) ) {
+		$product->set_stock_quantity( $product->get_data()['stock_quantity'] ); // خانه خالی ماند؛ چیزی عوض نمی‌شود.
+		$product->update_meta_data( CNS_STOCK_CONFIRMED, 'no' );
+	} elseif ( $product->get_manage_stock( 'edit' ) ) {
+		$product->update_meta_data( CNS_STOCK_CONFIRMED, 'yes' );
+	}
 	if ( isset( $_POST[ CNS_UNIQUE ] ) ) {
 		$product->update_meta_data( CNS_UNIQUE, 'yes' );
 	} else {
@@ -99,7 +105,7 @@ add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $p
 		$why = array(
 			CNS_NOPRICE => 'قیمت خالی است.',
 			CNS_SOLD    => 'تعداد موجودی صفر است. برای برگشتن به ویترین، در بخش «موجودی» تعداد را بیشتر از صفر بگذارید.',
-			CNS_INQUIRY => 'قیمت گذاشته شد. اگر می‌خواهید آنلاین فروخته شود، وضعیت را «موجود و قابل خرید» کنید.',
+			CNS_BUYABLE => 'قیمت گذاشته شد. اگر نمی‌خواهید آنلاین فروخته شود، وضعیت را «فقط استعلام» کنید.',
 		);
 		set_transient( 'cns_note_' . get_current_user_id(), sprintf( 'وضعیت این کالا «%s» شد: %s', cns_statuses()[ $got ], $why[ $got ] ?? 'موجودی دوباره گذاشته شد.' ), 60 );
 	}
@@ -122,9 +128,9 @@ function cns_is_unique( WC_Product $product ): bool {
 	return 'yes' === $product->get_meta( CNS_UNIQUE );
 }
 
-/** تعداد را مدیر شمرده و دقیقاً یک عدد مانده است. */
+/** دقیقاً یک عدد مانده است و این عدد واقعی است. */
 function cns_is_last_one( WC_Product $product ): bool {
-	return $product->managing_stock() && 1 === (int) $product->get_stock_quantity() && 'yes' === $product->get_meta( CNS_STOCK_CONFIRMED );
+	return $product->managing_stock() && 1 === (int) $product->get_stock_quantity() && cns_stock_confirmed( $product );
 }
 
 /** جای «رو | پشت | لبه» نوشتن، کنار هر عکس نام خودش را می‌نویسید. بدون جاوااسکریپت همان خانه‌ی متنی می‌ماند. */

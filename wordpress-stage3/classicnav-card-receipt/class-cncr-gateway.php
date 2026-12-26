@@ -9,7 +9,7 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 	public function __construct() {
 		$this->id                 = 'cncr';
 		$this->method_title       = 'کارت به کارت با رسید';
-		$this->method_description = 'خریدار بعد از ثبت سفارش شماره‌ی کارت را می‌بیند و عکس رسید را بارگذاری می‌کند. سفارش تا بررسی رسید «در انتظار بررسی» می‌ماند و کالا برای دیگران رزرو است.';
+		$this->method_description = 'خریدار بعد از ثبت سفارش شماره‌ی کارت را می‌بیند و عکس رسید را بارگذاری می‌کند. سفارش تا بررسی رسید «در انتظار بررسی» می‌ماند و کالا برای دیگران خریدنی نیست. مهلت واریز در «ووکامرس › فروشگاه کلاسیک ناو» است.';
 		$this->has_fields         = false;
 		$this->supports           = array( 'products' );
 
@@ -39,7 +39,7 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 			'description' => array(
 				'title'   => 'توضیح زیر عنوان',
 				'type'    => 'textarea',
-				'default' => 'بعد از ثبت سفارش، شماره‌ی کارت را می‌بینید. مبلغ را واریز کنید و عکس رسید را همان‌جا بفرستید.',
+				'default' => 'بعد از ثبت سفارش، شماره کارت را می‌بینید و عکس رسید را همان‌جا می‌فرستید. واریز را خودمان بررسی و تأیید می‌کنیم.',
 			),
 			'card_number' => array(
 				'title'       => 'شماره‌ی کارت',
@@ -53,13 +53,6 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 			'bank'        => array(
 				'title' => 'بانک',
 				'type'  => 'text',
-			),
-			'confirm_first' => array(
-				'title'       => 'اول تأیید موجودی',
-				'type'        => 'checkbox',
-				'label'       => 'شماره‌ی کارت بعد از تأیید شما نشان داده شود',
-				'default'     => 'yes',
-				'description' => 'مثل سایت فعلی: خریدار اول «در انتظار تأیید موجودی» را می‌بیند. در صفحه‌ی سفارش دکمه‌ی «موجودی تأیید شد» را بزنید تا شماره‌ی کارت را ببیند.',
 			),
 			'cancel_days' => array(
 				'title'       => 'لغو خودکار بعد از (روز)',
@@ -77,6 +70,9 @@ class CNCR_Gateway extends WC_Payment_Gateway {
 
 	public function process_payment( $order_id ) {
 		$order = wc_get_order( $order_id );
+		if ( function_exists( 'cns_hold_start' ) ) {
+			cns_hold_start( $order );
+		}
 		$order->update_status( apply_filters( 'cncr_new_order_status', 'on-hold', $order ), 'منتظر رسید کارت به کارت.' );
 		WC()->cart->empty_cart();
 		return array(

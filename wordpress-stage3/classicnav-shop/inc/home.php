@@ -380,9 +380,9 @@ function cns_unique_items( int $count, array $skip = array() ): array {
 	return cns_shelf_items( $count, $skip, CNS_UNIQUE, '' );
 }
 
-/** کالاهای خریدنی که تعدادشان تأیید شده و دقیقاً یک عدد مانده است. @return int[] */
+/** کالاهای خریدنی که تعدادشان واقعی است و دقیقاً یک عدد مانده است. @return int[] */
 function cns_last_items( int $count, array $skip = array() ): array {
-	return cns_shelf_items( $count, $skip, cns_trial() ? '' : CNS_STOCK_CONFIRMED, ' AND l.stock_quantity = 1' );
+	return cns_shelf_items( $count, $skip, '', ' AND l.stock_quantity = 1' . ( cns_trial() ? '' : " AND NOT EXISTS (SELECT 1 FROM {$GLOBALS['wpdb']->postmeta} n WHERE n.post_id = p.ID AND n.meta_key = '" . CNS_STOCK_CONFIRMED . "' AND n.meta_value = 'no')" ) );
 }
 
 /** نام پیشین، برای قالب نسخه‌ی ۲٫۷؛ تا میان به‌روزرسانی یا بازگشت صفحه‌ی اصلی از کار نیفتد. @return int[] */

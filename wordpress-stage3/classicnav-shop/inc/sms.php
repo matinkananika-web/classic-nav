@@ -9,28 +9,49 @@ defined( 'ABSPATH' ) || exit;
 
 function cns_sms_events(): array {
 	return array(
-		'placed'    => array( 'label' => 'ثبت سفارش', 'text' => '{نام} عزیز، سفارش {شماره} در کلاسیک ناو ثبت شد. تا تأیید موجودی مبلغی واریز نکنید.' ),
-		'stock'     => array( 'label' => 'تأیید موجودی', 'text' => 'موجودی سفارش {شماره} تأیید شد. مبلغ: {مبلغ}. پرداخت و ارسال رسید: {پیوند}' ),
-		'deadline'  => array( 'label' => 'مهلت پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} {مهلت} است.' ),
-		'remind'    => array( 'label' => 'یادآوری پایان مهلت پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} رو به پایان است: {مهلت}. اگر پرداخت کرده‌اید، رسید را بفرستید: {پیوند}' ),
-		'receipt'   => array( 'label' => 'دریافت رسید', 'text' => 'رسید سفارش {شماره} رسید و در حال بررسی است. دوباره واریز نکنید.' ),
-		'approved'  => array( 'label' => 'تأیید رسید', 'text' => 'رسید سفارش {شماره} تأیید شد.', 'on' => 'no' ), // هم‌زمان با «تأیید پرداخت» است.
-		'rejected'  => array( 'label' => 'رد رسید', 'text' => 'رسید سفارش {شماره} تأیید نشد. {دلیل} رسید درست را دوباره بفرستید: {پیوند}' ),
-		'paid'      => array( 'label' => 'تأیید پرداخت', 'text' => 'پرداخت سفارش {شماره} تأیید شد. سفارش در حال آماده‌سازی است.' ),
-		'shipped'   => array( 'label' => 'ارسال سفارش', 'text' => 'سفارش {شماره} با پست فرستاده شد.' ),
-		'tracking'  => array( 'label' => 'ارسال کد رهگیری', 'text' => 'کد رهگیری پست سفارش {شماره}: {رهگیری}' ),
-		'cancelled' => array( 'label' => 'لغو سفارش', 'text' => 'سفارش {شماره} لغو شد. اگر سؤالی دارید با ما تماس بگیرید.' ),
-		'refunded'  => array( 'label' => 'بازپرداخت وجه', 'text' => 'وجه سفارش {شماره} بازگردانده شد. مبلغ: {بازپرداخت}' ),
+		'placed'        => array( 'label' => 'ثبت سفارش، کارت به کارت', 'text' => '{نام} عزیز، از انتخاب شما سپاسگزاریم. سفارش {شماره} در کلاسیک ناو ثبت شد. مبلغ: {مبلغ}. مهلت واریز و ارسال رسید {مهلت} است: {پیوند}' ),
+		'placed_online' => array( 'label' => 'ثبت سفارش، پرداخت آنلاین', 'text' => '{نام} عزیز، از انتخاب شما سپاسگزاریم. سفارش {شماره} در کلاسیک ناو ثبت شد و پس از پرداخت نهایی می‌شود. جزئیات سفارش: {پیوند}' ),
+		'deadline'      => array( 'label' => 'مهلت تازه‌ی پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} شما در کلاسیک ناو {مهلت} است. مبلغ: {مبلغ}. ادامه‌ی پرداخت: {پیوند}' ),
+		'remind'        => array( 'label' => 'یادآوری پایان مهلت پرداخت', 'text' => '{نام} عزیز، کالای سفارش {شماره} هنوز برای شما نگه داشته شده است. مهلت پرداخت {مهلت} است. اگر واریز کرده‌اید، لطفاً رسید را بفرستید: {پیوند}' ),
+		'receipt'       => array( 'label' => 'دریافت رسید', 'text' => 'رسید سفارش {شماره} به دست ما رسید و در حال بررسی است. نتیجه را پیامک می‌کنیم. لطفاً دوباره واریز نکنید. کلاسیک ناو' ),
+		'approved'      => array( 'label' => 'تأیید رسید', 'text' => 'رسید سفارش {شماره} تأیید شد. سپاس از همراهی شما. کلاسیک ناو', 'on' => 'no' ), // هم‌زمان با «تأیید پرداخت» است.
+		'rejected'      => array( 'label' => 'رد رسید', 'text' => '{نام} عزیز، رسید سفارش {شماره} تأیید نشد. {دلیل} لطفاً رسید درست را از این صفحه بفرستید و دوباره واریز نکنید: {پیوند}' ),
+		'paid'          => array( 'label' => 'تأیید پرداخت', 'text' => '{نام} عزیز، پرداخت سفارش {شماره} تأیید شد. از اعتماد شما به کلاسیک ناو سپاسگزاریم. فاکتور و مراحل سفارش: {پیوند}' ),
+		'prep'          => array( 'label' => 'آماده‌سازی سفارش', 'text' => 'سفارش {شماره} شما در کلاسیک ناو در حال آماده‌سازی و بسته‌بندی است.' ),
+		'ready'         => array( 'label' => 'بسته‌بندی شد', 'text' => 'سفارش {شماره} شما بسته‌بندی شد و آماده‌ی ارسال است. کلاسیک ناو', 'on' => 'no' ),
+		'shipped'       => array( 'label' => 'ارسال سفارش، وقتی کد رهگیری هنوز ثبت نشده', 'text' => 'سفارش {شماره} شما به {شرکت} سپرده شد. کد رهگیری را به‌زودی می‌فرستیم. کلاسیک ناو' ),
+		'tracking'      => array( 'label' => 'ارسال سفارش و کد رهگیری', 'text' => '{نام} عزیز، سفارش {شماره} شما به {شرکت} سپرده شد. کد رهگیری: {رهگیری}. پیگیری سفارش: {پیوند}' ),
+		'delivered'     => array( 'label' => 'تحویل مشتری', 'text' => '{نام} عزیز، سفارش {شماره} به دست شما رسید. امیدواریم از داشتن آن لذت ببرید. کلاسیک ناو', 'on' => 'no' ),
+		'expired'       => array( 'label' => 'پایان مهلت پرداخت', 'text' => 'مهلت پرداخت سفارش {شماره} تمام شد و سفارش لغو شد. لطفاً برای آن واریزی انجام ندهید. اگر پیش از این واریز کرده‌اید، رسید را از این صفحه بفرستید: {پیوند}' ),
+		'late'          => array( 'label' => 'پرداخت دیرهنگام', 'text' => 'پرداخت سفارش {شماره} پس از لغو سفارش رسید و سفارش ثبت نهایی نشد. لطفاً دوباره پرداخت نکنید و برای پیگیری وجه با کلاسیک ناو تماس بگیرید.' ),
+		'cancelled'     => array( 'label' => 'لغو سفارش', 'text' => 'سفارش {شماره} شما در کلاسیک ناو لغو شد. اگر پرسشی دارید، با کمال میل پاسخگوی شما هستیم.' ),
+		'refunded'      => array( 'label' => 'بازپرداخت وجه', 'text' => '{نام} عزیز، بازپرداخت سفارش {شماره} به مبلغ {بازپرداخت} در کلاسیک ناو ثبت شد.' ),
 	);
 }
+
+/** متن‌های پیش‌فرض نسخه‌های پیش. اگر مدیر دست نزده باشد، متن تازه جایشان می‌نشیند؛ چون از «تأیید موجودی» حرف می‌زدند. */
+const CNS_SMS_OLD = array(
+	'{نام} عزیز، سفارش {شماره} در کلاسیک ناو ثبت شد. تا تأیید موجودی مبلغی واریز نکنید.',
+	'مهلت پرداخت سفارش {شماره} {مهلت} است.',
+	'مهلت پرداخت سفارش {شماره} رو به پایان است: {مهلت}. اگر پرداخت کرده‌اید، رسید را بفرستید: {پیوند}',
+	'رسید سفارش {شماره} رسید و در حال بررسی است. دوباره واریز نکنید.',
+	'رسید سفارش {شماره} تأیید شد.',
+	'رسید سفارش {شماره} تأیید نشد. {دلیل} رسید درست را دوباره بفرستید: {پیوند}',
+	'پرداخت سفارش {شماره} تأیید شد. سفارش در حال آماده‌سازی است.',
+	'سفارش {شماره} با پست فرستاده شد.',
+	'کد رهگیری پست سفارش {شماره}: {رهگیری}',
+	'سفارش {شماره} لغو شد. اگر سؤالی دارید با ما تماس بگیرید.',
+	'وجه سفارش {شماره} بازگردانده شد. مبلغ: {بازپرداخت}',
+);
 
 function cns_sms_event( string $key ): array {
 	$event = cns_sms_events()[ $key ];
 	$saved = cns_options()['sms'][ $key ] ?? array();
+	$text  = (string) ( $saved['text'] ?? '' );
 	return array(
 		'label' => $event['label'],
 		'on'    => $saved['on'] ?? ( $event['on'] ?? 'yes' ),
-		'text'  => $saved['text'] ?? $event['text'],
+		'text'  => '' === $text || in_array( $text, CNS_SMS_OLD, true ) ? $event['text'] : $text,
 	);
 }
 
@@ -43,6 +64,7 @@ function cns_sms_words( ?WC_Order $order = null ): array {
 		'{شماره}'      => $order ? $fa( $order->get_order_number() ) : '',
 		'{مبلغ}'       => $order ? $money( $order->get_total() ) : '',
 		'{مهلت}'       => $order ? cns_date( cns_due( $order ) ) : '',
+		'{شرکت}'       => $order ? ( $order->get_meta( CNS_CARRIER ) ? (string) $order->get_meta( CNS_CARRIER ) : cns_order_shipping( $order )[0] ) : '',
 		'{رهگیری}'     => $order ? (string) $order->get_meta( '_cn_tracking' ) : '',
 		'{دلیل}'       => $order ? (string) $order->get_meta( '_cns_reject_reason' ) : '',
 		'{بازپرداخت}'  => $order ? $money( $order->get_total_refunded() ? $order->get_total_refunded() : $order->get_total() ) : '',
@@ -69,13 +91,11 @@ function cns_date( int $time ): string {
 
 add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_Order $order ) {
 	$first = in_array( $from, array( 'pending', 'failed', 'checkout-draft' ), true );
-	if ( $first && in_array( $to, array( CNS_O_STOCK, CNS_O_PAY, 'on-hold', 'processing' ), true ) ) {
-		cns_sms( $order, 'placed' );
-	}
-	$paid = array( 'processing', CNS_O_READY, CNS_O_SHIPPED, 'completed' );
-	if ( CNS_O_PAY === $to && CNS_O_REVIEW !== $from ) {
-		cns_sms( $order, 'stock' );
-		cns_sms_deadline( $order );
+	$paid  = wc_get_is_paid_statuses();
+	if ( $first && in_array( $to, array( CNS_O_PAY, 'on-hold' ), true ) ) {
+		cns_sms( $order, 'cncr' === $order->get_payment_method() ? 'placed' : 'placed_online' );
+	} elseif ( CNS_O_STOCK === $from && CNS_O_PAY === $to ) {
+		cns_sms_deadline( $order ); // سفارش‌های پیش از این نسخه
 	} elseif ( CNS_O_REVIEW === $to ) {
 		cns_sms( $order, 'receipt' );
 	} elseif ( in_array( $to, $paid, true ) && ! in_array( $from, $paid, true ) && CNS_O_RETURNED !== $from ) {
@@ -84,17 +104,29 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 		}
 		cns_sms( $order, 'paid' );
 	} elseif ( 'cancelled' === $to && 'pending' !== $from ) {
-		cns_sms( $order, 'cancelled' );
+		cns_sms( $order, $order->get_meta( '_cns_expired' ) ? 'expired' : 'cancelled' );
 	} elseif ( 'refunded' === $to ) {
 		cns_sms( $order, 'refunded' );
 	}
-	if ( CNS_O_SHIPPED === $to ) {
-		cns_sms( $order, 'shipped' );
-		cns_sms_tracking( $order );
+	if ( CNS_O_PREP === $to ) {
+		cns_sms( $order, 'prep' );
+	} elseif ( CNS_O_READY === $to ) {
+		cns_sms( $order, 'ready' );
+	} elseif ( CNS_O_SHIPPED === $to ) {
+		(string) $order->get_meta( '_cn_tracking' ) ? cns_sms_tracking( $order ) : cns_sms( $order, 'shipped' ); // یک پیامک، نه دو تا.
+	} elseif ( 'completed' === $to && ( cns_delivered( $order )['who'] ?? '' ) === 'staff' ) {
+		cns_sms( $order, 'delivered' );
 	}
 }, 20, 4 );
+add_action( 'cnzb_late', fn( WC_Order $order ) => cns_sms( $order, 'late' ) );
 
-/** مهلت پرداخت: وقتی پرداخت باز می‌شود و وقتی مدیر مهلت را تمدید می‌کند. */
+/** کارمند می‌تواند بخواهد برای همین یک کار پیامکی نرود. */
+function cns_sms_quiet( ?bool $set = null ): bool {
+	static $on = false;
+	return $on = $set ?? $on;
+}
+
+/** مهلت پرداخت: وقتی مدیر مهلت را تمدید می‌کند. */
 function cns_sms_deadline( WC_Order $order ): void {
 	if ( $order->has_status( CNS_O_PAY ) && cns_due( $order ) ) {
 		cns_sms( $order, 'deadline' );
@@ -114,7 +146,7 @@ function cns_sms_tracking( WC_Order $order ): void {
 	if ( '' !== $code && $order->has_status( array( CNS_O_SHIPPED, 'completed' ) ) && $code !== $order->get_meta( '_cns_tracking_sent' ) ) {
 		$order->update_meta_data( '_cns_tracking_sent', $code );
 		$order->save_meta_data();
-		cns_sms( $order, 'tracking' ); // با ملی‌پیامک، شماره‌ی سفارش و کد رهگیری در همین یک پیامک است.
+		cns_sms( $order, 'tracking' );
 	}
 }
 
@@ -130,6 +162,10 @@ function cns_sms_text( WC_Order $order, string $key ): string {
 }
 
 function cns_sms( WC_Order $order, string $key ): void {
+	if ( cns_sms_quiet() ) {
+		$order->add_order_note( 'به خواست کارمند، پیامک «' . cns_sms_event( $key )['label'] . '» فرستاده نشد.' );
+		return;
+	}
 	if ( cns_mp() ) {
 		cns_mp_queue( $order, $key );
 		return;
@@ -139,6 +175,15 @@ function cns_sms( WC_Order $order, string $key ): void {
 	if ( 'yes' !== $event['on'] || 'off' === cns_options()['sms_mode'] || ! preg_match( '/^09\d{9}$/', $phone ) ) {
 		return;
 	}
+	// همان خبر برای همان اتفاق دوباره فرستاده نمی‌شود، حتی اگر دو درخواست هم‌زمان برسد.
+	$sent = $order->get_meta( '_cns_sms_sent' );
+	$sent = is_array( $sent ) ? $sent : array();
+	$once = md5( cns_mp_once( $order, $key ) );
+	if ( ( $sent[ $key ] ?? '' ) === $once ) {
+		return;
+	}
+	$order->update_meta_data( '_cns_sms_sent', array( $key => $once ) + $sent );
+	$order->save_meta_data();
 	if ( ! cns_sms_live() ) {
 		$order->add_order_note( "پیامک آزمایشی «{$event['label']}» (فرستاده نشد):\n" . preg_replace( '/([?&]key=)[^&\s]+/', '$1…', cns_sms_text( $order, $key ) ) ); // کلید لینک امن در یادداشت نمی‌ماند.
 		return;

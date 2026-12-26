@@ -2,7 +2,7 @@
 /**
  * Plugin Name: کارت به کارت با رسید (کلاسیک ناو)
  * Description: روش پرداخت «کارت به کارت» برای ووکامرس. خریدار بعد از ثبت سفارش شماره‌ی کارت را می‌بیند و عکس رسید را در صفحه‌ی سفارش بارگذاری می‌کند؛ مدیر رسید را در صفحه‌ی سفارش می‌بیند.
- * Version: 1.5.1
+ * Version: 1.6.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce, classicnav-shop
@@ -63,21 +63,26 @@ function cncr_lock( int $order_id ): ?WC_Order {
 	return $order instanceof WC_Order ? $order : null;
 }
 
-/** آیا شماره‌ی کارت فقط بعد از تأیید موجودی نشان داده می‌شود؟ */
+/** سفارش تازه منتظر تأیید موجودی نمی‌ماند. این تابع فقط برای قالب نسخه‌ی پیش مانده است. */
 function cncr_confirm_first(): bool {
-	$gw = cncr_gateway();
-	return ! $gw || 'yes' === $gw->get_option( 'confirm_first', 'yes' );
+	return false;
 }
 
-/** مرحله‌ی سفارش: pending منتظر تأیید موجودی، pay منتظر واریز، review رسید رسیده، '' تمام‌شده. */
+const CNCR_LATE_HOURS = 48; // تا چند ساعت بعد از پایان مهلت، رسیدِ واریزِ به‌موقع پذیرفته می‌شود.
+
+/**
+ * مرحله‌ی سفارش: pay منتظر واریز، review رسید رسیده، late مهلت تمام شده ولی شاید پیش از آن واریز شده باشد، '' تمام‌شده.
+ * pending فقط برای سفارش‌های پیش از این نسخه است که هنوز منتظر تأیید موجودی‌اند.
+ */
 function cncr_stage( WC_Order $order ): string {
 	if ( ! cncr_needs_receipt( $order ) ) {
-		return '';
+		$end = 'cncr' === $order->get_payment_method() && $order->has_status( 'cancelled' ) && ! $order->get_meta( CNCR_META ) ? (int) $order->get_meta( '_cns_expired' ) : 0;
+		return $end && time() < $end + CNCR_LATE_HOURS * HOUR_IN_SECONDS ? 'late' : '';
 	}
 	if ( $order->get_meta( CNCR_META ) ) {
 		return 'review';
 	}
-	return $order->get_meta( CNCR_CONFIRMED ) || ! cncr_confirm_first() ? 'pay' : 'pending';
+	return $order->has_status( 'cn-stock' ) && ! $order->get_meta( CNCR_CONFIRMED ) ? 'pending' : 'pay';
 }
 
 /** آیا این سفارش هنوز منتظر رسید است؟ */
@@ -90,42 +95,87 @@ function cncr_is_buyer( WC_Order $order, string $key = '' ): bool {
 	return function_exists( 'cns_is_order_buyer' ) && cns_is_order_buyer( $order, $key );
 }
 
-/** شماره‌ی کارت و فرستادن رسید، در صفحه‌ی وضعیت سفارش و «مشاهده‌ی سفارش»؛ با ظاهر خود سایت. */
+/** مبلغ سفارش به ریال؛ بانک‌ها مبلغ را به ریال می‌خواهند. */
+function cncr_rials( WC_Order $order ): int {
+	$times = array( 'IRR' => 1, 'IRHR' => 1000, 'IRT' => 10, 'IRHT' => 10000 );
+	return (int) round( (float) $order->get_total() * ( $times[ $order->get_currency() ] ?? 10 ) );
+}
+/** @return array{number:string,holder:string,bank:string} */
+function cncr_card(): array {
+	$gw = cncr_gateway();
+	$fa = array_combine( array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ), range( 0, 9 ) );
+	return array(
+		'number' => $gw ? preg_replace( '/\D/', '', strtr( (string) $gw->get_option( 'card_number' ), $fa ) ) : '',
+		'holder' => $gw ? trim( (string) $gw->get_option( 'card_holder' ) ) : '',
+		'bank'   => $gw ? trim( (string) $gw->get_option( 'bank' ) ) : '',
+	);
+}
+
+/** شماره‌ی کارت و فرستادن رسید، در صفحه‌ی خود سفارش. فقط برای خریدار همین سفارش و فقط وقتی سفارش قابل پرداخت است. */
 function cncr_box( $order_id ) {
 	$order = wc_get_order( $order_id );
 	if ( ! $order || 'cncr' !== $order->get_payment_method() ) {
 		return;
 	}
 	$status = isset( $_GET['cncr'] ) ? sanitize_key( $_GET['cncr'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$fa     = fn( $n ) => strtr( (string) $n, array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ) );
 	$errors = array(
 		'type'  => 'عکس JPG، PNG، WebP، HEIC یا فایل PDF انتخاب کنید.',
-		'size'  => 'حجم فایل باید کمتر از ' . strtr( (string) CNCR_MAX_MB, array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ) ) . ' مگابایت باشد.',
+		'size'  => 'حجم فایل باید کمتر از ' . $fa( CNCR_MAX_MB ) . ' مگابایت باشد.',
 		'empty' => 'فایلی انتخاب نشده بود.',
 		'fail'  => 'بارگذاری انجام نشد. دوباره امتحان کنید.',
 		'auth'  => 'این صفحه منقضی شده است. صفحه را تازه کنید و دوباره بفرستید.',
 	);
-	if ( isset( $errors[ $status ] ) ) {
-		printf( '<p role="alert">%s</p>', esc_html( $errors[ $status ] ) );
-	}
-	$gw = cncr_gateway();
-	if ( 'pay' !== cncr_stage( $order ) || ! $gw || ! cncr_is_buyer( $order ) ) {
+	$stage = cncr_stage( $order );
+	$card  = cncr_card();
+	if ( ! in_array( $stage, array( 'pay', 'late' ), true ) || ! $card['number'] || ! cncr_is_buyer( $order ) ) {
 		return;
 	}
 	$rejected = cncr_rejected( $order );
-	if ( $rejected ) {
-		printf( '<p role="alert">%s</p>', esc_html( 'رسید قبلی پذیرفته نشد: ' . end( $rejected )['reason'] . ' رسید درست را بفرستید. اگر واریز کرده‌اید، دوباره واریز نکنید.' ) );
+	$money    = fn( $n ) => $fa( number_format( (float) $n, 0, '.', '٬' ) );
+	$rials    = cncr_rials( $order );
+	echo '<section class="pay-box" id="receipt" aria-labelledby="receipt-title">';
+	if ( isset( $errors[ $status ] ) ) {
+		printf( '<p class="cn-alert is-bad" role="alert">%s</p>', esc_html( $errors[ $status ] ) );
 	}
-	$digits = preg_replace( '/\D/', '', strtr( (string) $gw->get_option( 'card_number' ), array_combine( array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' ), range( 0, 9 ) ) ) );
-	$holder = implode( '، ', array_filter( array( $gw->get_option( 'card_holder' ), $gw->get_option( 'bank' ) ) ) );
+	if ( 'late' === $stage ) {
+		echo '<h2 id="receipt-title">پیش از پایان مهلت واریز کرده بودید؟</h2><p>رسید را همین‌جا بفرستید تا بررسی کنیم. اگر هنوز واریز نکرده‌اید، برای این سفارش مبلغی واریز نکنید.</p>';
+	} else {
+		if ( $rejected ) {
+			printf( '<p class="cn-alert is-bad" role="alert">%s</p>', esc_html( 'رسید قبلی پذیرفته نشد: ' . end( $rejected )['reason'] . ' رسید درست را بفرستید. اگر واریز کرده‌اید، دوباره واریز نکنید.' ) );
+		}
+		?>
+		<h2 id="receipt-title">پرداخت کارت‌به‌کارت</h2>
+		<div class="pay-card">
+			<div class="pay-card-top"><span><?php echo esc_html( $card['bank'] ); ?></span><i aria-hidden="true"></i></div>
+			<bdi class="pay-card-number" dir="ltr" aria-label="شماره کارت"><?php foreach ( str_split( $card['number'], 4 ) as $part ) : ?><span><?php echo esc_html( $part ); ?></span><?php endforeach; ?></bdi>
+			<div class="pay-card-foot"><span><small>به نام</small><?php echo esc_html( $card['holder'] ); ?></span><button type="button" data-copy="<?php echo esc_attr( $card['number'] ); ?>" data-copied="شماره کارت کپی شد">کپی شماره کارت</button></div>
+		</div>
+		<dl class="pay-sum">
+			<div><dt>مبلغ به تومان</dt><dd><strong><?php echo esc_html( $money( $rials / 10 ) ); ?> تومان</strong><button type="button" data-copy="<?php echo esc_attr( intdiv( $rials, 10 ) ); ?>" data-copied="مبلغ به تومان کپی شد">کپی به تومان</button></dd></div>
+			<div><dt>معادل ریالی، برای برنامه‌ی بانک</dt><dd><strong><?php echo esc_html( $money( $rials ) ); ?> ریال</strong><button type="button" data-copy="<?php echo esc_attr( $rials ); ?>" data-copied="مبلغ به ریال کپی شد">کپی به ریال</button></dd></div>
+		</dl>
+		<p class="cn-alert"><strong>فقط یک بار واریز کنید.</strong> اگر قبلاً واریز کرده‌اید، دوباره پول نفرستید و فقط رسید را بفرستید.</p>
+		<details class="pay-guide"><summary>راهنمای پرداخت</summary><ol><li>شماره کارت و مبلغ را کپی کنید و در برنامه یا خودپرداز بانک خودتان، کارت‌به‌کارت کنید.</li><li>پیش از تأیید، نام صاحب کارت را با نام بالا مقایسه کنید.</li><li>از رسید عکس یا اسکرین‌شات بگیرید و همین پایین بفرستید. رمز، CVV2 و شماره‌ی کامل کارت خودتان نباید در عکس باشد.</li><li>واریز را بررسی می‌کنیم و نتیجه با پیامک خبر داده می‌شود.</li></ol></details>
+		<h3>فرستادن رسید</h3>
+		<?php
+	}
 	?>
-	<h3 id="receipt">پرداخت کارت‌به‌کارت</h3><?php if ( $holder ) : ?><p><?php echo esc_html( $holder ); ?></p><?php endif; ?><bdi dir="ltr"><?php echo esc_html( trim( chunk_split( $digits, 4, ' ' ) ) ); ?></bdi><button type="button" data-copy-card="<?php echo esc_attr( $digits ); ?>">کپی شماره کارت</button><p>عکس رسید را بدون اطلاعات اضافی کارت انتخاب کنید. اگر قبلاً پرداخت کرده‌اید فقط رسید را دوباره بفرستید.</p>
-	<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+	<form class="pay-upload" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-receipt data-max="<?php echo (int) CNCR_MAX_MB * MB_IN_BYTES; ?>">
 		<input type="hidden" name="action" value="cncr_upload">
 		<input type="hidden" name="order_id" value="<?php echo esc_attr( $order->get_id() ); ?>">
-		<input type="hidden" name="back" value="<?php echo esc_url( remove_query_arg( 'cncr' ) ); ?>">
+		<input type="hidden" name="back" value="<?php echo esc_url( remove_query_arg( array( 'cncr', 'cn' ) ) ); ?>">
 		<?php wp_nonce_field( 'cncr_upload_' . $order->get_id(), 'cncr_nonce' ); ?>
-		<input type="file" name="cncr_file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" aria-label="عکس رسید" required><button type="submit">ارسال رسید</button>
-	</form>
+		<div class="pay-pick" data-pick>
+			<label class="pay-choice" data-camera hidden><input type="file" accept="image/*" capture="environment" aria-label="گرفتن عکس رسید با دوربین"><span>گرفتن عکس با دوربین</span></label>
+			<label class="pay-choice"><input type="file" name="cncr_file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" aria-label="عکس رسید" required><span>انتخاب از گالری یا فایل‌ها</span></label>
+			<p>عکس یا PDF، تا <?php echo esc_html( $fa( CNCR_MAX_MB ) ); ?> مگابایت</p>
+		</div>
+		<div class="pay-preview" data-preview hidden><img alt="پیش‌نمایش رسید" hidden><p><strong data-file-name dir="auto"></strong><span data-file-size></span></p><button type="button" data-file-drop>حذف</button><button type="button" data-file-swap>عوض کردن</button></div>
+		<div class="pay-progress" data-progress hidden><progress max="100" value="0" aria-label="پیشرفت بارگذاری"></progress><span data-percent aria-live="polite"></span></div>
+		<p class="cn-alert is-bad" data-file-error role="alert" hidden></p>
+		<button class="button button-dark" type="submit">ارسال رسید</button>
+	</form></section>
 	<?php
 }
 add_action( 'woocommerce_thankyou_cncr', 'cncr_box', 5 );
@@ -146,7 +196,7 @@ function cncr_handle_upload() {
 	if ( ! $order || ! cncr_is_buyer( $order ) || ! wp_verify_nonce( $nonce, 'cncr_upload_' . $order_id ) ) {
 		$go( 'auth' );
 	}
-	if ( 'pay' !== cncr_stage( $order ) ) {
+	if ( ! in_array( cncr_stage( $order ), array( 'pay', 'late' ), true ) ) {
 		$go( 'ok' );
 	}
 	if ( in_array( $_FILES['cncr_file']['error'] ?? 0, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ) {
@@ -164,7 +214,8 @@ function cncr_handle_upload() {
 		$go( 'type' );
 	}
 	$order = cncr_lock( $order_id );
-	if ( ! $order || 'pay' !== cncr_stage( $order ) ) {
+	$stage = $order ? cncr_stage( $order ) : '';
+	if ( ! in_array( $stage, array( 'pay', 'late' ), true ) ) {
 		$go( 'ok' ); // همین لحظه رسید دیگری رسیده یا سفارش بسته شده است.
 	}
 	$name = cncr_store( $_FILES['cncr_file']['tmp_name'], $ext );
@@ -178,6 +229,14 @@ function cncr_handle_upload() {
 	$order->add_order_note( 'خریدار رسید کارت به کارت را بارگذاری کرد. رسید را در کادر «رسید کارت به کارت» ببینید و اگر پول رسیده، در همان کادر پرداخت را تأیید کنید.' );
 	$order->save();
 
+	if ( 'late' === $stage ) {
+		do_action( 'cncr_receipt_late', $order );
+		// اگر کالا هنوز آزاد است، دوباره برای همین خریدار کنار گذاشته می‌شود؛ وگرنه هسته‌ی فروشگاه وضعیت را برمی‌گرداند.
+		$order->update_status( 'cn-review', 'رسید بعد از پایان مهلت رسید.' );
+		if ( ! $order->has_status( 'cn-review' ) ) {
+			$order->add_order_note( 'رسید بعد از پایان مهلت رسید و کالا دیگر موجود نیست. اگر پول رسیده، آن را به خریدار برگردانید و همین‌جا یادداشت کنید.' );
+		}
+	}
 	do_action( 'cncr_receipt_uploaded', $order );
 
 	// خبر به مدیر.

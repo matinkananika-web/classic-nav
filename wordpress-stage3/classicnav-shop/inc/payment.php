@@ -243,7 +243,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 function cns_rest_forbidden( $data ): bool {
 	foreach ( is_array( $data ) ? $data : array() as $key => $value ) {
 		if ( ( 'set_paid' === $key && wc_string_to_bool( $value ) )
-			|| ( 'key' === $key && is_string( $value ) && preg_match( '/^_(cns|cncr)_/i', trim( $value ) ) )
+			|| ( 'key' === $key && is_string( $value ) && preg_match( '/^_(cns|cncr|cnzb)_/i', trim( $value ) ) )
 			|| cns_rest_forbidden( $value ) ) {
 			return true;
 		}

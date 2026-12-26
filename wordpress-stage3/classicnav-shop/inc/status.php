@@ -3,7 +3,7 @@
  * چهار وضعیت مستقل کالا و اجرای محدودیت خرید در سرور.
  *
  * وضعیت در _cn_status نگه داشته می‌شود. قاعده‌ی اصلی: فقط کالایی قابل خرید است که وضعیتش صریحاً «قابل خرید» باشد؛
- * کالایی که وضعیت ندارد یا اطلاعاتش ناقص است، استعلامی حساب می‌شود.
+ * کالایی که قیمت ندارد یا تعداد واقعی‌اش هنوز وارد نشده، خریدنی نیست.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -25,7 +25,7 @@ function cns_statuses(): array {
 	);
 }
 
-/** وضعیت کالا. کالای بی‌وضعیت هیچ‌وقت «قابل خرید» حساب نمی‌شود. */
+/** وضعیت کالا. اگر وضعیتی ثبت نشده باشد، از قیمت و موجودی ووکامرس معلوم می‌شود. */
 function cns_status( WC_Product $product ): string {
 	if ( $product->is_type( 'variation' ) ) {
 		$product = wc_get_product( $product->get_parent_id() );
@@ -40,15 +40,18 @@ function cns_status( WC_Product $product ): string {
 	if ( 'outofstock' === $product->get_stock_status() ) {
 		return CNS_SOLD;
 	}
-	return (float) $product->get_regular_price() > 0 ? CNS_INQUIRY : CNS_NOPRICE;
+	if ( (float) $product->get_regular_price() <= 0 ) {
+		return CNS_NOPRICE;
+	}
+	return $product->get_manage_stock() ? CNS_BUYABLE : CNS_INQUIRY;
 }
 
-/** آیا مدیر تعداد این کالا را شمرده و تأیید کرده است؟ */
+/** آیا تعداد این کالا واقعی است؟ فقط کالاهای قدیمی که تعدادشان را کسی وارد نکرده، علامت «no» دارند. */
 function cns_stock_confirmed( WC_Product $product ): bool {
 	if ( $product->is_type( 'variation' ) ) {
 		$product = wc_get_product( $product->get_parent_id() );
 	}
-	return $product && 'yes' === $product->get_meta( CNS_STOCK_CONFIRMED );
+	return $product && 'no' !== $product->get_meta( CNS_STOCK_CONFIRMED );
 }
 
 /** آیا همین حالا می‌شود این کالا را خرید؟ */
@@ -90,11 +93,10 @@ function cns_normalize( WC_Product $product ): void {
 	$status    = isset( cns_statuses()[ $status ] ) ? $status : cns_status( $product );
 	$has_price = $product->is_type( 'simple' ) ? (float) $product->get_regular_price( 'edit' ) > 0 : (float) $product->get_price( 'edit' ) > 0;
 
-	// کالای قابل خرید باید تعداد داشته باشد، وگرنه بی‌نهایت فروخته می‌شود. ۱ موقت است تا مدیر تأیید کند.
-	if ( CNS_BUYABLE === $status && $has_price && ! $product->get_manage_stock( 'edit' ) && 'outofstock' !== $product->get_stock_status( 'edit' ) ) {
-		$product->set_manage_stock( true );
-		$product->set_stock_quantity( 1 );
-		$product->update_meta_data( CNS_STOCK_CONFIRMED, 'no' );
+	// تعداد را کارمند از هر راهی (ویرایش سریع، REST) عوض کرد؛ پس دیگر نامشخص نیست. کالای بی‌تعداد خریدنی نمی‌شود و عددی هم ساخته نمی‌شود.
+	if ( $product->get_id() && array_key_exists( 'stock_quantity', $product->get_changes() ) && null !== $product->get_stock_quantity( 'edit' )
+		&& 'no' === $product->get_meta( CNS_STOCK_CONFIRMED ) && current_user_can( 'edit_products' ) && ! doing_action( 'wp_ajax_woocommerce_do_ajax_product_import' ) ) {
+		$product->update_meta_data( CNS_STOCK_CONFIRMED, 'yes' );
 	}
 	$product->set_backorders( 'no' );
 
@@ -120,12 +122,12 @@ function cns_normalize( WC_Product $product ): void {
 		}
 	}
 
-	// قیمت و وضعیت با هم بخوانند. گذاشتن قیمت، کالای استعلامی را قابل خرید نمی‌کند.
+	// قیمت و وضعیت با هم بخوانند. کالای بی‌قیمت با گرفتن قیمت خریدنی می‌شود؛ «فقط استعلام» انتخاب خود مدیر است و می‌ماند.
 	if ( CNS_SOLD !== $status ) {
 		if ( ! $has_price ) {
 			$status = CNS_NOPRICE;
 		} elseif ( CNS_NOPRICE === $status ) {
-			$status = CNS_INQUIRY;
+			$status = CNS_BUYABLE;
 		}
 	}
 	$product->update_meta_data( CNS_STATUS, $status );

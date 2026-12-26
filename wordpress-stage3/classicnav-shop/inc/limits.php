@@ -47,6 +47,11 @@ function cns_order_limit_error( string $phone, int $user_id ): string {
 			if ( count( $gone ) >= $o['noshow'] ) {
 				return 'برای ثبت سفارش تازه لطفاً با ما تماس بگیرید.';
 			}
+			// پرداخت آنلاینِ رها شده معمولاً مشکل بانک است؛ فقط وقتی پشت سر هم تکرار شود، مدتی صبر لازم است.
+			$gone = wc_get_orders( $w + array( 'status' => 'cancelled', 'date_created' => '>' . ( time() - 6 * HOUR_IN_SECONDS ), 'meta_key' => CNS_NOSHOW, 'meta_value' => '2', 'limit' => 50, 'return' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+			if ( count( $gone ) >= 5 ) {
+				return 'چند سفارش شما پرداخت نشده و لغو شده است. چند ساعت بعد دوباره تلاش کنید یا با ما تماس بگیرید.';
+			}
 		}
 	}
 	if ( $o['open_ip'] && $ip && cns_open_orders( array( 'meta_key' => CNS_IP, 'meta_value' => $ip ) ) >= $o['open_ip'] ) { // phpcs:ignore WordPress.DB.SlowDBQuery

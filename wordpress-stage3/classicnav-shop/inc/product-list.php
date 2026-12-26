@@ -1,6 +1,6 @@
 <?php
 /**
- * ستون «وضعیت» و فیلتر آن در فهرست محصولات پنل؛ کالاهای بی‌عکس و تعدادهای تأییدنشده هم از همین‌جا پیدا می‌شوند.
+ * ستون «وضعیت» و فیلتر آن در فهرست محصولات پنل؛ کالاهای بی‌عکس و تعدادهای واردنشده هم از همین‌جا پیدا می‌شوند.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -22,8 +22,8 @@ add_action( 'manage_product_posts_custom_column', function ( $column, $id ) {
 		return;
 	}
 	$lines = array( cns_statuses()[ cns_status( $product ) ] );
-	if ( $product->managing_stock() && $product->get_stock_quantity() > 0 && 'yes' !== $product->get_meta( CNS_STOCK_CONFIRMED ) ) {
-		$lines[] = 'تعداد تأیید نشده';
+	if ( CNS_BUYABLE === cns_status( $product ) && ( ! $product->managing_stock() || ( $product->get_stock_quantity() > 0 && ! cns_stock_confirmed( $product ) ) ) ) {
+		$lines[] = 'تعداد وارد نشده؛ خریدنی نیست';
 	}
 	if ( ! $product->get_image_id() ) {
 		$lines[] = 'بدون عکس';
@@ -35,8 +35,8 @@ add_action( 'admin_print_styles-edit.php', function () {
 	echo '<style>.post-type-product .wp-list-table .column-cns_status{width:13ch;word-break:normal}</style>';
 } );
 
-/** تأیید یک‌جای تعداد، بعد از شمردن. */
-add_filter( 'bulk_actions-edit-product', fn( $a ) => $a + array( 'cns_confirm' => 'تعداد فعلی تأیید شود' ) );
+/** کالاهای قدیمی که عدد فعلی‌شان اتفاقاً درست است، یک‌جا. */
+add_filter( 'bulk_actions-edit-product', fn( $a ) => $a + array( 'cns_confirm' => 'تعداد فعلی، تعداد واقعی است' ) );
 add_filter( 'handle_bulk_actions-edit-product', function ( $url, $action, $ids ) {
 	if ( 'cns_confirm' === $action && current_user_can( 'edit_products' ) ) {
 		foreach ( $ids as $id ) {
@@ -56,7 +56,7 @@ add_action( 'restrict_manage_posts', function ( $type ) {
 	}
 	$now = sanitize_key( $_GET['cns_status'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
 	echo '<select name="cns_status"><option value="">همه‌ی وضعیت‌های فروش</option>';
-	foreach ( cns_statuses() + array( 'nophoto' => 'بدون عکس', 'unconfirmed' => 'تعداد تأیید نشده' ) as $key => $label ) {
+	foreach ( cns_statuses() + array( 'nophoto' => 'بدون عکس', 'unconfirmed' => 'تعداد وارد نشده' ) as $key => $label ) {
 		printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $now, $key, false ), esc_html( $label ) );
 	}
 	echo '</select>';
@@ -79,11 +79,7 @@ add_action( 'pre_get_posts', function ( WP_Query $query ) {
 	} elseif ( 'unconfirmed' === $now ) {
 		$meta[] = array( 'key' => '_manage_stock', 'value' => 'yes' );
 		$meta[] = array( 'key' => '_stock', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC' );
-		$meta[] = array(
-			'relation' => 'OR',
-			array( 'key' => CNS_STOCK_CONFIRMED, 'compare' => 'NOT EXISTS' ),
-			array( 'key' => CNS_STOCK_CONFIRMED, 'value' => 'yes', 'compare' => '!=' ),
-		);
+		$meta[] = array( 'key' => CNS_STOCK_CONFIRMED, 'value' => 'no' );
 	} else {
 		return;
 	}

@@ -56,7 +56,7 @@ add_action( 'wp', function () {
 	}
 	nocache_headers();
 	header( 'Cache-Control: no-store, private, max-age=0' );
-	header( 'Referrer-Policy: same-origin' );
+	header( 'Referrer-Policy: strict-origin-when-cross-origin' ); // درگاه بانکی نام سایت را می‌خواهد؛ بقیه‌ی نشانی به بیرون نمی‌رود.
 
 	// phpcs:disable WordPress.Security.NonceVerification -- کلید سفارش خودش مجوز است و با hash_equals سنجیده می‌شود.
 	$order = wc_get_order( absint( $wp->query_vars[ $endpoint ] ) );

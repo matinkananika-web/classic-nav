@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNS_STOCK_CONFIRMED = '_cn_stock_confirmed'; // آیا مدیر تعداد را تأیید کرده است؟
+const CNS_STOCK_CONFIRMED = '_cn_stock_confirmed'; // «no» یعنی تعداد واقعی این کالای قدیمی هنوز وارد نشده است.
 const CNS_UNIQUE          = '_cn_unique'; // «تک‌نسخه»؛ فقط با انتخاب خود مدیر و بی‌ارتباط با تعداد موجودی.
 
 // انتخاب تعداد فقط برای کالایی است که بیش از یک عدد موجود دارد. گزینه‌ی «تک‌فروشی» خود ووکامرس هم محترم است.

@@ -73,6 +73,7 @@ function cnsec_events(): array {
 		'receipt_moved'     => 'رسیدهای قبلی منتقل شد',
 		'product_changed'   => 'قیمت، موجودی یا وضعیت کالا عوض شد',
 		'settings_changed'  => 'تنظیم حساس عوض شد',
+		'payment_case_closed' => 'رسیدگی به تراکنش آنلاین ثبت شد',
 		'settings_denied'   => 'تلاش بی‌اجازه برای تغییر تنظیم پرداخت',
 		'plugin_changed'    => 'افزونه یا قالب عوض شد',
 	);

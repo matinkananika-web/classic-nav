@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 const CNS_O_STOCK    = 'cn-stock';
 const CNS_O_PAY      = 'cn-pay';
 const CNS_O_REVIEW   = 'cn-review';
+const CNS_O_PREP     = 'cn-prep';
 const CNS_O_READY    = 'cn-ready';
 const CNS_O_SHIPPED  = 'cn-shipped';
 const CNS_O_RETURNED = 'cn-returned';
@@ -18,16 +19,18 @@ const CNS_O_RETURNED = 'cn-returned';
 const CNS_SINCE    = '_cns_since';     // زمان ورود به وضعیت فعلی
 const CNS_OVERDUE  = '_cns_overdue';   // مهلت گذشته و به مدیر خبر داده شده
 const CNS_REMINDED = '_cns_reminded';
-const CNS_PAY_SEEN = '_cns_pay_seen';  // خریدار یک بار شماره‌ی کارت را دیده؛ پس شاید پول داده باشد
+const CNS_PAY_SEEN = '_cns_pay_seen';  // فقط سفارش‌های پیش از رزرو زمان‌دار: خریدار شماره‌ی کارت را دیده، پس شاید پول داده باشد
+const CNS_HOLD     = '_cns_hold';      // پایان رزرو زمان‌دار کالا تا پرداخت
 const CNS_EXTRA    = '_cns_extra';     // مهلت تمدیدشده‌ی همین وضعیت: زمان پایان
-const CNS_NOSHOW   = '_cns_noshow';    // موجودی تأیید شد ولی پرداخت نشد و لغو شد
+const CNS_NOSHOW   = '_cns_noshow';    // پرداخت نشد و لغو شد: 1 کارت به کارت، 2 آنلاین
 
 function cns_new_order_statuses(): array {
 	return array(
-		CNS_O_STOCK    => 'در انتظار تأیید موجودی',
-		CNS_O_PAY      => 'موجودی تأیید شده و در انتظار پرداخت',
+		CNS_O_STOCK    => 'در انتظار تأیید موجودی (سفارش قدیمی)', // سفارش تازه‌ای به این وضعیت نمی‌رود.
+		CNS_O_PAY      => 'در انتظار پرداخت',
 		CNS_O_REVIEW   => 'در انتظار بررسی رسید',
-		CNS_O_READY    => 'آماده ارسال',
+		CNS_O_PREP     => 'در حال آماده‌سازی',
+		CNS_O_READY    => 'بسته‌بندی شده و آماده ارسال',
 		CNS_O_SHIPPED  => 'ارسال شده',
 		CNS_O_RETURNED => 'مرجوع شده',
 	);
@@ -52,30 +55,31 @@ add_filter( 'woocommerce_register_shop_order_post_statuses', function ( $list ) 
 	return $list;
 } );
 
-/** ده وضعیت سایت به ترتیب کار؛ بعد بقیه‌ی وضعیت‌های ووکامرس. */
+/** وضعیت‌های سایت به ترتیب کار؛ بعد بقیه‌ی وضعیت‌های ووکامرس. */
 add_filter( 'wc_order_statuses', function ( $all ) {
 	$new = cns_new_order_statuses();
 	$own = array(
-		'wc-' . CNS_O_STOCK    => $new[ CNS_O_STOCK ],
 		'wc-' . CNS_O_PAY      => $new[ CNS_O_PAY ],
 		'wc-' . CNS_O_REVIEW   => $new[ CNS_O_REVIEW ],
 		'wc-processing'        => 'پرداخت تأیید شده',
+		'wc-' . CNS_O_PREP     => $new[ CNS_O_PREP ],
 		'wc-' . CNS_O_READY    => $new[ CNS_O_READY ],
 		'wc-' . CNS_O_SHIPPED  => $new[ CNS_O_SHIPPED ],
 		'wc-completed'         => 'تکمیل شده',
 		'wc-cancelled'         => 'لغو شده',
 		'wc-' . CNS_O_RETURNED => $new[ CNS_O_RETURNED ],
 		'wc-refunded'          => 'بازپرداخت شده',
+		'wc-' . CNS_O_STOCK    => $new[ CNS_O_STOCK ],
 	);
 	return $own + $all;
 } );
 
 // آماده‌ی ارسال و ارسال‌شده هم پرداخت‌شده حساب می‌شوند.
-add_filter( 'woocommerce_order_is_paid_statuses', fn( $s ) => array_merge( $s, array( CNS_O_READY, CNS_O_SHIPPED ) ) );
+add_filter( 'woocommerce_order_is_paid_statuses', fn( $s ) => array_merge( $s, array( CNS_O_PREP, CNS_O_READY, CNS_O_SHIPPED ) ) );
 
 /* ---- موجودی: از ثبت سفارش کنار گذاشته می‌شود و فقط با لغو برمی‌گردد. ---- */
 
-foreach ( array( CNS_O_STOCK, CNS_O_PAY, CNS_O_REVIEW, CNS_O_READY, CNS_O_SHIPPED ) as $cns_status ) {
+foreach ( array( CNS_O_STOCK, CNS_O_PAY, CNS_O_REVIEW, CNS_O_PREP, CNS_O_READY, CNS_O_SHIPPED ) as $cns_status ) {
 	add_action( 'woocommerce_order_status_' . $cns_status, 'wc_maybe_reduce_stock_levels' );
 	add_action( 'woocommerce_order_status_' . $cns_status, 'wc_release_stock_for_order', 11 );
 }
@@ -150,7 +154,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 	$order->delete_meta_data( CNS_OVERDUE );
 	$order->delete_meta_data( CNS_REMINDED );
 	$order->delete_meta_data( CNS_EXTRA );
-	if ( CNS_O_PAY === $to ) {
+	if ( CNS_O_PAY === $to && ! $order->get_meta( CNS_HOLD ) ) {
 		$order->update_meta_data( CNS_PAY_SEEN, 1 );
 		if ( ! $order->get_meta( '_cncr_confirmed' ) ) {
 			$order->update_meta_data( '_cncr_confirmed', time() ); // مدیر وضعیت را از فهرست عوض کرده، نه با دکمه.
@@ -158,8 +162,15 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, WC_O
 	} elseif ( CNS_O_STOCK === $to ) {
 		$order->delete_meta_data( '_cncr_confirmed' );
 	}
-	if ( 'cancelled' === $to && CNS_O_PAY === $from && ! cns_has_receipt( $order ) ) {
-		$order->update_meta_data( CNS_NOSHOW, 1 );
+	if ( 'cancelled' === $to && CNS_O_PAY === $from && ! cns_has_receipt( $order ) && ! $order->get_meta( '_cns_own_cancel' ) ) {
+		$order->update_meta_data( CNS_NOSHOW, 'cncr' === $order->get_payment_method() ? 1 : 2 );
+	}
+	if ( in_array( $to, wc_get_is_paid_statuses(), true ) ) {
+		$order->delete_meta_data( CNS_HOLD );
+		$order->delete_meta_data( '_cns_expired' );
+	}
+	if ( CNS_O_REVIEW === $from && CNS_O_PAY === $to ) {
+		$order->delete_meta_data( CNS_HOLD ); // کسی که یک بار رسید فرستاده شاید پول را هم زده باشد؛ از این پس فقط آدم تصمیم می‌گیرد.
 	}
 	$order->save_meta_data();
 
@@ -191,6 +202,7 @@ function cns_has_receipt( WC_Order $order ): bool {
 /** آیا ممکن است پولی برای این سفارش داده شده باشد؟ چنین سفارشی هیچ‌وقت خودکار لغو نمی‌شود. */
 function cns_maybe_paid( WC_Order $order ): bool {
 	return cns_has_receipt( $order )
+		|| apply_filters( 'cns_order_unsettled', false, $order ) // تراکنش بانکی بی‌نتیجه
 		|| $order->get_meta( CNS_PAY_SEEN )
 		|| $order->get_meta( '_cncr_confirmed' )
 		|| $order->get_transaction_id()
@@ -199,7 +211,7 @@ function cns_maybe_paid( WC_Order $order ): bool {
 
 /* ---- پیوند با افزونه‌ی کارت به کارت ---- */
 
-add_filter( 'cncr_new_order_status', fn( $status ) => function_exists( 'cncr_confirm_first' ) && ! cncr_confirm_first() ? CNS_O_PAY : CNS_O_STOCK );
+add_filter( 'cncr_new_order_status', fn() => CNS_O_PAY );
 add_filter( 'cncr_open_statuses', fn( $list ) => array_merge( (array) $list, array( CNS_O_STOCK, CNS_O_PAY, CNS_O_REVIEW ) ) );
 
 add_action( 'cncr_stock_confirmed', function ( WC_Order $order ) {
@@ -222,6 +234,10 @@ add_action( 'cncr_receipt_rejected', function ( WC_Order $order ) {
 
 /** پایان مهلت وضعیت فعلی؛ صفر یعنی مهلت ندارد. */
 function cns_due( WC_Order $order ): int {
+	$hold = (int) $order->get_meta( CNS_HOLD );
+	if ( $hold && $order->has_status( CNS_O_PAY ) ) {
+		return max( $hold, (int) $order->get_meta( CNS_EXTRA ) );
+	}
 	$hours = (int) ( cns_deadlines()[ $order->get_status() ] ?? 0 );
 	$since = (int) $order->get_meta( CNS_SINCE );
 	if ( ! $since && $order->get_date_modified() ) {
@@ -232,11 +248,13 @@ function cns_due( WC_Order $order ): int {
 
 add_filter( 'cron_schedules', function ( $list ) { // phpcs:ignore WordPress.WP.CronInterval
 	$list['cns_quarter'] = array( 'interval' => 15 * MINUTE_IN_SECONDS, 'display' => 'هر ۱۵ دقیقه' );
+	$list['cns_five']    = array( 'interval' => 5 * MINUTE_IN_SECONDS, 'display' => 'هر ۵ دقیقه' );
 	return $list;
 } );
 add_action( 'init', function () {
-	if ( ! wp_next_scheduled( 'cns_deadlines_tick' ) ) {
-		wp_schedule_event( time() + 60, 'cns_quarter', 'cns_deadlines_tick' );
+	if ( 'cns_five' !== wp_get_schedule( 'cns_deadlines_tick' ) ) {
+		wp_clear_scheduled_hook( 'cns_deadlines_tick' );
+		wp_schedule_event( time() + 60, 'cns_five', 'cns_deadlines_tick' );
 	}
 } );
 register_deactivation_hook( CNS_FILE, fn() => wp_clear_scheduled_hook( 'cns_deadlines_tick' ) );
@@ -251,6 +269,7 @@ function cns_deadlines_run( $only_release = false ): void {
 		return; // همین کار در درخواست دیگری در حال انجام است.
 	}
 	update_option( CNS_TICK, time(), true );
+	cns_holds_run( ! $only_release );
 	$late = array();
 	foreach ( array_filter( cns_deadlines() ) as $status => $hours ) {
 		if ( $only_release && CNS_O_STOCK !== $status ) {
@@ -259,7 +278,7 @@ function cns_deadlines_run( $only_release = false ): void {
 		foreach ( wc_get_orders( array( 'status' => $status, 'limit' => -1, 'return' => 'ids' ) ) as $id ) {
 			$order = wc_get_order( $id );
 			$due   = $order && $order->has_status( $status ) ? cns_due( $order ) : 0;
-			if ( ! $due ) {
+			if ( ! $due || ( CNS_O_PAY === $status && $order->get_meta( CNS_HOLD ) ) ) {
 				continue;
 			}
 			if ( CNS_O_PAY === $status && ! $order->get_meta( CNS_REMINDED ) && time() < $due && time() >= $due - cns_options()['remind'] * HOUR_IN_SECONDS ) {
@@ -284,15 +303,6 @@ function cns_deadlines_run( $only_release = false ): void {
 	if ( $late ) {
 		wp_mail( get_option( 'admin_email' ), 'سفارش‌هایی که مهلتشان گذشته است', implode( "\n\n", $late ) );
 	}
-}
-
-/** لغو یک سفارش بی‌پاسخ. همه‌ی شرط‌ها زیر قفل و با اطلاعات تازه دوباره دیده می‌شود، چون شاید مدیر همین لحظه تأییدش کرده باشد. */
-function cns_release( int $order_id ): bool {
-	$order = cns_lock_order( $order_id );
-	$due   = $order && $order->has_status( CNS_O_STOCK ) && ! cns_maybe_paid( $order ) ? cns_due( $order ) : 0;
-	$done  = $due && time() >= $due && $order->update_status( 'cancelled', 'موجودی تا پایان مهلت تأیید نشد؛ سفارش خودکار لغو و کالا آزاد شد.' );
-	cns_unlock_order( $order_id );
-	return (bool) $done;
 }
 
 /**

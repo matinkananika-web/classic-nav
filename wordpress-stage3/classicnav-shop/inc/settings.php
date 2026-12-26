@@ -15,14 +15,21 @@ function cns_option_defaults(): array {
 			'cn-pay'      => 48,
 			'cn-review'   => 24,
 			'processing'  => 48,
+			'cn-prep'     => 48,
 			'cn-ready'    => 48,
 			'cn-shipped'  => 240,
 			'cn-returned' => 72,
 		),
+		'hold_online'    => 15, // دقیقه
+		'hold_card'      => 30,
+		'hold_remind'    => 10,
 		'remind'         => 12,
 		'open_customer'  => 2,
 		'open_ip'        => 5,
-		'noshow'         => 2,
+		'noshow'         => 3,
+		'ship_name'      => 'پست پیشتاز',
+		'ship_cost'      => 'رایگان',
+		'carriers'       => "پست پیشتاز | https://tracking.post.ir/",
 		'similar'        => 'yes',
 		'trust'          => array(), // فقط تغییرهای مدیر؛ متن‌های تأییدشده در product-page.php است.
 		'sms_mode'       => 'test',
@@ -38,7 +45,7 @@ function cns_options(): array {
 }
 
 /**
- * نسخه‌ی آزمایشی: کالایی که تعدادش تأیید نشده هم قابل خرید است.
+ * نسخه‌ی آزمایشی: کالای قدیمی که تعداد واقعی‌اش وارد نشده هم برای آزمودن قابل خرید است و پیامک واقعی فرستاده نمی‌شود.
  * فقط تا وقتی اثر دارد که سایت از موتورهای جست‌وجو پنهان باشد؛ پس با انتشار سایت، خودش بی‌اثر می‌شود.
  */
 function cns_trial(): bool {
@@ -61,6 +68,12 @@ function cns_sanitize_options( $in ): array {
 		'trial'         => 'yes' === ( $in['trial'] ?? '' ) ? 'yes' : 'no',
 		'hours'         => array(),
 		'remind'        => $num( $in['remind'] ?? 0, 720 ),
+		'hold_online'   => max( 5, $num( $in['hold_online'] ?? 15, 1440 ) ),
+		'hold_card'     => max( 5, $num( $in['hold_card'] ?? 30, 10080 ) ),
+		'hold_remind'   => $num( $in['hold_remind'] ?? 10, 1440 ),
+		'ship_name'     => mb_substr( sanitize_text_field( $in['ship_name'] ?? '' ), 0, 60 ),
+		'ship_cost'     => mb_substr( sanitize_text_field( $in['ship_cost'] ?? '' ), 0, 60 ),
+		'carriers'      => cns_carriers_clean( $in['carriers'] ?? '' ),
 		'open_customer' => $num( $in['open_customer'] ?? 0, 100 ),
 		'open_ip'       => $num( $in['open_ip'] ?? 0, 1000 ),
 		'noshow'        => $num( $in['noshow'] ?? 0, 100 ),
@@ -101,8 +114,8 @@ foreach ( array( 'update_option_' . CNS_OPTION, 'add_option_' . CNS_OPTION, 'upd
 add_action( 'admin_notices', function () {
 	if ( current_user_can( 'manage_woocommerce' ) && 'yes' === cns_options()['trial'] ) {
 		echo '<div class="notice notice-info"><p>' . esc_html( cns_trial()
-			? 'فروشگاه در حالت آزمایشی است: کالاهای با تعداد تأییدنشده هم قابل خریدند و پیامک واقعی به مشتری‌ها فرستاده نمی‌شود.'
-			: 'حالت آزمایشی روشن است ولی اثر ندارد، چون سایت برای موتورهای جست‌وجو باز است. کالاهای با تعداد تأییدنشده قابل خرید نیستند.' ) . '</p></div>';
+			? 'فروشگاه در حالت آزمایشی است: کالاهایی که تعدادشان وارد نشده هم قابل خریدند و پیامک واقعی به مشتری‌ها فرستاده نمی‌شود.'
+			: 'حالت آزمایشی روشن است ولی اثر ندارد، چون سایت برای موتورهای جست‌وجو باز است. کالاهایی که تعدادشان وارد نشده قابل خرید نیستند.' ) . '</p></div>';
 	}
 } );
 
@@ -118,19 +131,34 @@ function cns_settings_page(): void {
 		<?php settings_errors(); ?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'cns' ); ?>
-			<h2>موجودی تأییدنشده</h2>
+			<h2>نسخه‌ی آزمایشی</h2>
 			<table class="form-table" role="presentation"><tr><th scope="row">حالت آزمایشی</th><td>
-				<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[trial]" value="yes" <?php checked( 'yes', $o['trial'] ); ?>> کالاهای با «تعداد تأیید نشده» هم قابل خرید باشند</label>
-				<p class="description">در نسخه‌ی نهایی خاموش بماند. وقتی خاموش است، هر کالا فقط بعد از زدن تیک «تعداد تأیید شده» قابل خرید می‌شود. اگر سایت برای موتورهای جست‌وجو باز باشد، این گزینه اثری ندارد.</p>
+				<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[trial]" value="yes" <?php checked( 'yes', $o['trial'] ); ?>> کالاهایی که تعداد واقعی‌شان وارد نشده هم برای آزمودن قابل خرید باشند</label>
+				<p class="description">در نسخه‌ی نهایی خاموش بماند. وقتی خاموش است، هر کالایی که قیمت و موجودی واقعی دارد همان لحظه خریدنی است و نیازی به تأیید شما نیست. اگر سایت برای موتورهای جست‌وجو باز باشد، این گزینه اثری ندارد.</p>
 			</td></tr></table>
 
-			<h2>مهلت وضعیت‌های سفارش (ساعت)</h2>
-			<p>صفر یعنی بدون مهلت. فقط سفارشی که موجودی‌اش تأیید نشده و امکان پرداخت نداشته، بعد از مهلت خودکار لغو می‌شود. بقیه فقط علامت «مهلت گذشته» می‌گیرند و به شما ایمیل می‌شود. مهلت یک سفارش خاص را در صفحه‌ی همان سفارش تمدید کنید.</p>
+			<h2>رزرو کالا تا پرداخت (دقیقه)</h2>
+			<p>کالا با افزودن به سبد رزرو نمی‌شود؛ رزرو با ثبت سفارش شروع می‌شود. اگر تا پایان این مهلت پرداختی انجام نشود، سفارش خودکار لغو و کالا آزاد می‌شود. اگر رسید رسیده باشد یا نتیجه‌ی تراکنش بانکی هنوز معلوم نباشد، کالا آزاد نمی‌شود.</p>
+			<table class="form-table" role="presentation">
+				<tr><th scope="row">پرداخت آنلاین</th><td><?php $num( '[hold_online]', $o['hold_online'] ); ?> دقیقه</td></tr>
+				<tr><th scope="row">کارت به کارت</th><td><?php $num( '[hold_card]', $o['hold_card'] ); ?> دقیقه برای واریز و فرستادن رسید</td></tr>
+				<tr><th scope="row">یادآوری کارت به کارت</th><td><?php $num( '[hold_remind]', $o['hold_remind'] ); ?> دقیقه پیش از پایان مهلت؛ صفر یعنی بدون یادآوری</td></tr>
+			</table>
+
+			<h2>ارسال</h2>
+			<table class="form-table" role="presentation">
+				<tr><th scope="row"><label for="cns-ship-name">روش ارسال</label></th><td><input type="text" id="cns-ship-name" name="<?php echo esc_attr( $name ); ?>[ship_name]" value="<?php echo esc_attr( $o['ship_name'] ); ?>"></td></tr>
+				<tr><th scope="row"><label for="cns-ship-cost">هزینه‌ی ارسال</label></th><td><input type="text" id="cns-ship-cost" name="<?php echo esc_attr( $name ); ?>[ship_cost]" value="<?php echo esc_attr( $o['ship_cost'] ); ?>"><p class="description">نوشته‌ای که در سبد، مرور سفارش و فاکتور دیده می‌شود. اگر در «ووکامرس › پیکربندی › حمل و نقل» روش و هزینه‌ای بسازید، همان نشان داده و حساب می‌شود.</p></td></tr>
+				<tr><th scope="row"><label for="cns-carriers">شرکت‌های حمل‌ونقل</label></th><td><textarea class="large-text" rows="3" id="cns-carriers" name="<?php echo esc_attr( $name ); ?>[carriers]"><?php echo esc_textarea( $o['carriers'] ); ?></textarea><p class="description">هر خط یک شرکت: نام | نشانی صفحه‌ی پیگیری. اگر نشانی شرکت کد را هم می‌گیرد، جای کد بنویسید {کد}.</p></td></tr>
+			</table>
+
+			<h2>مهلت بقیه‌ی وضعیت‌ها (ساعت)</h2>
+			<p>صفر یعنی بدون مهلت. این سفارش‌ها هیچ‌وقت خودکار لغو نمی‌شوند؛ فقط علامت «مهلت گذشته» می‌گیرند و به شما ایمیل می‌شود. مهلت یک سفارش خاص را در صفحه‌ی همان سفارش تمدید کنید.</p>
 			<table class="form-table" role="presentation">
 				<?php foreach ( cns_option_defaults()['hours'] as $status => $default ) : ?>
-					<tr><th scope="row"><?php echo esc_html( wc_get_order_status_name( $status ) ); ?></th><td><?php $num( "[hours][$status]", $o['hours'][ $status ] ); ?> <?php echo 'cn-stock' === $status ? 'لغو خودکار و آزاد شدن کالا' : 'خبر به مدیر برای بررسی'; ?></td></tr>
+					<tr><th scope="row"><?php echo esc_html( 'cn-pay' === $status ? 'رسید رد شده و منتظر رسید تازه' : wc_get_order_status_name( $status ) ); ?></th><td><?php $num( "[hours][$status]", $o['hours'][ $status ] ); ?> <?php echo 'cn-stock' === $status ? 'لغو خودکار؛ فقط سفارش‌های پیش از این نسخه' : 'خبر به مدیر برای بررسی'; ?></td></tr>
 				<?php endforeach; ?>
-				<tr><th scope="row">یادآوری مهلت پرداخت</th><td><?php $num( '[remind]', $o['remind'] ); ?> ساعت پیش از پایان مهلت پرداخت</td></tr>
+				<tr hidden><td><?php $num( '[remind]', $o['remind'] ); ?></td></tr>
 			</table>
 
 			<h2>جلوگیری از رزرو غیرواقعی</h2>
@@ -138,7 +166,7 @@ function cns_settings_page(): void {
 			<table class="form-table" role="presentation">
 				<tr><th scope="row">سفارش باز هر مشتری</th><td><?php $num( '[open_customer]', $o['open_customer'] ); ?> برای هر حساب یا شماره‌ی موبایل</td></tr>
 				<tr><th scope="row">سفارش باز هر اینترنت (IP)</th><td><?php $num( '[open_ip]', $o['open_ip'] ); ?> کاربران اینترنت همراه گاهی IP مشترک دارند؛ خیلی کم نگذارید.</td></tr>
-				<tr><th scope="row">سفارش رهاشده در ۳۰ روز</th><td><?php $num( '[noshow]', $o['noshow'] ); ?> سفارشی که موجودی‌اش تأیید شد ولی پرداخت نشد و لغو شد. بعد از این تعداد، سفارش تازه فقط با تماس.</td></tr>
+				<tr><th scope="row">سفارش رهاشده در ۳۰ روز</th><td><?php $num( '[noshow]', $o['noshow'] ); ?> سفارش کارت به کارتی که پرداخت نشد و لغو شد. بعد از این تعداد، سفارش تازه فقط با تماس.</td></tr>
 			</table>
 
 			<h2>صفحه‌ی کالا</h2>
