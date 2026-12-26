@@ -20,14 +20,14 @@ function classicnav_line_icon( string $name ): string {
 	return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' . $lines[ $name ] . '"/></svg>';
 }
 
-/** مشخصات بیشتر برای همین صفحه: متن تخصصی، ایرادها و اینکه واقعاً یک عدد است یا نه. */
+/** مشخصات بیشتر برای همین صفحه: متن تخصصی، ایرادها، «تنها یک عدد» و «تک‌نسخه». */
 function classicnav_product_extra( WC_Product $product, array $item ): array {
 	$text = fn( $key ) => trim( str_replace( "\r\n", "\n", wp_strip_all_tags( (string) $product->get_meta( $key ) ) ) );
 	return array(
 		'expert'  => $text( '_cn_expert' ),
 		'defects' => $text( '_cn_defects' ),
-		// «تک‌نسخه» فقط وقتی مدیر تعداد را شمرده و دقیقاً یک عدد مانده باشد.
-		'single'  => $item['checkout'] && $product->managing_stock() && 1 === (int) $product->get_stock_quantity() && function_exists( 'cns_stock_confirmed' ) && cns_stock_confirmed( $product ),
+		'last'    => $item['checkout'] && function_exists( 'cns_is_last_one' ) && cns_is_last_one( $product ), // تعداد تأییدشده، دقیقاً یک عدد
+		'unique'  => ! $item['archive'] && function_exists( 'cns_is_unique' ) && cns_is_unique( $product ), // فقط با انتخاب مدیر
 		'sold'    => 'sold' === classicnav_status( $product ),
 	);
 }
@@ -93,16 +93,18 @@ function classicnav_read_more( string $text, string $label, int $show = 260 ): s
 	return $p( $head ) . ( $parts ? '<details class="read-more"><summary><span>' . esc_html( $label ) . '</span></summary>' . $p( $parts ) . '</details>' : '' );
 }
 
-/** پیام آماده‌ی واتس‌اپ درباره‌ی همین کالا. */
-function classicnav_ask_url( array $item, string $about ): string {
+/** پیام آماده در واتس‌اپ یا تلگرام: نام، کد و پیوند همین کالا در متن هست و مشتری فقط می‌فرستد. */
+function classicnav_ask_url( array $item, string $about, string $app = 'whatsapp' ): string {
 	$name = "«{$item['name']}» (کد " . strtoupper( $item['id'] ) . ')';
 	$text = array(
 		'price'    => "سلام، قیمت و موجودی {$name} را می‌خواستم.",
 		'stock'    => "سلام، موجودی {$name} را می‌خواستم.",
 		'question' => "سلام، درباره‌ی {$name} سؤال دارم.",
 		'photos'   => "سلام، از {$name} عکس بیشتری می‌خواستم.",
+		'cancel'   => "سلام، می‌خواهم درخواست «خبرم کنید» را برای {$name} لغو کنم.",
 	);
-	return classicnav_whatsapp_url( $text[ $about ] . ' ' . home_url( '/?p=' . $item['pid'] ) ); // نشانی کوتاه؛ نشانی فارسی در پیام به رشته‌ای از ٪ تبدیل می‌شود.
+	$message = $text[ $about ] . ' ' . home_url( '/?p=' . $item['pid'] );
+	return 'telegram' === $app ? classicnav_telegram_url( $message ) : classicnav_whatsapp_url( $message ); // نشانی کوتاه؛ نشانی فارسی در پیام به رشته‌ای از ٪ تبدیل می‌شود.
 }
 
 /** فرم «نمونه‌ی مشابه رسید، خبرم کن» برای کالای فروخته‌شده. */
@@ -111,17 +113,24 @@ function classicnav_wanted_form( array $item ): string {
 		return '';
 	}
 	$result  = isset( $_GET['wanted'] ) && is_string( $_GET['wanted'] ) ? sanitize_key( $_GET['wanted'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$mine    = cns_wanted_is_mine( $item['pid'] );
+	$result  = $mine && 'code' !== $result ? 'mine' : ( 'mine' === $result ? '' : $result );
 	$message = cns_wanted_messages()[ $result ] ?? '';
-	$phone   = is_user_logged_in() ? cns_wanted_phone( (string) get_user_meta( get_current_user_id(), 'billing_phone', true ) ) : '';
+	$phone   = is_user_logged_in() ? cns_wanted_verified_phone() : '';
+	$phone   = $phone ? $phone : ( is_user_logged_in() ? cns_wanted_phone( (string) get_user_meta( get_current_user_id(), 'billing_phone', true ) ) : '' );
+	$done    = in_array( $result, array( 'ok', 'mine' ), true );
 	ob_start();
 	?>
-<form class="wanted" id="wanted" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-wanted>
+<form class="wanted" id="wanted" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-wanted="<?php echo $done ? 'done' : ( 'code' === $result ? 'code' : 'new' ); ?>" data-mine="<?php echo esc_attr( cns_wanted_messages()['mine'] ); ?>">
 	<h2>نمونه‌ی مشابه رسید، خبرم کنید</h2>
 	<p>شماره‌ی موبایلتان فقط برای همین خبر نگه داشته می‌شود.</p>
 	<input type="hidden" name="action" value="cns_wanted"><input type="hidden" name="product" value="<?php echo (int) $item['pid']; ?>"><input type="hidden" name="time" value="<?php echo esc_attr( cns_wanted_stamp() ); ?>"><input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'cns_wanted' ) ); ?>">
 	<label class="cn-hp" aria-hidden="true">این خانه را خالی بگذارید<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-	<div class="wanted-row"><label><span>شماره‌ی موبایل</span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="۰۹۱۲۳۴۵۶۷۸۹" value="<?php echo esc_attr( $phone ); ?>" aria-describedby="wanted-status"></label><button class="button button-dark">خبرم کنید</button></div>
-	<p class="wanted-status<?php echo 'ok' === $result ? ' is-ok' : ''; ?>" id="wanted-status" role="status"><?php echo esc_html( $message ); ?></p>
+	<div class="wanted-row" data-wanted-phone<?php echo $done ? ' hidden' : ''; ?>><label><span>شماره‌ی موبایل</span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="۰۹۱۲۳۴۵۶۷۸۹" value="<?php echo esc_attr( $phone ); ?>" aria-describedby="wanted-status"></label><button class="button button-dark"<?php echo 'code' === $result ? ' hidden' : ''; ?>>خبرم کنید</button></div>
+	<p class="wanted-status<?php echo $done || in_array( $result, array( 'off', 'code' ), true ) ? ' is-ok' : ''; ?>" id="wanted-status" role="status"><?php echo esc_html( $message ); ?></p>
+	<div class="wanted-row" data-wanted-code<?php echo 'code' === $result ? '' : ' hidden'; ?>><label><span>کد پیامک‌شده</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-describedby="wanted-status"></label><button class="button button-dark" name="do" value="cancel">لغو درخواست</button></div>
+	<div class="wanted-links" data-wanted-links<?php echo $done ? '' : ' hidden'; ?>><button class="text-link" name="do" value="cancel" data-wanted-cancel formnovalidate>لغو درخواست</button><button class="text-link" type="button" data-wanted-other hidden>ثبت با شماره‌ی دیگر</button></div>
+	<a class="text-link wanted-ask" href="<?php echo esc_url( classicnav_ask_url( $item, 'cancel' ) ); ?>" target="_blank" rel="noopener noreferrer" data-wanted-ask<?php echo 'contact' === $result ? '' : ' hidden'; ?>>پیام در واتس‌اپ</a>
 </form>
 	<?php
 	return trim( ob_get_clean() );

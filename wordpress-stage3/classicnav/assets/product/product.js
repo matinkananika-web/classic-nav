@@ -262,32 +262,103 @@
   }
 
   /* ---- نمونه‌ی مشابه رسید، خبرم کنید ---- */
+  // حالت فرم: new (ثبت)، done (ثبت شده)، phone (شماره برای لغو)، code (کد پیامک‌شده برای لغو). نوار پایین گوشی هم از همین پیروی می‌کند.
   const form = $('[data-wanted]');
-  form?.addEventListener('submit', async event => {
-    event.preventDefault();
-    const status = $('.wanted-status', form), button = $('button', form);
-    const send = async () => {
+  if (form) {
+    const { phone, code, product } = form.elements, status = $('.wanted-status', form);
+    const phoneRow = $('[data-wanted-phone]', form), codeRow = $('[data-wanted-code]', form), links = $('[data-wanted-links]', form), other = $('[data-wanted-other]', form), ask = $('[data-wanted-ask]', form);
+    const main = $('button', phoneRow), barButton = bar && $('[href="#wanted"]', bar), barText = bar && $('p span', bar), first = barText?.textContent;
+    // فقط شماره‌ی کالا در مرورگر می‌ماند، نه شماره‌ی موبایل؛ تا با برگشتن به صفحه دوباره همان درخواست ثبت نشود.
+    const key = 'cn-wanted', kept = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+    const keep = on => { const all = kept(); if (on) all[product.value] = 1; else delete all[product.value]; try { localStorage.setItem(key, JSON.stringify(all)); } catch {} };
+    let state = '';
+    const show = (next, message = '', good = true) => {
+      state = next;
+      const done = state === 'done';
+      phoneRow.hidden = done || state === 'code';
+      phone.disabled = done;
+      codeRow.hidden = code.disabled = state !== 'code';
+      main.textContent = state === 'phone' ? 'فرستادن کد' : 'خبرم کنید';
+      links.hidden = !done && state !== 'code' && state !== 'phone';
+      $('[data-wanted-cancel]', form).hidden = !done;
+      other.hidden = false;
+      other.textContent = done ? 'ثبت با شماره‌ی دیگر' : 'برگشت';
+      ask.hidden = true;
+      status.textContent = message;
+      status.classList.toggle('is-ok', good);
+      if (barButton) {
+        barButton.textContent = state === 'new' ? 'خبرم کنید' : 'ثبت شد';
+        barButton.classList.toggle('is-done', state !== 'new');
+        barText.textContent = state === 'new' ? first : 'خبرتان می‌کنیم';
+      }
+    };
+    const post = async extra => {
       const body = new URLSearchParams(new FormData(form));
       body.set('json', '1');
+      body.set('phone', phone.value);
+      Object.entries(extra).forEach(([name, value]) => body.set(name, value));
       const response = await fetch(form.getAttribute('action'), { method: 'POST', credentials: 'same-origin', body });
       if (!response.ok) throw Error();
       return response.json();
     };
-    button.disabled = true;
-    status.classList.remove('is-ok');
-    status.textContent = '';
-    try {
-      let result = await send();
-      if (result.nonce) { // صفحه مدت زیادی باز مانده بود؛ یک بار با مهر تازه.
-        form.elements.nonce.value = result.nonce;
-        form.elements.time.value = result.time;
-        result = await send();
+    const send = async extra => {
+      const buttons = form.querySelectorAll('button');
+      buttons.forEach(button => { button.disabled = true; });
+      try {
+        let result = await post(extra);
+        if (result.nonce) { // صفحه مدت زیادی باز مانده بود؛ یک بار با مهر تازه.
+          form.elements.nonce.value = result.nonce;
+          form.elements.time.value = result.time;
+          result = await post(extra);
+        }
+        return result;
+      } catch { return { state: 'lost', message: 'پاسخ فروشگاه دریافت نشد. دوباره تلاش کنید.' }; } finally { buttons.forEach(button => { button.disabled = false; }); }
+    };
+    const say = result => { status.textContent = result.message; status.classList.remove('is-ok'); };
+    const cancel = async extra => {
+      status.textContent = '';
+      const result = await send({ do: 'cancel', ...extra });
+      if (result.state === 'off' || result.state === 'none') {
+        keep(false);
+        show('new', result.message);
+      } else if (result.state === 'code') {
+        show('code', result.message);
+        code.value = '';
+        code.focus({ preventScroll: true });
+      } else if (result.state === 'phone' && state === 'done') {
+        show('phone', 'شماره‌ای را که با آن ثبت کردید بنویسید تا کد لغو به همان پیامک شود.');
+        phone.focus({ preventScroll: true });
+      } else {
+        say(result);
+        ask.hidden = result.state !== 'contact';
+        (state === 'code' ? code : phone).focus({ preventScroll: true });
       }
-      status.textContent = result.message;
-      status.classList.toggle('is-ok', result.ok);
-      if (result.ok) $('.wanted-row', form).hidden = true;
-      else form.elements.phone.focus();
-    } catch { status.textContent = 'پاسخ فروشگاه دریافت نشد. دوباره تلاش کنید.'; }
-    button.disabled = false;
-  });
+    };
+    form.noValidate = true; // پیام خطا را خود فروشگاه به فارسی می‌دهد.
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (state === 'done') return;
+      if (state === 'phone') return cancel({ code: '' });
+      if (state === 'code') return code.value.trim() ? cancel({}) : code.focus();
+      status.textContent = '';
+      const result = await send({ do: '' });
+      if (result.ok) {
+        keep(true);
+        show('done', result.message);
+      } else {
+        say(result);
+        phone.focus();
+      }
+    });
+    $('[data-wanted-cancel]', form).addEventListener('click', event => { event.preventDefault(); cancel({ code: '' }); });
+    other.addEventListener('click', () => {
+      if (state !== 'done') return show('done', form.dataset.mine);
+      phone.value = '';
+      show('new');
+      phone.focus({ preventScroll: true });
+    });
+    const now = form.dataset.wanted;
+    if (now === 'done' || (now === 'new' && kept()[product.value])) show('done', status.textContent || form.dataset.mine);
+    else show(now === 'code' ? 'code' : 'new', status.textContent, status.classList.contains('is-ok'));
+  }
 })();

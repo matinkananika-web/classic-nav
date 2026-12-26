@@ -249,13 +249,16 @@ function classicnav_home_loupe( array $s, callable $t ): void {
 	<?php
 }
 
-/** ۵. ویترین منتخب: منتخب ما، تک‌نسخه‌ها و (اگر در پیشخوان روشن باشد) تازه‌ها. */
+/** ۵. ویترین منتخب: منتخب ما، تک‌نسخه‌ها (یا آنچه تنها یک عدد مانده) و (اگر در پیشخوان روشن باشد) تازه‌ها. */
 function classicnav_home_shelf( array $s, callable $t ): void {
 	$picks = array_values( array_filter( $s['products'], fn( $id ) => classicnav_item( 'pid', $id ) ) );
 	$skip  = array_unique( array_merge( classicnav_featured_ids(), $picks ) );
+	$used  = array_merge( $skip, classicnav_shown() );
+	$rare  = cns_unique_items( 4, $used );
 	$tabs  = array_filter( array(
 		'picks'  => $picks,
-		'single' => cns_single_items( 4, array_merge( $skip, classicnav_shown() ) ),
+		'single' => $rare,
+		'last'   => $rare ? array() : cns_last_items( 4, $used ), // تا مدیر تک‌نسخه‌ای انتخاب نکرده، چیزی تک‌نسخه خوانده نمی‌شود.
 		'fresh'  => empty( $s['third'] ) ? array() : classicnav_fresh( 4, true, array_unique( array_merge( classicnav_featured_ids(), classicnav_shown() ) ) ),
 	) );
 	if ( ! $tabs ) {

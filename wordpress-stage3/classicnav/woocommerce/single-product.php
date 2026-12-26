@@ -21,15 +21,16 @@ $shelf   = classicnav_item_term( $item );
 $similar = classicnav_similar_items( $product );
 $photos  = $item['photos'];
 $many    = count( $photos ) > 1;
-$state   = $item['archive'] ? ( $item['sold'] ? 'فروخته شد' : 'فروشی نیست' ) : ( $item['checkout'] ? 'موجود' : 'موجودی با استعلام' );
-$ask     = $item['price'] ? array( classicnav_ask_url( $item, 'stock' ), 'استعلام موجودی در واتس‌اپ' ) : array( classicnav_ask_url( $item, 'price' ), 'استعلام قیمت در واتس‌اپ' );
+$state   = $item['archive'] ? ( $item['sold'] ? 'فروخته شد' : 'فروشی نیست' ) : ( $item['last'] ? 'تنها یک عدد موجود' : ( $item['checkout'] ? 'موجود' : 'موجودی با استعلام' ) );
+$about   = $item['price'] ? 'stock' : 'price';
+$ask     = array( classicnav_ask_url( $item, $about ), $item['price'] ? 'استعلام موجودی در واتس‌اپ' : 'استعلام قیمت در واتس‌اپ' );
 
 // ردیف‌های شناسنامه: مشخصات پرشده‌ی همین دسته، به ترتیبی که در پیشخوان چیده شده.
 $facts = array();
 foreach ( $item['specs'] as [ , $label, $value ] ) {
 	$facts += array( $label => $value );
 }
-if ( $item['checkout'] && $item['one'] && ! $item['single'] ) {
+if ( $item['checkout'] && $item['one'] && ! $item['last'] ) {
 	$facts += array( 'سقف سفارش' => 'یک عدد از این نمونه' );
 }
 $note  = $item['photoNote'] ? $item['photoNote'] : ( 1 === count( $photos ) && $item['twoSided'] ? 'نمای کامل پشت در گالری در دسترس نیست.' : '' );
@@ -76,13 +77,14 @@ $story = $item['storyTitle'] && $item['storyText'];
 	<div class="detail-info">
 		<h1 data-detail-title><?php echo esc_html( $item['name'] ); ?></h1>
 		<?php do_action( 'woocommerce_product_meta_start' ); ?><div class="item-code"><span>کد کالا</span> <bdi dir="ltr" data-order-code><?php echo esc_html( $code ); ?></bdi> <button type="button" data-copy-code>کپی</button><span class="visually-hidden" role="status" data-code-status></span></div><?php do_action( 'woocommerce_product_meta_end' ); ?>
-		<div class="item-state<?php echo $item['checkout'] ? ' is-ready' : ( $item['archive'] ? ' is-gone' : '' ); ?>"><strong><?php echo esc_html( $state ); ?></strong><?php if ( $item['single'] ) : ?><span>تک‌نسخه، فقط همین یک عدد</span><?php endif; ?></div>
+		<div class="item-state<?php echo $item['checkout'] ? ' is-ready' : ( $item['archive'] ? ' is-gone' : '' ); ?>"><strong><?php echo esc_html( $state ); ?></strong><?php if ( $item['unique'] ) : ?><span>تک‌نسخه</span><?php endif; ?></div>
 		<?php if ( ! $item['archive'] ) : ?><div class="item-price" data-detail-price><?php echo esc_html( classicnav_price_label( $item ) ); ?></div><?php endif; ?>
 		<div class="item-buy" data-buy-area>
 		<?php if ( $item['checkout'] ) : ?>
 			<?php do_action( 'woocommerce_before_add_to_cart_form' ); do_action( 'woocommerce_before_add_to_cart_button' ); do_action( 'woocommerce_before_add_to_cart_quantity' ); echo classicnav_quantity( $item, classicnav_bag_quantity( $item['pid'] ) ); /* phpcs:ignore */ do_action( 'woocommerce_after_add_to_cart_quantity' ); ?><button class="button button-dark order-button" type="button" data-buy="<?php echo esc_attr( $item['id'] ); ?>" data-title="<?php echo esc_attr( $item['name'] ); ?>">افزودن به سبد خرید</button><?php do_action( 'woocommerce_after_add_to_cart_button' ); do_action( 'woocommerce_after_add_to_cart_form' ); ?>
 		<?php elseif ( ! $item['archive'] ) : ?>
 			<a class="button button-dark ask-button" href="<?php echo esc_url( $ask[0] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo classicnav_icon( 'whatsapp' ), esc_html( $ask[1] ); // phpcs:ignore ?></a>
+			<p class="ask-other"><a class="text-link" href="<?php echo esc_url( classicnav_ask_url( $item, $about, 'telegram' ) ); ?>" target="_blank" rel="noopener noreferrer">یا در تلگرام بپرسید</a></p>
 		<?php elseif ( $item['sold'] ) : ?>
 			<?php echo classicnav_wanted_form( $item ); // phpcs:ignore ?>
 		<?php endif; ?>
@@ -97,8 +99,8 @@ $story = $item['storyTitle'] && $item['storyText'];
 
 <?php if ( $trust ) : ?>
 <section class="cn-assure" aria-labelledby="assure-title"><h2 id="assure-title">پیش از خرید</h2>
-	<?php if ( $rules ) : ?><dl><?php foreach ( $rules as $row ) : ?><div><dt><?php echo esc_html( $row['title'] ); ?></dt><dd><?php echo esc_html( $row['text'] ); ?><?php if ( $row['url'] ) : ?> <a href="<?php echo esc_url( $row['url'] ); ?>"><?php echo esc_html( $row['link'] ); ?></a><?php endif; ?></dd></div><?php endforeach; ?></dl><?php endif; ?>
-	<?php foreach ( $talk as $key => $row ) : ?><div class="ask-row"><p><strong><?php echo esc_html( $row['title'] ); ?></strong><span><?php echo esc_html( $row['text'] ); ?></span></p><a href="<?php echo esc_url( classicnav_ask_url( $item, 'photos' === $key ? 'photos' : 'question' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php echo classicnav_icon( 'whatsapp' ); // phpcs:ignore ?><?php echo 'photos' === $key ? 'درخواست عکس' : 'واتس‌اپ'; ?></a><?php if ( 'consult' === $key ) : ?><a href="<?php echo esc_url( classicnav_telegram_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php echo classicnav_icon( 'telegram' ); // phpcs:ignore ?>تلگرام</a><?php endif; ?></div><?php endforeach; ?>
+	<?php if ( $rules ) : ?><dl><?php foreach ( $rules as $row ) : ?><div><dt><?php echo esc_html( $row['title'] ); ?><?php if ( $row['draft'] ) : ?> <small>پیش‌نویس، فقط شما می‌بینید</small><?php endif; ?></dt><dd><?php echo esc_html( $row['text'] ); ?><?php if ( $row['url'] ) : ?> <a href="<?php echo esc_url( $row['url'] ); ?>"><?php echo esc_html( $row['link'] ); ?></a><?php endif; ?></dd></div><?php endforeach; ?></dl><?php endif; ?>
+	<?php foreach ( $talk as $key => $row ) : $about = 'photos' === $key ? 'photos' : 'question'; ?><div class="ask-row"><p><strong><?php echo esc_html( $row['title'] ); ?></strong><span><?php echo esc_html( $row['text'] ); ?></span></p><?php foreach ( array( 'whatsapp' => 'واتس‌اپ', 'telegram' => 'تلگرام' ) as $app => $label ) : ?><a href="<?php echo esc_url( classicnav_ask_url( $item, $about, $app ) ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( $row['title'] . ' در ' . $label ); ?>"><?php echo classicnav_icon( $app ), esc_html( $label ); // phpcs:ignore ?></a><?php endforeach; ?></div><?php endforeach; ?>
 </section>
 <?php endif; ?>
 
@@ -115,7 +117,7 @@ $story = $item['storyTitle'] && $item['storyText'];
 <?php if ( $similar ) : ?><section class="cn-similar" aria-labelledby="similar-title"><h2 id="similar-title"><?php echo $item['archive'] ? 'نمونه‌های مشابه در ویترین' : 'کالاهای مشابه'; ?></h2><div class="product-grid"><?php foreach ( $similar as $one ) { echo classicnav_card( $one ); } // phpcs:ignore ?></div></section><?php endif; ?>
 <?php do_action( 'woocommerce_after_single_product_summary' ); do_action( 'woocommerce_after_single_product' ); do_action( 'woocommerce_after_main_content' ); ?>
 <?php if ( ! $item['archive'] || $item['sold'] ) : ?>
-<div class="cn-buybar" data-buybar inert><p><?php if ( $item['archive'] ) : ?><strong>فروخته شد</strong><?php else : ?><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong><?php endif; ?><span><?php echo esc_html( $item['archive'] ? 'نمونه‌ی مشابه رسید؟' : ( $item['single'] ? 'تک‌نسخه' : $state ) ); ?></span></p><?php if ( $item['checkout'] ) : ?><button class="button button-dark" type="button" data-buy="<?php echo esc_attr( $item['id'] ); ?>" data-title="<?php echo esc_attr( $item['name'] ); ?>">افزودن به سبد خرید</button><?php elseif ( $item['sold'] ) : ?><a class="button button-dark" href="#wanted">خبرم کنید</a><?php else : ?><a class="button button-dark" href="<?php echo esc_url( $ask[0] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo classicnav_icon( 'whatsapp' ); // phpcs:ignore ?>استعلام</a><?php endif; ?></div>
+<div class="cn-buybar" data-buybar inert><p><?php if ( $item['archive'] ) : ?><strong>فروخته شد</strong><?php else : ?><strong><?php echo esc_html( classicnav_price_label( $item ) ); ?></strong><?php endif; ?><span><?php echo esc_html( $item['archive'] ? 'نمونه‌ی مشابه رسید؟' : $state ); ?></span></p><?php if ( $item['checkout'] ) : ?><button class="button button-dark" type="button" data-buy="<?php echo esc_attr( $item['id'] ); ?>" data-title="<?php echo esc_attr( $item['name'] ); ?>">افزودن به سبد خرید</button><?php elseif ( $item['sold'] ) : ?><a class="button button-dark" href="#wanted">خبرم کنید</a><?php else : ?><a class="button button-dark" href="<?php echo esc_url( $ask[0] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo classicnav_icon( 'whatsapp' ); // phpcs:ignore ?>استعلام</a><?php endif; ?></div>
 <?php endif; ?>
 <?php if ( $photos ) : ?>
 <dialog class="photo-viewer" id="photo-viewer" aria-label="<?php echo esc_attr( 'نمای بزرگ عکس‌های ' . $item['name'] ); ?>">

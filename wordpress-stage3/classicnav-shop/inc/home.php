@@ -49,11 +49,12 @@ function cns_home_types(): array {
 			'from'    => array( 'time', 'نمایش از' ),
 			'to'      => array( 'time', 'نمایش تا' ),
 		) ),
-		'shelf'       => array( 'ویترین منتخب', 'فهرست‌های کنار هم. «تک‌نسخه‌ها» خودکار است: کالای خریدنی که موجودی‌اش دقیقاً یک عدد است. فهرست خالی دیده نمی‌شود.', array(
+		'shelf'       => array( 'ویترین منتخب', 'فهرست‌های کنار هم. «تک‌نسخه‌ها» کالاهایی‌اند که خودتان در صفحه‌ی کالا تیک «تک‌نسخه» زده‌اید. تا هیچ کالایی این تیک را ندارد، جایش کالاهایی می‌آید که تعداد تأییدشده‌شان دقیقاً یک عدد است، با نام خودش. فهرست خالی دیده نمی‌شود.', array(
 			'title'    => array( 'text', 'عنوان', 'ویترین منتخب' ),
 			'products' => array( 'product', 'منتخب ما (به همین ترتیب)', 8 ),
 			'picks'    => array( 'text', 'نام فهرست اول', 'منتخب ما' ),
-			'single'   => array( 'text', 'نام فهرست دوم', 'تک‌نسخه‌ها' ),
+			'single'   => array( 'text', 'نام فهرست دوم، وقتی کالای تک‌نسخه دارید', 'تک‌نسخه‌ها' ),
+			'last'     => array( 'text', 'نام فهرست دوم، وقتی هنوز تک‌نسخه‌ای انتخاب نشده', 'تنها یک عدد موجود' ),
 			'third'    => array( 'check', 'فهرست سوم (تازه‌ها) هم دیده شود' ),
 			'fresh'    => array( 'text', 'نام فهرست سوم', 'تازه‌ها' ),
 		) ),
@@ -374,16 +375,26 @@ function cns_museum_url(): string {
 
 /* ---- فهرست‌های خودکار ---- */
 
-/** کالای خریدنی که دقیقاً یک عدد از آن هست. تا تعداد تأیید نشده باشد، کالا «تک‌نسخه» معرفی نمی‌شود. @return int[] */
-function cns_single_items( int $count, array $skip = array() ): array {
+/** کالاهای خریدنی که مدیر خودش «تک‌نسخه» کرده است. @return int[] */
+function cns_unique_items( int $count, array $skip = array() ): array {
+	return cns_shelf_items( $count, $skip, CNS_UNIQUE, '' );
+}
+
+/** کالاهای خریدنی که تعدادشان تأیید شده و دقیقاً یک عدد مانده است. @return int[] */
+function cns_last_items( int $count, array $skip = array() ): array {
+	return cns_shelf_items( $count, $skip, cns_trial() ? '' : CNS_STOCK_CONFIRMED, ' AND l.stock_quantity = 1' );
+}
+
+/** کالاهای خریدنی، عکس‌دار و قیمت‌دار که مشخصه‌ی $flag آن‌ها «بله» است؛ گران‌ترین اول. @return int[] */
+function cns_shelf_items( int $count, array $skip, string $flag, string $also ): array {
 	global $wpdb;
 	cns_index_flush();
-	$skip    = implode( ',', array_map( 'intval', array_merge( array( 0 ), $skip ) ) );
-	$counted = cns_trial() ? '' : $wpdb->prepare( " AND EXISTS (SELECT 1 FROM $wpdb->postmeta c WHERE c.post_id = p.ID AND c.meta_key = %s AND c.meta_value = 'yes')", CNS_STOCK_CONFIRMED );
+	$skip = implode( ',', array_map( 'intval', array_merge( array( 0 ), $skip ) ) );
+	$flag = $flag ? $wpdb->prepare( " AND EXISTS (SELECT 1 FROM $wpdb->postmeta c WHERE c.post_id = p.ID AND c.meta_key = %s AND c.meta_value = 'yes')", $flag ) : '';
 	// phpcs:disable WordPress.DB -- نام جدول‌ها و عددها از خود کد می‌آیند.
 	return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
 		'SELECT i.product_id FROM ' . cns_index_table( 'items' ) . " i JOIN $wpdb->posts p ON p.ID = i.product_id AND p.post_status = 'publish' JOIN {$wpdb->prefix}wc_product_meta_lookup l ON l.product_id = i.product_id JOIN $wpdb->postmeta s ON s.post_id = p.ID AND s.meta_key = %s AND s.meta_value = %s
-		WHERE i.archive = 0 AND i.photo = 1 AND i.price IS NOT NULL AND l.stock_quantity = 1 AND i.product_id NOT IN ($skip)$counted ORDER BY i.price DESC, i.product_id DESC LIMIT %d",
+		WHERE i.archive = 0 AND i.photo = 1 AND i.price IS NOT NULL AND i.product_id NOT IN ($skip)$also$flag ORDER BY i.price DESC, i.product_id DESC LIMIT %d",
 		CNS_STATUS, CNS_BUYABLE, $count
 	) ) );
 	// phpcs:enable

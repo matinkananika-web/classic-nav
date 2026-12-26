@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '2.7.0' );
+define( 'CLASSICNAV_VERSION', '2.8.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';

@@ -35,6 +35,11 @@ add_action( 'woocommerce_product_options_general_product_data', function () {
 		'description' => 'فقط «موجود و قابل خرید» به سبد می‌رود. بعد از فروش آخرین عدد، خودکار «فروخته‌شده» می‌شود و صفحه و قصه‌اش می‌ماند.',
 		'desc_tip'    => true,
 	) );
+	woocommerce_wp_checkbox( array(
+		'id'          => CNS_UNIQUE,
+		'label'       => 'تک‌نسخه',
+		'description' => 'نمونه‌ی دیگری از این قطعه شناخته‌شده نیست. به تعداد موجودی ربطی ندارد و سایت هیچ‌وقت خودش آن را روشن نمی‌کند.',
+	) );
 	foreach ( cns_product_fields() as $key => [ $label, $help ] ) {
 		woocommerce_wp_text_input( array(
 			'id'          => $key,
@@ -80,6 +85,11 @@ add_action( 'woocommerce_admin_process_product_object', function ( WC_Product $p
 		}
 	}
 	$product->update_meta_data( CNS_STOCK_CONFIRMED, isset( $_POST[ CNS_STOCK_CONFIRMED ] ) ? 'yes' : 'no' );
+	if ( isset( $_POST[ CNS_UNIQUE ] ) ) {
+		$product->update_meta_data( CNS_UNIQUE, 'yes' );
+	} else {
+		$product->delete_meta_data( CNS_UNIQUE );
+	}
 
 	$wanted = sanitize_key( wp_unslash( $_POST[ CNS_STATUS ] ) );
 	cns_set_status( $product, $wanted );
@@ -104,6 +114,18 @@ add_action( 'admin_notices', function () {
 		printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( $note ) );
 	}
 } );
+
+/** رونوشت یک کالا تک‌نسخه نیست، مگر آنکه مدیر دوباره انتخابش کند. */
+add_filter( 'woocommerce_duplicate_product_exclude_meta', fn( $keys ) => array_merge( (array) $keys, array( CNS_UNIQUE ) ) );
+
+function cns_is_unique( WC_Product $product ): bool {
+	return 'yes' === $product->get_meta( CNS_UNIQUE );
+}
+
+/** تعداد را مدیر شمرده و دقیقاً یک عدد مانده است. */
+function cns_is_last_one( WC_Product $product ): bool {
+	return $product->managing_stock() && 1 === (int) $product->get_stock_quantity() && 'yes' === $product->get_meta( CNS_STOCK_CONFIRMED );
+}
 
 /** جای «رو | پشت | لبه» نوشتن، کنار هر عکس نام خودش را می‌نویسید. بدون جاوااسکریپت همان خانه‌ی متنی می‌ماند. */
 function cns_photo_label_script(): void {

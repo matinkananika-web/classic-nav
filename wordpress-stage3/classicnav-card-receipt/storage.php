@@ -51,6 +51,9 @@ function cncr_find_private(): string {
 /** پوشه‌ی خصوصی رسیدها، یا '' اگر جای امنی نیست. */
 function cncr_dir(): string {
 	$saved = get_option( 'cncr_dir', '' );
+	if ( $saved && ! is_dir( $saved . '/receipts' ) && ! @mkdir( $saved . '/receipts', 0700, true ) ) { // phpcs:ignore
+		$saved = ''; // سایت از پشتیبان روی هاست دیگری برگشته و نشانی پوشه‌ی هاست قبلی اینجا معنا ندارد؛ جای تازه پیدا می‌شود.
+	}
 	$base  = defined( 'CNCR_PRIVATE_DIR' ) ? untrailingslashit( wp_normalize_path( CNCR_PRIVATE_DIR ) ) : ( $saved ? $saved : cncr_find_private() );
 	if ( '' === $base || cncr_is_public( $base ) ) {
 		return '';

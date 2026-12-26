@@ -48,6 +48,7 @@ function cncr_dump_db( string $file ): bool {
 	$tables = $wpdb->get_col( $wpdb->prepare( "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME LIKE %s", $wpdb->esc_like( $wpdb->prefix ) . '%' ) );
 	$wpdb->query( 'SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ' );
 	$wpdb->query( 'START TRANSACTION WITH CONSISTENT SNAPSHOT' ); // همه‌ی جدول‌ها از یک لحظه
+	$link = $wpdb->get_var( 'SELECT CONNECTION_ID()' );
 	foreach ( $tables as $t ) {
 		$create = $wpdb->get_row( "SHOW CREATE TABLE `$t`", ARRAY_N );
 		$ok     = $ok && $create && false !== fwrite( $out, "DROP TABLE IF EXISTS `$t`;\n{$create[1]};\n" );
@@ -64,6 +65,8 @@ function cncr_dump_db( string $file ): bool {
 			}
 		} while ( 500 === count( $rows ) );
 	}
+	// اگر وسط کار ارتباط قطع و دوباره وصل شده باشد، جدول‌ها دیگر از یک لحظه نیستند؛ چنین پشتیبانی پذیرفته نمی‌شود.
+	$ok = $ok && $link && $wpdb->get_var( 'SELECT CONNECTION_ID()' ) === $link;
 	$wpdb->query( 'COMMIT' );
 	$ok = $ok && $tables && false !== fwrite( $out, "SET FOREIGN_KEY_CHECKS=1;\n-- end\n" );
 	return fclose( $out ) && $ok;
@@ -318,7 +321,7 @@ function cncr_backup_section(): void {
 		return '<form method="post" action="' . esc_url( $post ) . '" style="display:inline"><input type="hidden" name="action" value="' . $action . '">' . wp_nonce_field( $action, '_wpnonce', true, false ) . $inside . '</form>';
 	};
 	// phpcs:disable WordPress.Security.EscapeOutput -- تکه‌ها بالاتر امن شده‌اند.
-	echo '<h2>پشتیبان رمزگذاری‌شده</h2><p>همه‌ی رسیدها و کل پایگاه داده (سفارش‌ها، مشتری‌ها، گزارش‌ها و تنظیمات) در یک فایل ZIP با رمز AES-256. فایل بیرون از بخش عمومی سایت می‌ماند. یک نسخه هم دانلود و جای دیگری نگه دارید.</p>';
+	echo '<h2>پشتیبان رمزگذاری‌شده</h2><p>همه‌ی رسیدها و کل پایگاه داده (سفارش‌ها، مشتری‌ها، گزارش‌ها و تنظیمات) در یک فایل ZIP با رمز AES-256. فایل بیرون از بخش عمومی سایت می‌ماند. یک نسخه هم دانلود و جای دیگری نگه دارید.</p><p>عکس کالاها، قالب، افزونه‌ها و فایل <code dir="ltr">wp-config.php</code> در این فایل نیستند. برای برگرداندن کل سایت، پشتیبان فایل‌های هاست (سی‌پنل) هم لازم است.</p>';
 	if ( $why ) {
 		echo '<p><strong>' . esc_html( $why ) . '</strong></p>';
 		return;

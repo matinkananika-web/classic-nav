@@ -4,6 +4,8 @@
  *
  * فقط شماره‌ی موبایل و قطعه ثبت می‌شود و مدیر در «محصولات › درخواست نمونه‌ی مشابه» می‌بیند. هیچ پیامکی خودکار فرستاده نمی‌شود؛
  * مدیر خودش تماس می‌گیرد و درخواست را می‌بندد یا پاک می‌کند.
+ *
+ * لغو فقط با صاحب شماره است: یا با حسابی وارد شده که همین شماره در آن تأیید شده، یا کدی را می‌نویسد که به همان شماره پیامک شده است.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -61,7 +63,30 @@ function cns_wanted_messages(): array {
 		'expired' => 'صفحه مدتی باز مانده بود. دوباره دکمه را بزنید.',
 		'many'    => 'درخواست‌ها زیاد شد. کمی بعد دوباره امتحان کنید.',
 		'gone'    => 'این قطعه هنوز فروخته نشده است. صفحه را تازه کنید.',
+		'mine'    => 'درخواست شما برای این قطعه ثبت است. نمونه‌ی مشابهی برسد، خبر می‌دهیم.',
+		'code'    => 'برای اطمینان از اینکه شماره مال شماست، کدی پیامک شد. کد را بنویسید تا درخواست لغو شود.',
+		'off'     => 'درخواست لغو شد و شماره‌تان پاک شد.',
+		'none'    => 'با این شماره درخواست بازی برای این قطعه نیست.',
+		'contact' => 'لغو با کد هنوز فعال نیست. وارد حساب خود شوید یا در واتس‌اپ پیام بدهید.',
 	);
+}
+
+/** شماره‌ی تأییدشده‌ی حسابی که وارد شده است، مثل 0912…؛ وگرنه خالی. شماره‌ی صورت‌حساب تأییدشده نیست و حساب نمی‌شود. */
+function cns_wanted_verified_phone(): string {
+	return is_user_logged_in() && function_exists( 'cnl_phone_of' ) ? cns_wanted_phone( cnl_phone_of( get_current_user_id() ) ) : '';
+}
+
+/** آیا صاحب این حساب برای این قطعه درخواست باز دارد؟ */
+function cns_wanted_is_mine( int $product_id ): bool {
+	global $wpdb;
+	$phone = cns_wanted_verified_phone();
+	return $phone && $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . cns_wanted_table() . ' WHERE product_id = %d AND phone = %s AND done = 0', $product_id, $phone ) ); // phpcs:ignore WordPress.DB
+}
+
+/** فرم از همین سایت و همین حالا آمده است؟ */
+function cns_wanted_fresh( string $nonce, string $stamp ): bool {
+	$time = (int) strstr( $stamp, '.', true );
+	return wp_verify_nonce( $nonce, 'cns_wanted' ) && hash_equals( cns_wanted_stamp( $time ), $stamp ) && time() - $time >= 2;
 }
 
 function cns_wanted_save( array $in ): string {
@@ -70,9 +95,7 @@ function cns_wanted_save( array $in ): string {
 	if ( '' !== $text( 'website' ) ) {
 		return 'ok'; // خانه‌ی پنهان پر شده؛ ربات است و چیزی ثبت نمی‌شود.
 	}
-	$stamp = $text( 'time' );
-	$time  = (int) strstr( $stamp, '.', true );
-	if ( ! wp_verify_nonce( $text( 'nonce' ), 'cns_wanted' ) || ! hash_equals( cns_wanted_stamp( $time ), $stamp ) || time() - $time < 2 ) {
+	if ( ! cns_wanted_fresh( $text( 'nonce' ), $text( 'time' ) ) ) {
 		return 'expired';
 	}
 	$product = wc_get_product( absint( $text( 'product' ) ) );
@@ -93,13 +116,50 @@ function cns_wanted_save( array $in ): string {
 	return $wpdb->last_error ? 'many' : 'ok';
 }
 
+/**
+ * لغو درخواست. بدون کد و بدون حساب تأییدشده فقط کد می‌فرستد و نمی‌گوید این شماره درخواستی دارد یا نه.
+ *
+ * @return string|WP_Error نتیجه، یا خطای کد با پیام خودش
+ */
+function cns_wanted_cancel( array $in ) {
+	global $wpdb;
+	$text = fn( $key ) => isset( $in[ $key ] ) && is_string( $in[ $key ] ) ? sanitize_text_field( $in[ $key ] ) : '';
+	if ( ! cns_wanted_fresh( $text( 'nonce' ), $text( 'time' ) ) ) {
+		return 'expired';
+	}
+	$own   = cns_wanted_verified_phone();
+	$phone = '' === $text( 'phone' ) && $own ? $own : cns_wanted_phone( $text( 'phone' ) );
+	if ( '' === $phone ) {
+		return 'phone';
+	}
+	if ( $phone !== $own ) {
+		if ( ! function_exists( 'cnl_use_code' ) || ! cnl_phone_ready() ) {
+			return 'contact';
+		}
+		$code = preg_replace( '/\D/', '', cns_en_digits( $text( 'code' ) ) );
+		$done = '' === $code ? cnl_issue_code( 'wanted', 'phone', cnl_phone( $phone ) ) : cnl_use_code( 'wanted', 'phone', cnl_phone( $phone ), $code );
+		if ( is_wp_error( $done ) || '' === $code ) {
+			return is_wp_error( $done ) ? $done : 'code';
+		}
+	}
+	// ردیف «خبر داده‌شده» هم پاک می‌شود تا شماره جایی نماند.
+	return $wpdb->delete( cns_wanted_table(), array( 'product_id' => absint( $text( 'product' ) ), 'phone' => $phone ) ) ? 'off' : 'none'; // phpcs:ignore WordPress.DB
+}
+
 function cns_wanted_post(): void {
-	$result = cns_wanted_save( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification -- همان‌جا بررسی می‌شود.
+	// phpcs:disable WordPress.Security.NonceVerification -- داخل هر دو تابع بررسی می‌شود.
+	$in     = wp_unslash( $_POST );
+	$cancel = 'cancel' === ( $in['do'] ?? '' );
+	$result = $cancel ? cns_wanted_cancel( $in ) : cns_wanted_save( $in );
+	$error  = is_wp_error( $result ) ? $result->get_error_message() : '';
+	$result = $error ? 'code' : $result;
+	// phpcs:enable
 	if ( isset( $_POST['json'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		nocache_headers();
 		wp_send_json( array(
-			'ok'      => 'ok' === $result,
-			'message' => cns_wanted_messages()[ $result ],
+			'ok'      => ! $error && in_array( $result, $cancel ? array( 'off', 'none', 'code' ) : array( 'ok' ), true ),
+			'state'   => $error ? 'error' : $result,
+			'message' => $error ? $error : cns_wanted_messages()[ $result ],
 		) + ( 'expired' === $result ? array( 'nonce' => wp_create_nonce( 'cns_wanted' ), 'time' => cns_wanted_stamp( time() - 2 ) ) : array() ) );
 	}
 	$back = wp_get_referer();

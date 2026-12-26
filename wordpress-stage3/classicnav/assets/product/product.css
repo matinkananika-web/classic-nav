@@ -79,6 +79,11 @@
 .wanted-status:empty{display:none}
 .wanted .wanted-status{margin-top:10px;color:#7a1f1f}
 .wanted .wanted-status.is-ok{color:#33613a}
+.wanted-links{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:4px}
+.wanted .text-link{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-size:15px;cursor:pointer}
+.item-buy .ask-other{margin:6px 0 0;text-align:center}
+.ask-other .text-link{display:inline-flex;align-items:center;min-height:44px;font-size:15px}
+.cn-assure dt small{margin-inline-start:8px;color:#7a5a1c;font-size:13px;font-weight:600}
 
 /* ---- پیش از خرید ---- */
 .cn-assure{padding:clamp(24px,3.2vw,44px);border-radius:var(--radius);background:var(--ivory)}
@@ -126,6 +131,7 @@
   .cn-buybar p span{color:var(--muted);font-size:13px}
   .cn-buybar .button{flex:none;gap:8px;min-height:48px;padding-inline:22px;font-size:15px;white-space:nowrap}
   .cn-buybar svg{width:19px;height:19px}
+  .cn-buybar .button.is-done{background:#e8efe8;color:#33613a}
   body:has(.cn-buybar){padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   body:has(.cn-buybar.is-on) #bagMessage{bottom:calc(76px + env(safe-area-inset-bottom))}
   /* هنگام نوشتن، صفحه‌کلید باز است و نوار جا نمی‌گیرد. */

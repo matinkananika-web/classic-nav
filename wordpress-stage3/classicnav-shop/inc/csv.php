@@ -20,6 +20,7 @@ function cns_csv_columns(): array {
 		'stock_quantity'            => array( 'موجودی', 'تعداد. برای قطعه‌ی تکی ۱.', '۱' ),
 		'meta:_cn_stock_confirmed'  => array( 'تعداد را شمرده‌ام', 'بله یا نه. تا «بله» نباشد کالا آنلاین فروخته نمی‌شود.', 'بله' ),
 		'meta:_cn_status'           => array( 'وضعیت فروش', 'قابل خرید، استعلام، یا فروخته‌شده. خالی یعنی استعلام.', 'قابل خرید' ),
+		'meta:_cn_unique'           => array( 'تک‌نسخه', 'بله یا نه. فقط اگر نمونه‌ی دیگری شناخته‌شده نیست؛ به تعداد موجودی ربطی ندارد. خالی یعنی نه.', '' ),
 		'published'                 => array( 'منتشر شود', 'بله یا نه. «نه» یعنی پیش‌نویس بماند. خالی یعنی بله.', 'نه' ),
 		'short_description'         => array( 'توضیح کوتاه', 'یک یا دو جمله، زیر نام کالا.', 'یک جمله درباره‌ی همین قطعه.' ),
 		'images'                    => array( 'عکس‌ها', 'نام فایل‌هایی که قبلاً در «رسانه» گذاشته‌اید، با ویرگول انگلیسی. اولی عکس اصلی است.', 'coin-101-front.jpg, coin-101-back.jpg' ),
@@ -308,6 +309,7 @@ function cns_csv_value( string $key, string $value ): array {
 			return preg_match( '/^\d+$/', $number ) ? array( $number, '' ) : array( '', '«' . $value . '» عدد نیست.' );
 		case 'published':
 		case 'meta:_cn_stock_confirmed':
+		case 'meta:_cn_unique':
 			$yes = in_array( $word, array( 'بله', 'بلی', 'yes', '1', 'true' ), true );
 			if ( ! $yes && ! in_array( $word, array( 'نه', 'خیر', 'no', '0', '-1', 'false' ), true ) ) {
 				return array( '', 'فقط «بله» یا «نه» بنویسید.' );

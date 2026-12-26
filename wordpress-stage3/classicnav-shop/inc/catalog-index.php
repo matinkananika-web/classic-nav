@@ -50,6 +50,7 @@ function cns_index_restart(): void {
 	$GLOBALS['wpdb']->query( 'UPDATE ' . cns_index_table( 'items' ) . ' SET version = 0' ); // phpcs:ignore WordPress.DB
 	update_option( 'cns_index_behind', 1 );
 	cns_index_moved();
+	cns_index_background();
 }
 // شاید وقتی افزونه خاموش بوده کالایی عوض شده باشد.
 register_activation_hook( CNS_FILE, function () {
@@ -216,6 +217,7 @@ function cns_index_category_changed( $term_id ): void {
 	if ( $in ) {
 		$wpdb->query( 'UPDATE ' . cns_index_table( 'items' ) . " SET version = 0 WHERE product_id IN (SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id IN (" . implode( ',', $in ) . '))' ); // phpcs:ignore WordPress.DB
 		update_option( 'cns_index_behind', 1 );
+		cns_index_background();
 	}
 	cns_index_moved();
 }
@@ -223,18 +225,123 @@ add_action( 'edited_product_cat', 'cns_index_category_changed', 50 );
 add_action( 'delete_product_cat', 'cns_index_moved', 50, 0 );
 add_action( 'created_product_cat', 'cns_index_moved', 50, 0 );
 
+/* ---- ساختن نمایه بیرون از بازدید مشتری ---- */
+
 /**
- * کالاهای جامانده را تا سقف زمان داده‌شده می‌نویسد. در نصب اول و بعد از به‌روزرسانی، کار بین چند درخواست پخش می‌شود
- * تا هیچ‌کدام از حافظه و زمان هاست بیشتر نخواهد. true یعنی چیزی جا نمانده است.
+ * نمایه را در پس‌زمینه می‌سازد: سایت یک درخواست به خودش می‌فرستد و منتظر پاسخ نمی‌ماند. هر درخواست چند ثانیه کار می‌کند و
+ * بعدی را راه می‌اندازد. اگر هاست این درخواست را ببندد، زمان‌بند وردپرس و صفحه‌های پیشخوان (cns_index_notice) همان کار را می‌کنند.
  */
-function cns_index_catch_up( float $seconds ): bool {
+function cns_index_background(): void {
+	static $queued = false;
+	if ( ! $queued ) {
+		$queued = true;
+		add_action( 'shutdown', fn() => cns_index_kick(), 20 ); // بعد از نوشته شدن همه‌ی تغییرهای همین درخواست.
+	}
+}
+
+function cns_index_kick( bool $always = false ): void {
+	if ( ! $always && ! get_option( 'cns_index_behind' ) ) {
+		return;
+	}
+	// پاسخ اول به بیننده می‌رسد، بعد درخواست پس‌زمینه فرستاده می‌شود.
+	foreach ( array( 'fastcgi_finish_request', 'litespeed_finish_request' ) as $finish ) {
+		function_exists( $finish ) && $finish();
+	}
+	wp_next_scheduled( 'cns_index_continue' ) || wp_schedule_single_event( time() + 30, 'cns_index_continue' );
+	$key = get_option( 'cns_index_key' );
+	if ( ! $key ) {
+		$key = wp_generate_password( 32, false );
+		update_option( 'cns_index_key', $key, false );
+	}
+	wp_remote_post( admin_url( 'admin-ajax.php' ), array(
+		'timeout'   => 1,
+		'blocking'  => false,
+		'sslverify' => false, // درخواست سایت به خودش است و داده‌ای جز همین کلید ندارد.
+		'body'      => array( 'action' => 'cns_index_run', 'key' => $key ),
+	) );
+}
+
+function cns_index_run(): void {
+	$admin = check_ajax_referer( 'cns_index_run', 'nonce', false ) && current_user_can( 'edit_products' );
+	if ( ! $admin && ! hash_equals( (string) get_option( 'cns_index_key', '' ), (string) wp_unslash( $_POST['key'] ?? '' ) ) || ! $admin && empty( $_POST['key'] ) ) { // phpcs:ignore WordPress.Security
+		wp_die( '', 403 );
+	}
+	ignore_user_abort( true );
+	nocache_headers();
+	$done = cns_index_catch_up( $admin ? 3 : 8, $admin ? 0 : 4 );
+	$left = $done ? 0 : cns_index_left();
+	$admin || false !== $done || cns_index_background(); // اگر درخواست دیگری مشغول همین کار است، این یکی کنار می‌رود.
+	wp_send_json_success( array( 'left' => $left ) );
+}
+add_action( 'wp_ajax_cns_index_run', 'cns_index_run' );
+add_action( 'wp_ajax_nopriv_cns_index_run', 'cns_index_run' );
+
+// با به‌روزرسانی همین افزونه، کد تازه همان لحظه یک بار اجرا می‌شود؛ پیش از آنکه مشتری یا مدیر صفحه‌ای باز کند.
+add_action( 'upgrader_process_complete', function ( $upgrader, $what ) {
+	if ( 'plugin' === ( $what['type'] ?? '' ) ) {
+		add_action( 'shutdown', fn() => cns_index_kick( true ), 20 );
+	}
+}, 10, 2 );
+
+/** چند کالا هنوز در نمایه نیست یا ردیفش مال نسخه‌ی قبل است؟ */
+function cns_index_left( bool $missing = false ): int {
+	global $wpdb;
+	$items = cns_index_table( 'items' );
+	// phpcs:ignore WordPress.DB
+	return (int) $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->posts p LEFT JOIN $items i ON i.product_id = p.ID WHERE p.post_type = 'product' AND p.post_status = 'publish' AND (i.product_id IS NULL" . ( $missing ? ')' : $wpdb->prepare( ' OR i.version <> %d)', CNS_INDEX_VERSION ) ) );
+}
+
+/**
+ * مشتری وسط ساخته شدن نمایه رسیده است. ردیف نسخه‌ی قبل هنوز درست کار می‌کند، پس منتظر نمی‌ماند.
+ * فقط اگر نمایه هنوز خالی است (نصب اول)، چند کالای اول همان لحظه نوشته می‌شوند تا ویترین خالی دیده نشود.
+ */
+function cns_index_visit(): void {
+	static $done = false;
+	if ( $done || ! get_option( 'cns_index_behind' ) || wp_doing_cron() || doing_action( 'wp_ajax_nopriv_cns_index_run' ) ) {
+		return;
+	}
+	$done = true;
+	$idle = (int) get_option( 'cns_index_beat' ) < time() - MINUTE_IN_SECONDS;
+	if ( ! $GLOBALS['wpdb']->get_var( 'SELECT 1 FROM ' . cns_index_table( 'items' ) . ' LIMIT 1' ) ) { // phpcs:ignore WordPress.DB
+		cns_index_catch_up( 0 );
+	}
+	// اگر کار پس‌زمینه یک دقیقه است که تکان نخورده، دوباره راه انداخته می‌شود؛ حداکثر یک بار در دقیقه.
+	if ( $idle ) {
+		update_option( 'cns_index_beat', time() );
+		cns_index_background();
+	}
+}
+
+/** تا نمایه کامل نشده، هر صفحه‌ی باز پیشخوان هم آن را جلو می‌برد؛ حتی اگر هاست کار پس‌زمینه را بسته باشد. */
+add_action( 'admin_notices', 'cns_index_notice' );
+function cns_index_notice(): void {
+	if ( ! get_option( 'cns_index_behind' ) || ! current_user_can( 'edit_products' ) ) {
+		return;
+	}
+	$left = cns_index_left();
+	if ( ! $left ) {
+		cns_index_catch_up( 1 );
+		return;
+	}
+	printf(
+		'<div class="notice notice-info" id="cns-index"><p>فهرست جست‌وجو و فیلتر کالاها در پس‌زمینه ساخته می‌شود. <strong>%s کالا مانده است.</strong> سایت در همین مدت کار می‌کند؛ تا پایان کار این صفحه را نبندید.</p></div><script>(async()=>{const box=document.querySelector("#cns-index strong"),body=new URLSearchParams({action:"cns_index_run",nonce:"%s"});for(let i=0;i<2000;i++){try{const r=await (await fetch(ajaxurl,{method:"POST",body})).json();if(!r.data.left){box.parentNode.textContent="فهرست جست‌وجو و فیلتر کالاها کامل شد.";return}box.textContent=r.data.left.toLocaleString("fa")+" کالا مانده است."}catch(e){}await new Promise(r=>setTimeout(r,1500))}})()</script>',
+		esc_html( cns_fa_digits( $left ) ),
+		esc_js( wp_create_nonce( 'cns_index_run' ) )
+	);
+}
+
+/**
+ * کالاهای جامانده را تا سقف زمان داده‌شده می‌نویسد؛ دست‌کم یک دسته‌ی ۵۰تایی. فقط از کار پس‌زمینه، زمان‌بند و پیشخوان صدا زده
+ * می‌شود. true یعنی چیزی جا نمانده، false یعنی هنوز مانده و null یعنی درخواست دیگری مشغول همین کار است.
+ */
+function cns_index_catch_up( float $seconds, int $wait = 0 ): ?bool {
 	global $wpdb;
 	if ( ! get_option( 'cns_index_behind' ) ) {
 		return true;
 	}
 	$lock = $wpdb->prefix . 'cns_index_all';
-	if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
-		return false;
+	if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $lock, $wait ) ) ) {
+		return null;
 	}
 	$items = cns_index_table( 'items' );
 	$end   = microtime( true ) + $seconds;
@@ -244,6 +351,7 @@ function cns_index_catch_up( float $seconds ): bool {
 		if ( $ids ) {
 			cns_index_write( array_map( 'intval', $ids ) );
 			cns_forget_products( $ids );
+			update_option( 'cns_index_beat', time() );
 		}
 	} while ( $ids && microtime( true ) < $end );
 	if ( ! $ids ) {
@@ -358,7 +466,7 @@ function cns_find( array $args ): array {
 	global $wpdb;
 	$a = $args + array( 'term' => 0, 'tt' => array(), 'search' => '', 'specs' => array(), 'min' => null, 'max' => null, 'archive' => 0, 'photo' => false, 'story' => false, 'priced' => false, 'sort' => 'featured', 'per_page' => 24, 'page' => 1, 'span' => 1, 'count' => true );
 	cns_index_flush();
-	cns_index_catch_up( 5 );
+	cns_index_visit();
 
 	$orders = array(
 		'featured' => 'p.menu_order, i.product_id',
@@ -411,7 +519,7 @@ function cns_category_counts(): array {
 	global $wpdb;
 	static $now = null;
 	cns_index_flush();
-	cns_index_catch_up( 5 );
+	cns_index_visit();
 	$rev = (string) get_option( 'cns_index_rev', '' );
 	if ( $now && $now['rev'] === $rev ) {
 		return $now['counts'];

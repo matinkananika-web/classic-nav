@@ -76,8 +76,8 @@ function classicnav_whatsapp_url( $text = '' ) {
 	return 'https://wa.me/' . classicnav_phone() . ( $text ? '?text=' . rawurlencode( $text ) : '' );
 }
 
-function classicnav_telegram_url() {
-	return 'https://t.me/' . rawurlencode( ltrim( trim( (string) get_theme_mod( 'classicnav_telegram', 'classicnav' ) ), '@' ) );
+function classicnav_telegram_url( $text = '' ) {
+	return 'https://t.me/' . rawurlencode( ltrim( trim( (string) get_theme_mod( 'classicnav_telegram', 'classicnav' ) ), '@' ) ) . ( $text ? '?text=' . rawurlencode( $text ) : '' );
 }
 
 function classicnav_instagram_url() {
