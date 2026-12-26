@@ -319,7 +319,7 @@ add_action( 'cns_deadlines_tick', fn() => update_option( 'cns_last_cron', time()
 add_action( 'admin_notices', function () {
 	$last = (int) get_option( 'cns_last_cron', 0 );
 	if ( $last && time() - $last > 3 * HOUR_IN_SECONDS && current_user_can( 'manage_options' ) ) {
-		echo '<div class="notice notice-warning"><p>' . esc_html( 'زمان‌بند سایت از ' . human_time_diff( $last ) . ' پیش اجرا نشده است. لغو خودکار با بازدید سایت انجام می‌شود، ولی یادآوری مهلت‌ها عقب می‌افتد. در DirectAdmin یک Cron Job بسازید؛ روشش در راهنمای نصب است.' ) . '</p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html( 'زمان‌بند سایت از ' . cns_span( time() - $last ) . ' پیش اجرا نشده است. لغو خودکار با بازدید سایت انجام می‌شود، ولی یادآوری مهلت‌ها عقب می‌افتد. در DirectAdmin یک Cron Job بسازید؛ روشش در راهنمای نصب است.' ) . '</p></div>';
 	}
 } );
 
@@ -345,7 +345,7 @@ function cns_due_cell( $column, $order ): void {
 	$order = 'cns_due' === $column ? wc_get_order( $order ) : null;
 	$due   = $order ? cns_due( $order ) : 0;
 	if ( $due ) {
-		echo $due < time() ? '<strong style="color:#b32d2e">گذشته، بررسی کنید</strong>' : esc_html( human_time_diff( time(), $due ) . ' مانده' );
+		echo $due < time() ? '<strong style="color:#b32d2e">گذشته، بررسی کنید</strong>' : esc_html( cns_span( $due - time() ) . ' مانده' );
 	}
 }
 add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'cns_due_cell', 10, 2 );

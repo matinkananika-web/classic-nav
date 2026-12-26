@@ -67,6 +67,17 @@ add_action( 'woocommerce_checkout_create_order', function ( WC_Order $order ) {
 	$order->update_meta_data( '_cns_ship_cost', cns_options()['ship_cost'] );
 }, 11 );
 
+/** همان نام و هزینه در جدول حساب مشتری و ایمیل‌ها. */
+add_filter( 'woocommerce_get_order_item_totals', function ( $rows, $order ) {
+	if ( isset( $rows['shipping'] ) && $order instanceof WC_Order ) {
+		[ $name, $text, $cost ] = cns_order_shipping( $order );
+		if ( '' !== $name && $cost <= 0 ) {
+			$rows['shipping']['value'] = esc_html( $name . ( '' !== $text ? '، ' . $text : '' ) );
+		}
+	}
+	return $rows;
+}, 10, 2 );
+
 /** اطلاعات مرسوله برای خریدار، یا null. [carrier, code, url, time] */
 function cns_parcel( WC_Order $order ): ?array {
 	$code = trim( (string) $order->get_meta( '_cn_tracking' ) );

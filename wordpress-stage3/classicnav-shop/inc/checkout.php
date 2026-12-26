@@ -156,3 +156,15 @@ function cns_order_address( WC_Order $order ): string {
 	$city  = $order->get_shipping_city();
 	return implode( '، ', array_filter( array( $state === $city ? '' : $state, $city, $order->get_shipping_address_1(), $order->get_shipping_address_2() ) ) );
 }
+
+/** چند پیام ووکامرس که در مسیر خرید دیده می‌شوند، اگر بسته‌ی زبان فارسی نصب نباشد. */
+add_filter( 'gettext_woocommerce', function ( $out, $text ) {
+	return $out !== $text ? $out : ( array(
+		'Sorry, your session has expired.' => 'این صفحه مدت زیادی باز مانده است. صفحه را تازه کنید و دوباره ادامه دهید.',
+		'Not enough units of %s are available in stock to fulfil this order.' => '«%s» همین حالا برای خریدار دیگری کنار گذاشته شد. اگر پرداختش کامل نشود، دوباره موجود می‌شود.',
+		'Sorry, we do not have enough "%1$s" in stock to fulfill your order (%2$s available). We apologize for any inconvenience caused.' => 'از «%1$s» فقط %2$s عدد موجود است. تعداد را در سبد کمتر کنید.',
+		'An item which is no longer available was removed from your cart.' => 'یکی از کالاها دیگر در فروشگاه نیست و از سبد برداشته شد.',
+		'Return to shop'                   => 'بازگشت به ویترین',
+		'We were unable to process your order, please try again.' => 'سفارش ثبت نشد. دوباره تلاش کنید.',
+	)[ $text ] ?? $out );
+}, 10, 2 );

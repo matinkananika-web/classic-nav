@@ -161,7 +161,7 @@ add_action( 'woocommerce_pre_payment_complete', function ( $order_id, $transacti
 	if ( $order->get_total() > 0 && ( ! $method || in_array( $method, array( 'cncr', 'bacs', 'cheque', 'cod' ), true ) ) ) {
 		return;
 	}
-	$reason = $order->get_total() > 0 ? "درگاه $method" . ( $transaction ? '، کد پیگیری ' . sanitize_text_field( $transaction ) : '' ) : 'سفارش بدون مبلغ';
+	$reason = $order->get_total() > 0 ? 'درگاه ' . ( $order->get_payment_method_title() ? $order->get_payment_method_title() : $method ) . ( $transaction ? '، کد پیگیری ' . sanitize_text_field( $transaction ) : '' ) : 'سفارش بدون مبلغ';
 	cns_paid_write( $order, 'gateway', $reason );
 	cns_money_log( 'payment_gateway', $order, $reason );
 }, 10, 2 );
@@ -344,7 +344,7 @@ cns_order_box( 'cns-payment', 'پرداخت', function ( WC_Order $order ) {
 	$paid = $order->has_status( wc_get_is_paid_statuses() );
 	if ( $p ) {
 		$who = $p['by'] ? get_userdata( $p['by'] ) : null;
-		printf( '<p><strong>پرداخت تأیید شده است.</strong><br>%s<br>%s<br>دلیل: %s</p>', esc_html( wp_date( 'Y-m-d H:i', $p['time'] ) ), esc_html( $who ? $who->display_name : ( 'gateway' === $p['how'] ? 'درگاه پرداخت' : 'سیستم' ) ), esc_html( $p['reason'] ) );
+		printf( '<p><strong>پرداخت تأیید شده است.</strong><br>%s<br>%s<br>دلیل: %s</p>', esc_html( cns_jalali( (int) $p['time'] ) ), esc_html( $who ? $who->display_name : ( 'gateway' === $p['how'] ? 'درگاه پرداخت' : 'سیستم' ) ), esc_html( $p['reason'] ) );
 	} else {
 		echo '<p>' . esc_html( $paid ? 'پرداخت این سفارش پیش از این نسخه تأیید شده است.' : 'پرداخت تأیید نشده است.' ) . '</p>';
 	}

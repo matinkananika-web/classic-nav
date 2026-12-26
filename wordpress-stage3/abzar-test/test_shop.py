@@ -13,6 +13,7 @@ def paynow(o): return php(f'$r=cns_confirm_payment(wc_get_order({o}),"آزمون
 def to(o,s):
     if s=='refunded': php(f'wc_create_refund(["order_id"=>{o},"amount"=>wc_get_order({o})->get_remaining_refund_amount(),"reason"=>"آزمون بازپرداخت"]);'); return
     if s in PAID+['cn-returned'] and st(o) not in PAID: paynow(o)
+    if s=='completed': php(f'cns_deliver(wc_get_order({o}),"staff","آزمون: رسید پست");'); return
     if s!='processing': php(f'wc_get_order({o})->update_status("{s}");')
 def age(o,h): php(f'$o=wc_get_order({o});$o->update_meta_data("_cns_since",time()-{h}*3600);$o->save();')
 def tick(): php('do_action("cns_deadlines_tick");')
@@ -39,7 +40,7 @@ def statuses():
     ok('پرداخت‌شده حساب می‌شود',php(f'$o=wc_get_order({o});$o->set_status("cn-ready");echo $o->is_paid()?1:0;')=='1')
     to(o,'cn-returned'); ok('مرجوع: خودکار برنمی‌گردد',state('COIN-REZA')[1]==0); php(f'do_action("woocommerce_order_action_cns_restock",wc_get_order({o}));'); ok('برگرداندن دستی به موجودی',state('COIN-REZA')[:2]==['buyable',1],state('COIN-REZA'))
     to(o,'refunded'); ok('بازپرداخت',st(o)=='refunded')
-    n=notes(o); [ok('پیامک آزمایشی: '+x,f'«{x}»' in n) for x in ['ثبت سفارش','تأیید موجودی','دریافت رسید','تأیید پرداخت','ارسال سفارش','بازپرداخت وجه']]
+    n=notes(o); [ok('پیامک آزمایشی: '+x,f'«{x}»' in n) for x in ['دریافت رسید','تأیید پرداخت','ارسال سفارش، وقتی کد رهگیری هنوز ثبت نشده','بازپرداخت وجه']]
     a=mk('COIN-AHMAD'); to(a,'cancelled'); b=mk('COIN-AHMAD','09120000002'); to(a,'cn-stock'); ok('سفارش لغوشده وقتی کالا فروخته شده زنده نمی‌شود',st(a)=='cancelled' and state('COIN-AHMAD')[1]==0,(st(a),state('COIN-AHMAD')))
     to(b,'cancelled'); to(a,'cn-stock'); ok('وقتی کالا هست زنده می‌شود',st(a)=='cn-stock' and state('COIN-AHMAD')[1]==0)
     ok('یادداشت پیامک لغو','«لغو سفارش»' in notes(b))
@@ -63,8 +64,8 @@ def limits():
     ok('۴ سفارش هم‌زمان یک شماره: فقط ۲ تا',r.count('success')==2,r)
     r=[b(ks[i],f'0913000000{i}')['result'] for i in (8,9)]; ok('سقف ۵ سفارش باز از یک اینترنت',r==['success','failure'],r)
     fresh(); opt(open_ip=0)
-    for i in range(2): o=mk(ks[i],'09125555555'); to(o,'cn-pay'); to(o,'cancelled')
-    r=b(ks[3],'09125555555'); ok('دو سفارش رهاشده → تماس بگیرید',r['result']=='failure' and 'تماس' in r['messages'],r)
+    for i in range(3): o=mk(ks[i],'09125555555'); to(o,'cn-pay'); to(o,'cancelled')
+    r=b(ks[3],'09125555555'); ok('سه سفارش رهاشده → تماس بگیرید',r['result']=='failure' and 'تماس' in r['messages'],r)
     for i in range(3): o=mk(ks[i],'09126666666'); to(o,'cancelled')
     ok('لغو پیش از تأیید موجودی به حساب مشتری نیست',b(ks[3],'09126666666')['result']=='success')
 def storeapi():

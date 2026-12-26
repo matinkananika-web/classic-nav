@@ -88,7 +88,7 @@ def gaps():
 def unique():
     c=lambda v: json.loads(wp('echo json_encode(cns_csv_value("meta:_cn_unique","'+v+'"));'))[0]; ok('CSV: ستون «تک‌نسخه» بله و نه',(c('بله'),c('نه'))==('yes','no') and 'تک‌نسخه' in wp('echo cns_csv_sample(cns_category_by_key("coin"));'))
     save(COIN,'$p->update_meta_data("_cn_unique","yes");'); d=wp(f'include_once WC_ABSPATH."includes/admin/class-wc-admin-duplicate-product.php";$d=(new WC_Admin_Duplicate_Product())->product_duplicate(wc_get_product({COIN}));echo cns_is_unique($d)?"y":"n";'); ok('رونوشت کالا، خودبه‌خود تک‌نسخه نمی‌شود',d=='n',d)
-    a=staff(); t=a.get(f'{B}/wp-admin/post.php?post={COIN}&action=edit').text; ok('تیک «تک‌نسخه» در فرم کالا، جدا از «تعداد تأیید شده»','id="_cn_unique"' in t and 'id="_cn_stock_confirmed"' in t and re.search(r'id="_cn_unique"[^>]*checked',t))
+    a=staff(); t=a.get(f'{B}/wp-admin/post.php?post={COIN}&action=edit').text; ok('تیک «تک‌نسخه» در فرم کالا، و دیگر تیک «موجودی تأیید شده» نیست','id="_cn_unique"' in t and 'id="_cn_stock_confirmed"' not in t and re.search(r'id="_cn_unique"[^>]*checked',t))
     save(COIN,'$p->set_stock_quantity(1);$p->update_meta_data("_cn_unique","");$p->update_meta_data("_cn_stock_confirmed","yes");'); wp(f'$w=$GLOBALS["wpdb"];for($q=5;$q>0;$q--)wc_update_product_stock(wc_get_product({COIN}),$q);'); ok('رسیدن موجودی به یک، تیک «تک‌نسخه» را روشن نمی‌کند',wp(f'$p=wc_get_product({COIN});echo $p->get_stock_quantity(),cns_is_unique($p)?"y":"n",cns_is_last_one($p)?"y":"n";')=='1ny' and 'تک‌نسخه' not in main(get(COIN)) and 'تنها یک عدد موجود' in main(get(COIN)))
 
 def similar():

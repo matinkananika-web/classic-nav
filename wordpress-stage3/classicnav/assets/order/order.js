@@ -193,22 +193,6 @@
     form.addEventListener('input', keep);
     form.addEventListener('change', keep);
 
-    // نشانی‌های ذخیره‌شده
-    const book = $('[data-book]', form);
-    if (book) {
-      book.hidden = false;
-      const fill = radio => {
-        const a = JSON.parse(radio.dataset.address || '{}');
-        const set = (name, text) => { field(name).value = text || ''; clear(name); };
-        other.checked = !!a.to_first;
-        for (const [name, key] of [['cns_to_first', 'to_first'], ['cns_to_last', 'to_last'], ['cns_to_phone', 'to_phone'], ['billing_state', 'state'], ['billing_city', 'city'], ['billing_address_1', 'address'], ['billing_plaque', 'plaque'], ['billing_unit', 'unit'], ['billing_postcode', 'postcode']]) set(name, a[key]);
-        stateInput.value = stateName();
-        showOther(); keep(); refresh();
-      };
-      book.addEventListener('change', event => fill(event.target));
-      const first = $('input[data-address]', book);
-      if (first && !value('billing_address_1')) { first.checked = true; fill(first); }
-    }
     stateInput.value = stateName();
     showOther();
 
@@ -246,6 +230,23 @@
       const bad = Object.keys(rules).filter(name => !check(name));
       if (bad[0]) shown(bad[0]).focus();
       return !bad.length;
+    }
+
+    // نشانی‌های ذخیره‌شده
+    const book = $('[data-book]', form);
+    if (book) {
+      book.hidden = false;
+      const fill = radio => {
+        const a = JSON.parse(radio.dataset.address || '{}');
+        const set = (name, text) => { field(name).value = text || ''; clear(name); };
+        other.checked = !!a.to_first;
+        for (const [name, key] of [['cns_to_first', 'to_first'], ['cns_to_last', 'to_last'], ['cns_to_phone', 'to_phone'], ['billing_state', 'state'], ['billing_city', 'city'], ['billing_address_1', 'address'], ['billing_plaque', 'plaque'], ['billing_unit', 'unit'], ['billing_postcode', 'postcode']]) set(name, a[key]);
+        stateInput.value = stateName();
+        showOther(); keep(); refresh();
+      };
+      book.addEventListener('change', event => fill(event.target));
+      const first = $('input[data-address]', book);
+      if (first && !value('billing_address_1')) { first.checked = true; fill(first); }
     }
 
     /* رفتن میان دو بخش، با کار کردن دکمه‌ی «عقب» مرورگر */
@@ -320,7 +321,8 @@
           wrong.forEach(li => mark(li.dataset.id, li.textContent.trim()));
           shown(wrong[0].dataset.id).focus();
         } else {
-          warn(/[آ-ی]/.test(text) ? text : 'پاسخ فروشگاه دریافت نشد. اینترنت را بررسی کنید و دوباره دکمه را بزنید؛ سفارش دوباره‌ای ساخته نمی‌شود.');
+          const lost = Object.assign(document.createElement('i'), { innerHTML: window.wc_checkout_params?.i18n_checkout_error || '' }).textContent.replace(/\s+/g, ' ').trim(); // همان پیام عمومی ووکامرس وقتی جوابی نرسیده
+          warn(/[آ-ی]/.test(text) && !(lost && text.includes(lost)) ? text : 'پاسخ فروشگاه دریافت نشد. اینترنت را بررسی کنید و دوباره دکمه را بزنید؛ سفارش دوباره‌ای ساخته نمی‌شود.');
           $('#warn')?.scrollIntoView({ block: 'center' });
         }
       });
@@ -362,7 +364,8 @@
     const two = n => fa(n).padStart(2, '۰');
     (function tick() {
       const s = Math.max(0, Math.round((end - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-      left.textContent = h ? `${fa(h)} ساعت و ${fa(m)} دقیقه` : `${two(m)}:${two(s % 60)}`;
+      left.textContent = h ? `${fa(h)} ساعت${m ? ` و ${fa(m)} دقیقه` : ''}` : `${two(m)}:${two(s % 60)}`;
+      clock.classList.toggle('is-long', h > 0);
       clock.classList.toggle('is-near', s < 300);
       if (s) { setTimeout(tick, h ? 20000 : 1000 - (Date.now() % 1000 || 1)); return; }
       left.textContent = 'تمام شد';
@@ -428,7 +431,7 @@
       request.onload = () => { const to = request.responseURL.split('#')[0]; if (request.status < 400 && /[?&]cncr=/.test(to)) location.replace(to + (/cncr=ok/.test(to) ? '' : '#receipt')); else failed(); };
       request.onerror = request.ontimeout = failed;
       request.timeout = 90000;
-      request.open('POST', receipt.action);
+      request.open('POST', receipt.getAttribute('action')); // خانه‌ای به نام action در همین فرم هست و receipt.action را می‌پوشاند.
       request.send(data);
     });
   }

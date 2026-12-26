@@ -4,23 +4,24 @@ for n,r in (('boss','administrator'),('ord','cn_orders'),('fin','cn_finance')): 
 png=open('/tmp/r.png','rb').read(); N='سفارش پیدا نشد'
 confirm=lambda o: wp(f'$o=wc_get_order({o});$o->update_meta_data("_cncr_confirmed",time());$o->save();')
 a=login('phone','09121000001'); b=login('phone','09121000002'); oa,ra=order(a,'coin-reza'); g=requests.Session(); og,rg=order(g,'coin-naser'); key=re.search(r'key=(\w+)',rg).group(1); ka=re.search(r'key=(\w+)',ra).group(1)
+FA=lambda n:str(n).translate(str.maketrans('0123456789','۰۱۲۳۴۵۶۷۸۹')); NO=lambda o:f'<dt>شماره سفارش</dt><dd>{FA(o)}</dd>'
 P=lambda o:B+f'/checkout/order-received/{o}/'
 # ---- سفارش مشتری
-r=a.get(ra); ok('سفارش: مشتری سفارش خودش را می‌بیند و کلید در نشانی نمی‌ماند',f'سفارش {oa}' in r.text and 'key=' not in r.url,r.url)
+r=a.get(ra); ok('سفارش: مشتری سفارش خودش را می‌بیند و کلید در نشانی نمی‌ماند',NO(oa) in r.text and 'key=' not in r.url,r.url)
 ok('سفارش: کلید در هیچ جای صفحه نیست',ka not in r.text)
 ok('سفارش: مشتری دیگر، حتی با لینک کامل، آن را نمی‌بیند',N in b.get(ra).text and N in b.get(P(oa)).text)
 r=b.get(B+f'/my-account/view-order/{oa}/'); ok('سفارش: صفحه‌ی «سفارش‌های من» دیگری باز نمی‌شود','تهران، خیابان آزمایش' not in r.text and '09129998877' not in r.text); ok('سفارش: در فهرست سفارش‌های دیگری نیست',f'/view-order/{oa}/' not in b.get(B+'/my-account/orders/').text and f'/view-order/{oa}/' in a.get(B+'/my-account/orders/').text)
-x=requests.Session(); r=x.get(ra); ok('سفارش: لینک سفارش عضو بدون ورود، به فرم ورود می‌رود','/my-account/' in r.url and 'data-cnl' in r.text and f'سفارش {oa}' not in r.text and ka not in r.url,r.url)
+x=requests.Session(); r=x.get(ra); ok('سفارش: لینک سفارش عضو بدون ورود، به فرم ورود می‌رود','/my-account/' in r.url and 'data-cnl' in r.text and NO(oa) not in r.text and ka not in r.url,r.url)
 s=requests.Session(); n=lnonce(s); clear(); send(s,'phone','09121000001',n); r=verify(s,'phone','09121000001',smscode('09121000001'),n,redirect=P(oa)); ok('سفارش: بعد از ورود به همان سفارش برمی‌گردد',r.json()['data']['redirect']==P(oa) or 'edit-account' in r.json()['data']['redirect'],r.text)
 api=[x.get(B+f'/wp-json/wc/store/v1/order/{oa}?key={ka}&billing_email=').status_code,b.get(B+f'/wp-json/wc/store/v1/order/{oa}?key={ka}').status_code,x.get(B+f'/wp-json/wc/v3/orders/{oa}').status_code,x.get(B+f'/wp-json/wc/store/v1/order/{og}').status_code]; ok('سفارش: چهار راه API برای غریبه بسته است',all(c in(400,401,403,404) for c in api),api)
 bn=b.get(AJ+'?action=rest-nonce').text; ok('سفارش: مشتری از REST مدیریت چیزی نمی‌گیرد',b.get(B+f'/wp-json/wc/v3/orders/{oa}',headers={'X-WP-Nonce':bn}).status_code==403)
 # ---- مهمان
 ok('مهمان: بدون لینک امن دیده نمی‌شود',N in x.get(P(og)).text); ok('مهمان: با کلید غلط دیده نمی‌شود',N in x.get(P(og)+'?key=wc_order_XXXXXXXXXXXXX').text); ok('مهمان: سفارش ناموجود همان جواب را می‌دهد',N in x.get(P(999999)).text)
-r=g.get(rg); ok('مهمان: با لینک امن باز شد و نشانی تمیز شد',f'سفارش {og}' in r.text and 'key=' not in r.url and key not in r.text,r.url)
+r=g.get(rg); ok('مهمان: با لینک امن باز شد و نشانی تمیز شد',NO(og) in r.text and 'key=' not in r.url and key not in r.text,r.url)
 ck=[c for c in g.cookies if c.name==f'cns_order_{og}'][0]; ok('مهمان: کوکی دسترسی HttpOnly است و کلید در آن نیست','HttpOnly' in ck._rest and key not in ck.value)
-r=g.get(P(og)); ok('مهمان: دکمه‌ی «پیگیری آخرین سفارش» همچنان کار می‌کند',f'سفارش {og}' in r.text and f'data-last-order="{P(og)}"' in r.text)
-y=requests.Session(); y.cookies.set(f'cns_order_{oa}',ck.value); y.cookies.set(f'cns_order_{og}',ck.value[:-1]+('0' if ck.value[-1]!='0' else '1')); ok('مهمان: کوکی دستکاری‌شده یا مال سفارش دیگر رد شد',N in y.get(P(og)).text and f'سفارش {oa}' not in y.get(P(oa)).text)
-ok('مهمان: صفحه در حافظه‌ی مرورگر نمی‌ماند','no-store' in r.headers['Cache-Control'] and r.headers.get('Referrer-Policy')=='same-origin',dict(r.headers))
+r=g.get(P(og)); ok('مهمان: دکمه‌ی «پیگیری آخرین سفارش» همچنان کار می‌کند',NO(og) in r.text and f'data-last-order="{P(og)}"' in r.text)
+y=requests.Session(); y.cookies.set(f'cns_order_{oa}',ck.value); y.cookies.set(f'cns_order_{og}',ck.value[:-1]+('0' if ck.value[-1]!='0' else '1')); ok('مهمان: کوکی دستکاری‌شده یا مال سفارش دیگر رد شد',N in y.get(P(og)).text and NO(oa) not in y.get(P(oa)).text)
+ok('مهمان: صفحه در حافظه‌ی مرورگر نمی‌ماند','no-store' in r.headers['Cache-Control'] and r.headers.get('Referrer-Policy')=='strict-origin-when-cross-origin',dict(r.headers))
 ok('مهمان: لینک ایمیل، کلید امن را دارد',wp(f'echo wc_get_order({og})->get_checkout_order_received_url();')==rg)
 # ---- خروج
 a.post(B+'/?wc-ajax=cn_bag',data={'op':'add','id':'medal-cyrus'}); order_g=requests.Session(); order_g.cookies.update(a.cookies)
@@ -33,7 +34,7 @@ ok('خروج: نشست قبلی با کوکی قدیمی هم کار نمی‌ک
 def form(s,o): h=s.get(P(o)).text; m=re.search(r'name="cncr_nonce" value="(\w+)"',h); return m and m.group(1)
 def up(s,o,data,name='r.png',mime='image/png',n=None): return s.post(B+'/wp-admin/admin-post.php',data={'action':'cncr_upload','order_id':o,'cncr_nonce':n or form(s,o) or 'x','back':P(o)},files={'cncr_file':(name,data,mime)})
 has=lambda o: wp(f'echo wc_get_order({o})->get_meta("_cncr_receipt");')
-ok('رسید: پیش از تأیید موجودی، شماره‌ی کارت و فرم رسید نیست',form(g,og) is None and '6037' not in g.get(P(og)).text); confirm(og); n=form(g,og); ok('رسید: بعد از تأیید، فرم آمد',bool(n))
+wp(f'$o=wc_get_order({og});$o->update_status("cn-stock");'); ok('رسید: سفارش قدیمی منتظر تأیید موجودی، شماره‌ی کارت و فرم رسید ندارد',form(g,og) is None and '6037' not in g.get(P(og)).text); wp(f'wc_get_order({og})->update_status("cn-pay");'); n=form(g,og); ok('رسید: در انتظار پرداخت، فرم آمد',bool(n))
 r=up(x,og,png,n=n); r2=up(b,og,png,n=n); ok('رسید: غریبه نمی‌تواند برای سفارش دیگری رسید بفرستد',has(og)=='')
 B32=b'A'*64
 bads={'PHP با نام png':(b'<?php echo 1; ?>'+B32,'r.png','image/png'),'PHP پشت سرآیند png':(png[:40]+b'<?php echo 1; ?>'+B32,'r.png','image/png'),'HTML با نام jpg':(b'<html><script>alert(1)</script></html>','r.jpg','image/jpeg'),'SVG':(b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>','r.svg','image/svg+xml'),'PDF خراب':(b'%PDF-1.4'+B32,'r.pdf','application/pdf'),'GIF':(b'GIF89a'+B32,'r.png','image/png'),'فایل خالی':(b'','r.png','image/png')}

@@ -53,6 +53,8 @@ add_filter( 'woocommerce_order_details_status', function ( $text, $order ) {
 }, 10, 2 );
 add_filter( 'woocommerce_order_item_quantity_html', fn( $html ) => classicnav_in_account() ? classicnav_fa_digits( $html ) : $html );
 add_filter( 'woocommerce_order_get_formatted_billing_address', fn( $address ) => classicnav_in_account() ? classicnav_fa_digits( $address ) : $address );
+add_filter( 'woocommerce_order_get_formatted_shipping_address', fn( $address ) => classicnav_in_account() ? classicnav_fa_digits( $address ) : $address );
+add_filter( 'woocommerce_order_get_shipping_phone', fn( $phone ) => classicnav_in_account() && did_action( 'woocommerce_order_details_after_order_table' ) ? classicnav_fa_digits( $phone ) : $phone, 99 );
 // شماره‌ی تماس گیرنده فقط هنگام نوشته شدن در همین کادر با رقم فارسی می‌آید؛ خود سفارش عوض نمی‌شود.
 add_action( 'woocommerce_after_order_details', fn() => classicnav_in_account() && add_filter( 'woocommerce_order_get_billing_phone', 'classicnav_fa_digits', 99 ), 99 );
 add_action( 'woocommerce_order_details_after_customer_address', fn() => remove_filter( 'woocommerce_order_get_billing_phone', 'classicnav_fa_digits', 99 ), 1 );
@@ -83,6 +85,12 @@ add_filter( 'gettext_woocommerce', function ( $translated, $text ) {
 		'Order details'              => 'جزئیات سفارش',
 		'Order updates'              => 'پیام‌های این سفارش',
 		'Billing address'            => 'گیرنده',
+		'Shipping address'           => 'تحویل‌گیرنده و نشانی',
+		'Addresses'                  => 'آدرس‌ها',
+		'Add %s'                     => 'افزودن %s',
+		'Edit %s'                    => 'ویرایش %s',
+		'You have not set up this type of address yet.' => 'هنوز ثبت نشده است.',
+		'The following addresses will be used on the checkout page by default.' => 'این نشانی‌ها اگر پر باشند، در فرم سفارش از پیش نوشته می‌شوند.',
 		'N/A'                        => 'ثبت نشده',
 		'Previous'                   => 'قبلی',
 		'Next'                       => 'بعدی',

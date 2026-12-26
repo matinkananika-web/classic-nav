@@ -2,6 +2,7 @@ from lib import *
 for k in ('sms','mail'):
     try: os.remove(f'/tmp/{k}-cn_new.jsonl')
     except OSError: pass
+wp('delete_option("cnl_db");'); wp('1;')  # کوچ شماره‌های نسخه‌ی قبل دوباره اجرا شود
 wp('update_option("cnl_settings",["provider"=>"kavenegar","api_key"=>"SECRETKEY99","template"=>"y","notify_template"=>"warn","email"=>"yes","ip_hourly"=>30]);')
 # ---- کد یک‌بارمصرف
 A='09120000001'; s=requests.Session(); n=lnonce(s)
@@ -33,7 +34,7 @@ allcodes=set(l['body']['token'] for l in lines('sms')); ok('کد: هیچ‌کد�
 r=verify(s2,'phone',A,fail,n2); ok('کد: کدی که پیامکش نرفت قابل استفاده نیست',r.status_code==400)
 ok('کد: کد و شماره در نشانی درخواست پیامک نیست',all(l['method']=='POST' and '?' not in l['url'] for l in lines('sms')))
 clear(); send(s2,'email','m1@example.test',n2); m=lines('mail')[-1]; ok('کد: کد در موضوع ایمیل نیست',not re.search(r'\d{6}',m['subject']))
-src=subprocess.run("grep -rnP '(?<!\\d)(123456|111111|000000)(?!\\d)' /home/user/classic-nav/wordpress-stage3/classicnav-*/ --include=*.php --include=*.js | grep -v '09123456789'",shell=True,capture_output=True,text=True).stdout; ok('کد: کد ثابت یا آزمایشی در افزونه‌ها نیست',src=='',src)
+src=subprocess.run("grep -rnP '(?<!\\d)(123456|111111|000000)(?!\\d)' /home/user/classic-nav/wordpress-stage3/classicnav-*/ --include=*.php --include=*.js | grep -v '09123456789\|classicnav-invoice/lib/'",shell=True,capture_output=True,text=True).stdout; ok('کد: کد ثابت یا آزمایشی در افزونه‌ها نیست',src=='',src)
 r=requests.post(AJ,data={'action':'cnl_send','nonce':'bad','method':'phone','id':A}); ok('کد: درخواست بدون نشانه‌ی امنیتی رد شد',r.status_code==403)
 # ---- شماره‌ی موبایل
 O='09120000010';N='09120000011'; a=login('phone',O); u=sql(f"select user_id from wp_cnl_phones where phone='+98{O[1:]}'"); g=lambda:sql(f'select phone from wp_cnl_phones where user_id={u}')

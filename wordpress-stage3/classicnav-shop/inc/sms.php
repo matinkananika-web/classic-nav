@@ -84,7 +84,7 @@ function cns_date( int $time ): string {
 			return 'تا ' . $text;
 		}
 	}
-	return 'تا ' . human_time_diff( time(), $time ) . ' دیگر';
+	return 'تا ' . cns_span( $time - time() ) . ' دیگر';
 }
 
 /* ---- چه وقت؟ ---- */

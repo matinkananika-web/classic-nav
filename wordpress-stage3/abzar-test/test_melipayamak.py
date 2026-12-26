@@ -25,7 +25,7 @@ T='09121110001'; T2='09121110002'; X='09129990009'; KEYV='SECRET-KEY-77aa'
 def setup(**k): reset(); s=boss(); save(s,key=KEYV,**k); wipe(); return s
 def runas(back=4000): sql(f"update wp_actionscheduler_actions set scheduled_date_gmt=date_sub(utc_timestamp(),interval 1 minute) where hook='cns_mp_deliver' and status='pending'"); wp('ActionScheduler_QueueRunner::instance()->run();')
 def ready(o): wp(f'wp_set_current_user(1);$o=wc_get_order({o});$o->update_status("cn-pay");'); pay(o)
-def edit(s,o,status,code):
+def edit(s,o,status,code,sms=True):
     u=B+f'/wp-admin/admin.php?page=wc-orders&action=edit&id={o}'; h=s.get(u).text; f=h[h.index('<form name="order"'):]; f=f[:f.index('</form>')]; d=[]
     for m in re.finditer(r'<input\b[^>]*>',f):
         a=dict(re.findall(r'([\w-]+)="([^"]*)"',m.group(0)))
@@ -33,15 +33,15 @@ def edit(s,o,status,code):
     for m in re.finditer(r'<select\b[^>]*name="([^"]+)"[^>]*>(.*?)</select>',f,re.S):
         v=re.search(r'<option(?=[^>]*selected)[^>]*value="([^"]*)"',m.group(2))
         if m.group(1)!='order_status': d.append((m.group(1),v.group(1) if v else ''))
-    d+=[('order_status','wc-'+status),('_cn_tracking',code)]; return lambda: s.post(u,data=d).status_code
+    d+=[('order_status','wc-'+status),('_cn_tracking',code)]+([('cns_ship_sms','1')] if sms else []); return lambda: s.post(u,data=d).status_code
 
 def upgrade():
-    reset('as-installed.sql'); before=wp('echo json_encode([get_option("cns_options"),get_option("cnl_settings")]);')
+    reset('as-installed.sql'); wp('$o=get_option("cns_options");$o["sms"]["cancelled"]["text"]="متن خود مدیر {شماره}";update_option("cns_options",$o);'); before=wp('echo json_encode([get_option("cns_options"),get_option("cnl_settings")]);')
     requests.get(B+'/'); after=wp('echo json_encode([get_option("cns_options"),get_option("cnl_settings")]);')
     ok('ارتقا: تنظیمات دست نخورد',before==after,(before[:200],after[:200])); ok('ارتقا: جدول گزارش ساخته شد',sql("show tables like 'wp_cnl_sms'")=='wp_cnl_sms')
-    o,_=order(requests.Session(),'coin-reza'); ok('ارتقا: تا ملی‌پیامک وارد نشده، مثل قبل فقط یادداشت می‌شود',not out() and 'پیامک آزمایشی «ثبت سفارش»' in notes(o),notes(o))
+    o,_=order(requests.Session(),'coin-reza'); ok('ارتقا: تا ملی‌پیامک وارد نشده، مثل قبل فقط یادداشت می‌شود',not out() and 'پیامک آزمایشی «ثبت سفارش، کارت به کارت»' in notes(o),notes(o))
     s=boss(); save(s,key=KEYV); r=json.loads(wp('echo json_encode([get_option("cns_options"),cnl_mp_mode()]);')); old=json.loads(before)[0]
-    ok('ارتقا: متن‌ها و مهلت‌های قبلی با ذخیره‌ی صفحه‌ی تازه ماندند',all(r[0]['sms'][k]['text']==v['text'] for k,v in old['sms'].items()) and r[0]['hours']==old['hours'] and r[0]['trial']=='yes' and r[1]=='test',r)
+    ok('ارتقا: متن‌ها و مهلت‌های قبلی با ذخیره‌ی صفحه‌ی تازه ماندند',r[0]['sms']['cancelled']['text']=='متن خود مدیر {شماره}' and all(r[0]['hours'][k]==v for k,v in old['hours'].items()) and r[0]['trial']=='yes' and r[1]=='test',r); ok('ارتقا: هیچ پیامکی از «تأیید موجودی» حرف نمی‌زند','تأیید موجودی' not in json.dumps(r[0]['sms'],ensure_ascii=False),r)
 def panel():
     reset(); s=boss(); t=save(s,key=KEYV,**{'rows[placed][pattern]':'۲۲۱'}); raw=sql("select option_value from wp_options where option_name='cnl_settings'")
     ok('پنل: ذخیره شد و رقم فارسی پذیرفته شد','تنظیمات ذخیره شد' in t and wp('echo cns_options()["sms"]["placed"]["pattern"];')=='221'); ok('پنل: کلید در پایگاه داده رمزشده است و در صفحه نیست',KEYV not in raw and 'enc1:' in raw and KEYV not in t and wp('echo cnl_settings()["password"];')==KEYV,raw)
@@ -79,10 +79,10 @@ def otp():
 def orders():
     s=setup(); mock(sleep=3); g=requests.Session(); g.post(B+'/?wc-ajax=cn_bag',data={'op':'add','id':'coin-reza'}); n=re.search(r'name="woocommerce-process-checkout-nonce" value="(\w+)"',g.get(B+'/checkout/').text).group(1)
     t0=time.time(); r=g.post(B+'/?wc-ajax=checkout',data={**F,'billing_phone':'۰۹۱۲ ۱۱۱ ۰۰۰۱','woocommerce-process-checkout-nonce':n}).json(); dt=time.time()-t0; o=r['order_id']; k=wait(1,8); q=out()
-    ok(f'سفارش مهمان: مشتری معطل پیامک نماند ({dt:.1f} ثانیه، پنل ۳ ثانیه)',r['result']=='success' and dt<3); ok('سفارش مهمان: یک پیامک، همان لحظه، با شماره‌ی سفارش',k==1 and q[0]['body']['to']==T and q[0]['body']['bodyId']=='221' and q[0]['body']['text'].translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹','0123456789'))==str(o) and q[0]['t']-t0<4,q)
-    ok('ثبت سفارش، پرداخت حساب نشد',wp(f'$o=wc_get_order({o});echo $o->get_status(),"|",$o->get_date_paid()?1:0;')=='cn-stock|0'); time.sleep(3.2); ok('یادداشت سفارش','«ثبت سفارش» به ملی‌پیامک داده شد' in notes(o),notes(o)); runas(); wp(f'$o=wc_get_order({o});cns_sms($o,"placed");$o->update_status("failed");$o->update_status("cn-stock");'); ok('کار زمان‌دار، صدا زدن دوباره و برگشت وضعیت، پیامک دوم نفرستاد',wait(2,2)==1,len(out()))
+    ok(f'سفارش مهمان: مشتری معطل پیامک نماند ({dt:.1f} ثانیه، پنل ۳ ثانیه)',r['result']=='success' and dt<3); ok('سفارش مهمان: یک پیامک، همان لحظه، با شماره‌ی سفارش',k==1 and q[0]['body']['to']==T and q[0]['body']['bodyId']=='221' and q[0]['body']['text'].count(';')==2 and q[0]['body']['text'].split(';')[0].translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹','0123456789'))==str(o) and q[0]['t']-t0<4,q)
+    ok('ثبت سفارش، پرداخت حساب نشد',wp(f'$o=wc_get_order({o});echo $o->get_status(),"|",$o->get_date_paid()?1:0;')=='cn-pay|0'); time.sleep(3.2); ok('یادداشت سفارش','«ثبت سفارش، کارت به کارت» به ملی‌پیامک داده شد' in notes(o),notes(o)); runas(); wp(f'$o=wc_get_order({o});cns_sms($o,"placed");$o->update_status("failed");$o->update_status("cn-pay");'); ok('کار زمان‌دار، صدا زدن دوباره و برگشت وضعیت، پیامک دوم نفرستاد',wait(2,2)==1,len(out()))
     mock(); c=login('email','ozv@example.test'); wipe(); o2,_=order(c,'coin-ahmad',billing_phone=T); ok('سفارش عضو: یک پیامک',wait(1)==1 and wp(f'echo wc_get_order({o2})->get_customer_id()>0?1:0;')=='1' and out()[0]['body']['bodyId']=='221')
-    wipe(); o3,_=order(requests.Session(),'coin-naser',billing_phone=X); ok('شماره‌ی غیرآزمایشی: فقط یادداشت، بدون ارسال',wait(1,2)==0 and 'فرستاده نشد' in notes(o3) and 'به معنی تأیید پرداخت نیست' in notes(o3),notes(o3))
+    wipe(); o3,_=order(requests.Session(),'coin-naser',billing_phone=X); ok('شماره‌ی غیرآزمایشی: فقط یادداشت، بدون ارسال',wait(1,2)==0 and 'فرستاده نشد' in notes(o3) and 'مهلت واریز' in notes(o3),notes(o3))
     mock(code=2); o4,_=order(requests.Session(),'coin-thaler',billing_phone=T); wait(1); ok('اعتبار تمام: سفارش ثبت شد و خطا در یادداشت است','اعتبار پنل کافی نیست' in notes(o4) and 'دوباره امتحان می‌شود' in notes(o4),notes(o4)); mock(); wp('delete_option("cnl_mp_pause");'); runas(); ok('بعد از شارژ، خودکار یک بار فرستاده شد',[x['status'] for x in rows() if x['order']==str(o4)]==['fail','ok'],rows()); runas(); ok('و دیگر تکرار نشد',len([x for x in rows() if x['order']==str(o4)])==2)
     wipe(); mock(wperr='cURL error 28: Operation timed out'); o5,_=order(requests.Session(),'medal-coronation',billing_phone=T); wait(1); mock(); runas(); ok('جواب نامعلوم: دوباره فرستاده نمی‌شود تا تکراری نشود',len(out())==1 and rows()[-1]['status']=='unknown',(len(out()),rows()[-1]))
     wipe(); mock(code=-4); o6,_=order(requests.Session(),'medal-cyrus',billing_phone=T); wait(1); mock(); runas(); ok('پترن تأییدنشده: بی‌تلاش بیهوده',len(out())==1 and 'هنوز تأیید نشده' in notes(o6))
@@ -97,6 +97,7 @@ def ship():
     o,_=order(requests.Session(),'coin-ahmad',billing_phone=T); wait(3); ready(o); wipe(); edit(s,o,'processing',TR)(); ok('مرسوله: کد بدون «ارسال شده»، پیامک ندارد',wait(1,2)==0); edit(s,o,'cn-shipped',TR)(); ok('مرسوله: کد از قبل ثبت بود، با تغییر وضعیت یک پیامک رفت',wait(1)==1)
     o,_=order(requests.Session(),'coin-naser',billing_phone=T); wait(2); ready(o); wipe(); edit(s,o,'cn-shipped',TR)(); ok('مرسوله: کد و وضعیت در یک ذخیره، یک پیامک',wait(2,3)==1,out())
     o,_=order(requests.Session(),'coin-thaler',billing_phone=T); wait(2); ready(o); wipe(); mock(code=-4); edit(s,o,'cn-shipped',TR)(); wait(1); mock(); edit(s,o,'cn-shipped',TR)(); ok('مرسوله: بعد از خطای قطعی، ذخیره‌ی دوباره می‌فرستد',wait(2)==2 and rows()[-1]['status']=='ok',rows()[-2:])
+    o,_=order(requests.Session(),'medal-cyrus',billing_phone=T); wait(2); ready(o); wipe(); edit(s,o,'cn-shipped',TR,sms=False)(); ok('مرسوله: مدیر تیک پیامک را برداشت، پیامک نرفت',wait(1,2)==0)
     save(s,**{'rows[tracking][on]':None}); o,_=order(requests.Session(),'medal-coronation',billing_phone=T); wait(1); ready(o); wipe(); edit(s,o,'cn-shipped',TR)(); ok('مرسوله: خاموش که باشد نمی‌رود',wait(1,2)==0)
 def modes():
     s=setup(mode='live'); ok('حالت واقعی با فروشگاه آزمایشی: هنوز فقط شماره‌ی آزمایشی',wp('echo cnl_mp_mode();')=='test' and 'فعلاً فقط به شماره‌های آزمایشی' in s.get(B+'/wp-admin/'+UI).text)

@@ -67,13 +67,19 @@ function cns_desk_url( array $args = array() ): string {
 
 /** آخرین یادداشت داخلی که آدم نوشته، نه سیستم. */
 function cns_desk_note( int $order_id ): ?object {
-	foreach ( wc_get_order_notes( array( 'order_id' => $order_id, 'type' => 'internal', 'limit' => 20 ) ) as $note ) {
-		if ( 'system' !== $note->added_by && ! $note->customer_note ) {
+	foreach ( wc_get_order_notes( array( 'order_id' => $order_id, 'type' => 'internal', 'limit' => 60 ) ) as $note ) {
+		if ( ! $note->customer_note && get_comment_meta( $note->id, 'cns_staff', true ) ) {
 			return $note;
 		}
 	}
 	return null;
 }
+/** یادداشتی که خود کارمند نوشته، نه گزارش خودکار؛ از همین میز یا از کادر یادداشت‌های سفارش. */
+add_action( 'woocommerce_order_note_added', function ( $note_id ) {
+	if ( doing_action( 'admin_post_cns_desk_note' ) || doing_action( 'wp_ajax_woocommerce_add_order_note' ) ) {
+		add_comment_meta( $note_id, 'cns_staff', 1, true );
+	}
+} );
 
 function cns_desk_page(): void {
 	$groups = cns_desk_groups();
@@ -150,10 +156,10 @@ function cns_desk_row( WC_Order $order, string $group ): void {
 	<tr>
 		<td><a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>"><strong>#<?php echo esc_html( cns_fa_digits( $order->get_order_number() ) ); ?></strong> <?php echo esc_html( $order->get_formatted_billing_full_name() ); ?></a><span class="description"><?php echo esc_html( $time ); ?></span></td>
 		<td><?php echo esc_html( implode( '، ', array_slice( $items, 0, 3 ) ) . ( count( $items ) > 3 ? ' و ' . cns_fa_digits( count( $items ) - 3 ) . ' کالای دیگر' : '' ) ); ?></td>
-		<td><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?><span class="description"><?php echo esc_html( $order->get_payment_method_title() ); ?></span></td>
+		<td><?php echo esc_html( cns_fa_digits( number_format( (float) $order->get_total(), 0, '.', '٬' ) ) . ' تومان' ); ?><span class="description"><?php echo esc_html( $order->get_payment_method_title() ); ?></span></td>
 		<td>
 			<?php echo esc_html( wc_get_order_status_name( $order->get_status() ) ); ?>
-			<?php if ( $due ) : ?><span class="description<?php echo $due < time() ? ' is-late' : ''; ?>"><?php echo esc_html( $due < time() ? 'مهلت گذشته' : cns_fa_digits( human_time_diff( time(), $due ) ) . ' مانده' ); ?></span><?php endif; ?>
+			<?php if ( $due ) : ?><span class="description<?php echo $due < time() ? ' is-late' : ''; ?>"><?php echo esc_html( $due < time() ? 'مهلت گذشته' : cns_span( $due - time() ) . ' مانده' ); ?></span><?php endif; ?>
 			<?php do_action( 'cns_desk_status', $order ); ?>
 			<?php if ( $next ) : ?><a class="button button-small cns-desk-act" href="<?php echo esc_url( wp_nonce_url( admin_url( "admin-post.php?action=cns_desk_next&order_id=$id&g=$group" ), "cns_desk_$id" ) ); ?>"><?php echo esc_html( $next[1] ); ?></a>
 			<?php elseif ( 'ready' === $group || 'review' === $group ) : ?><a class="button button-small cns-desk-act" href="<?php echo esc_url( $order->get_edit_order_url() ); ?>"><?php echo 'ready' === $group ? 'ثبت ارسال' : 'بررسی'; ?></a><?php endif; ?>

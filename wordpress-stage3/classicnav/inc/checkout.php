@@ -279,13 +279,16 @@ function classicnav_order_totals( WC_Order $order ): string {
 // جدول ساده‌ی ووکامرس لازم نیست؛ کادر بالا همه‌چیز را دارد.
 remove_action( 'woocommerce_thankyou', 'woocommerce_order_details_table', 10 );
 
+add_action( 'woocommerce_view_order', fn() => remove_action( 'woocommerce_view_order', 'cncr_box', 5 ), 1 ); // کادر کارت داخل همین کادر می‌آید.
 /** «حساب من › سفارش»: همان مسیر، مرسوله و فاکتور، بالای جدول سفارش. */
 add_action( 'woocommerce_view_order', function ( $order_id ) {
 	$order = wc_get_order( $order_id );
 	if ( ! $order instanceof WC_Order || ! classicnav_shop_ready() ) {
 		return;
 	}
-	echo '<div class="cn-flow in-account">', classicnav_order_clock( $order ), classicnav_order_pay( $order ), classicnav_order_parcel( $order ), classicnav_order_path( $order ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<div class="cn-flow in-account">', classicnav_order_clock( $order ); // phpcs:ignore WordPress.Security.EscapeOutput
+	function_exists( 'cncr_box' ) && cncr_box( $order_id );
+	echo classicnav_order_pay( $order ), classicnav_order_parcel( $order ), classicnav_order_path( $order ); // phpcs:ignore WordPress.Security.EscapeOutput
 	do_action( 'cns_order_papers', $order );
 	echo '</div>';
 }, 6 );

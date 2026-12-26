@@ -106,6 +106,12 @@ function cns_step_time( WC_Order $order, string $key ): int {
 	return $found;
 }
 
+/** فاصله‌ی زمانی به فارسی، بی‌نیاز از بسته‌ی زبان: «۲۳ ساعت». */
+function cns_span( int $seconds ): string {
+	$n = max( 1, (int) round( $seconds / 60 ) );
+	return cns_fa_digits( (string) ( $n < 90 ? $n : ( $n < 48 * 60 ? round( $n / 60 ) : round( $n / 1440 ) ) ) ) . ( $n < 90 ? ' دقیقه' : ( $n < 48 * 60 ? ' ساعت' : ' روز' ) );
+}
+
 /** ۵ دی ۱۴۰۵، ساعت ۱۴:۳۰ */
 function cns_jalali( int $time, bool $clock = true ): string {
 	if ( ! $time ) {
