@@ -171,8 +171,8 @@ add_action( 'cns_index_daily', 'cns_tree_due', 20 );
  */
 function cns_tree_sync( array $ids ): void {
 	static $busy = false;
-	if ( $busy ) {
-		return;
+	if ( $busy || ! $ids || ! taxonomy_exists( 'product_cat' ) ) {
+		return; // هنگام نصب، شاید ووکامرس هنوز دسته‌ها را نساخته باشد.
 	}
 	$rules = array();
 	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'meta_key' => 'cns_key', 'meta_value' => array_keys( array_filter( cns_tree(), fn( $x ) => isset( $x[3]['era'] ) ) ), 'meta_compare' => 'IN' ) ) as $term ) {
