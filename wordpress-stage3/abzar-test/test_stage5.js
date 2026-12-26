@@ -122,9 +122,9 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await page.locator('.cn-buybar a').click(); await page.waitForTimeout(900);
     ok('نوار فروخته‌شده به فرم می‌برد', await page.evaluate(() => document.activeElement?.name === 'phone' && document.activeElement.getBoundingClientRect().top > 0 && document.activeElement.getBoundingClientRect().bottom < innerHeight));
     await page.waitForTimeout(1600);
-    await page.fill('[name=phone]', '123'); await page.locator('.wanted .button').click(); await page.locator('.wanted-status:not(:empty)').waitFor({ timeout: 8000 }).catch(() => {});
+    await page.fill('[name=phone]', '123'); await page.locator('[data-wanted-phone] button').click(); await page.locator('.wanted-status:not(:empty)').waitFor({ timeout: 8000 }).catch(() => {});
     ok('شماره‌ی غلط پیام دارد', (await page.locator('.wanted-status').textContent()).includes('درست نیست'));
-    await page.fill('[name=phone]', '۰۹۱۲۰۰۰۰۰۰۰'); await page.locator('.wanted .button').click(); await page.locator('.wanted-status.is-ok').waitFor({ timeout: 8000 }).catch(() => {});
+    await page.fill('[name=phone]', '۰۹۱۲۰۰۰۰۰۰۰'); await page.locator('[data-wanted-phone] button').click(); await page.locator('.wanted-status.is-ok').waitFor({ timeout: 8000 }).catch(() => {});
     ok('درخواست با رقم فارسی ثبت شد', await page.locator('.wanted-status.is-ok').count() === 1, await page.locator('.wanted-status').textContent());
     await page.snap('wanted');
     await page.context().close();

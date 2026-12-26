@@ -28,7 +28,7 @@ def primary():
     ok('ترتیب: گالری، نام، کد، وضعیت، قیمت، خرید، ذخیره، پیوند، مشخصات، اعتماد، قصه، مشابه',[i(x) for x in order]==sorted(i(x) for x in order) and -1 not in [i(x) for x in order],[(x,i(x)) for x in order])
     save(COIN,'$p->set_regular_price(231000000);$p->set_price(231000000);'); h=get(COIN); ok('قیمت همان لحظه از ووکامرس، در صفحه، نوار و داده‌ی گوگل',main(h).count('۲۳۱٬۰۰۰٬۰۰۰ تومان')==2 and any(x.get('offers',{}).get('price')=='2310000000' for x in ld(h)))
     from urllib.parse import unquote; links=[unquote(x) for x in re.findall(r'wa\.me/\d+\?text=([^"]+)',t)]; ok('پیام آماده‌ی واتس‌اپ: نام، کد و پیوند جدا از متن',len(links)>=2 and all('GOLD-AHMAD-DATE' in x and x.endswith(f'. {B}/?p={COIN}') for x in links),links)
-    ok('تک‌نسخه وقتی یک عدد تأییدشده است','تک‌نسخه' in t)
+    ok('تنها یک عدد موجود، وقتی یک عدد تأییدشده است','تنها یک عدد موجود' in t and 'تک‌نسخه' not in t)
     save(COIN,'$p->update_meta_data("_cn_stock_confirmed","no");'); ok('تعداد تأییدنشده: ادعای تک‌نسخه نیست','تک‌نسخه' not in main(get(COIN)))
     save(COIN,'$p->update_meta_data("_cn_stock_confirmed","yes");$p->set_sold_individually(false);$p->set_stock_quantity(3);'); t=main(get(COIN)); ok('سه عدد موجود: تک‌نسخه نیست و انتخاب تعداد هست','تک‌نسخه' not in t and 'data-max="3"' in t)
     save(COIN,'$p->set_stock_quantity(1);')
@@ -55,12 +55,41 @@ def texts():
     save(COIN,'foreach(["_cn_expert","_cn_defects","_cn_photo_labels"] as $k)$p->delete_meta_data($k);'); ok('متن خالی، بخش خالی نمی‌سازد','توضیح تخصصی' not in get(COIN) and 'وضعیت فیزیکی' not in get(COIN))
 
 def trust():
-    t=text(re.search(r'<section class="cn-assure".*?</section>',get(COIN),re.S)[0]); ok('فقط تعهدهای تأییدشده',all(x in t for x in ('کل پولتان برمی‌گردد','پست پیشتاز','پس گرفته نمی‌شود','مشاوره','عکس بیشتر')) and not re.search('بیمه|گواهی|بسته‌بندی|۷ روز|هفت روز|۲۴ ساعت',t),t)
-    ok('برای فروخته‌شده بخش «پیش از خرید» نیست','cn-assure' not in get(SOLD))
-    wp('$o=get_option("cns_options");$i=[];foreach(cns_trust_defaults() as $k=>$d)$i[$k]=["on"=>"yes","title"=>$d[0],"text"=>$d[1]];$i["return"]["on"]="";$i["ship"]["text"]="متن خودم <b>x</b>";$o["trust"]=$i;update_option("cns_options",cns_sanitize_options($o));')
-    t=re.search(r'<section class="cn-assure".*?</section>',get(COIN),re.S)[0]; ok('مدیر ردیفی را خاموش و متنی را عوض می‌کند','شرایط مرجوعی' not in t and 'متن خودم x' in t,t[:500])
-    wp('$o=get_option("cns_options");$o["remind"]=5;unset($o["trust"]);update_option("cns_options",cns_sanitize_options($o));'); ok('ذخیره‌ی تنظیم دیگر، متن‌ها را پاک نمی‌کند',wp('echo cns_trust()["ship"]["text"],cns_options()["remind"];')=='متن خودم x5')
-    wp('wp_update_post(["ID"=>get_page_by_path("shipping")->ID,"post_status"=>"draft"]);'); ok('پیوند به برگه‌ی منتشرنشده نیست','/shipping/' not in get(COIN))
+    box=lambda who=requests: (re.search(r'<section class="cn-assure".*?</section>',get(COIN,who),re.S) or [''])[0]; a=staff(); claims=('کل پولتان برمی‌گردد','پست پیشتاز','پس گرفته نمی‌شود')
+    def form(**ch): # همان فرم تنظیمات، از راه options.php
+        t=a.get(B+'/wp-admin/admin.php?page=cns-settings').text; f=t[t.index('action="options.php"'):]; d={}
+        for m in re.finditer(r'<(input|textarea|select)\b([^>]*)>(.*?)(?=<(?:input|textarea|select|label)\b|</form>)',f,re.S):
+            g={k:v for k,_,v in re.findall(r'([\w-]+)=(["\'])(.*?)\2',m[2])}; n=html.unescape(g.get('name',''))
+            if not n or g.get('type') in('submit','button') or (g.get('type')=='checkbox' and 'checked' not in m[2]): continue
+            if m[1]=='select': o=re.search(r'<option value="([^"]*)"[^>]*selected',m[3]); d[n]=o[1] if o else ''
+            elif m[1]=='textarea': d[n]=html.unescape(m[3].split('</textarea>')[0])
+            else: d[n]=html.unescape(g.get('value',''))
+        d.update({f'cns_options[trust][{k.split("__")[0]}][{k.split("__")[1]}]':v for k,v in ch.items()}); return a.post(B+'/wp-admin/options.php',data=d)
+    t=text(box()); ok('تا تأیید شما، هیچ تعهدی به مشتری نشان داده نمی‌شود',not any(x in t for x in claims) and 'بسته‌بندی' not in t and 'مشاوره' in t and 'عکس بیشتر' in t,t)
+    t=text(box(a)); ok('مدیر کل همان متن‌ها را در صفحه با برچسب «پیش‌نویس» می‌بیند',all(x in t for x in claims) and t.count('پیش‌نویس، فقط شما می‌بینید')==3,t)
+    wp('$o=get_option("cns_options")?:[];$o["trust"]=["ship"=>["on"=>"yes","title"=>"ارسال","text"=>"متن"]];$GLOBALS["wpdb"]->update($GLOBALS["wpdb"]->options,["option_value"=>serialize($o)],["option_name"=>"cns_options"]);wp_cache_flush();'); ok('تیک «نشان داده شود» نسخه‌ی قبل، تأیید حساب نمی‌شود','ارسال' not in text(box())); wp('$o=get_option("cns_options");unset($o["trust"]);$GLOBALS["wpdb"]->update($GLOBALS["wpdb"]->options,["option_value"=>serialize($o)],["option_name"=>"cns_options"]);')
+    form(ship__state='live',ship__text='متن خودم <b>x</b>',pack__state='live'); t=box(); ok('فقط ردیفی که تأیید شد به مشتری نشان داده می‌شود','متن خودم x' in t and '<b>' not in t and 'پولتان' not in t and 'پس گرفته' not in t and 'پیش‌نویس' not in t,t[:400]); ok('بسته‌بندی بدون متن، با زدن تأیید هم منتشر نمی‌شود','بسته‌بندی' not in t and wp('echo cns_options()["trust"]["pack"]["state"];')=='draft')
+    k=wp('echo json_encode(cns_options()["trust"]["ship"]["ok"]);'); form(consult__state='off'); ok('ذخیره‌ی تنظیم دیگر، تأیید و متن را عوض نمی‌کند و زمان تأیید می‌ماند',wp('echo json_encode(cns_options()["trust"]["ship"]["ok"]);')==k!='null' and 'متن خودم x' in box() and 'مشاوره' not in text(box()),k)
+    form(ship__state='draft'); ok('برگرداندن به پیش‌نویس، همان لحظه از سایت برمی‌دارد','متن خودم' not in box())
+    mgr=wp('$i=wp_insert_user(["user_login"=>"mgr9","user_pass"=>wp_generate_password(),"role"=>"shop_manager"]);wp_set_current_user($i);echo current_user_can("manage_options")?"y":"n",isset(cns_trust()["genuine"])?"y":"n";'); ok('مدیر فروشگاه نه تأیید می‌کند و نه پیش‌نویس را می‌بیند',mgr=='nn',mgr)
+    form(ship__state='live'); ok('پیوند به برگه‌ی پیش‌نویس نیست','/shipping/' not in get(COIN)); wp('wp_publish_post(get_page_by_path("shipping")->ID);'); ok('پیوند شرایط ارسال، بعد از انتشار برگه','/shipping/' in box()); ok('برای فروخته‌شده بخش «پیش از خرید» نیست','cn-assure' not in get(SOLD))
+
+def gaps():
+    a=staff(); U=B+'/wp-admin/edit.php?post_type=product&page=cns-gaps'; num=lambda t,k: int(re.sub(r'\D','',re.search(rf'kind={k}[^>]*>[^<]*<span class="count">\(([^)]*)\)',t)[1].translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٬','0123456789,')))); ids=lambda t: set(map(int,re.findall(r'name="id" value="(\d+)"',t)))
+    t=a.get(U).text; true=json.loads(wp('$o=[];foreach(wc_get_products(["limit"=>-1,"status"=>["publish","draft","private","pending"]]) as $p){if(cns_status($p)===CNS_SOLD)continue;$m=array_diff_key(cns_product_definitions($p),cns_product_specs($p));$s=[];foreach(array_filter(array_merge([$p->get_image_id()],$p->get_gallery_image_ids())) as $i){$d=wp_get_attachment_metadata($i);$s[]=max($d["width"],$d["height"]);}$o[$p->get_id()]=[!$p->get_image_id(),$s&&min($s)<800,isset($m["weight"]),(bool)array_diff_key($m,["weight"=>1])];}echo json_encode($o);'))
+    want={k:{int(i) for i,v in true.items() if v[n]} for n,k in enumerate(('nophoto','small','weight','specs'))}; got={k:ids(a.get(U+'&kind='+k).text) for k in want}; ok('گزارش: چهار فیلتر دقیقاً همان کالاهایی که خود ووکامرس می‌گوید',got==want and all(num(t,k)==len(want[k]) for k in want),{k:got[k]^want[k] for k in want})
+    d=wp('$p=new WC_Product_Simple();$p->set_name("آزمون پیش‌نویس");$p->set_status("draft");$p->save();echo $p->get_id();'); ok('کالای پیش‌نویس هم در گزارش هست؛ فیلتر وضعیت و دسته',int(d) in ids(a.get(U+'&kind=nophoto').text) and ids(a.get(U+'&where=draft').text)=={int(d)} and int(d) not in ids(a.get(U+'&where=publish').text) and SOLD in ids(a.get(U+'&where=sold').text) and SOLD not in ids(t))
+    cat=wp(f'echo cns_product_categories(wc_get_product({NOTE}))[0]->term_id;'); x=ids(a.get(U+'&cat='+cat).text); ok('فیلتر دسته و مشخصه',NOTE in x and COIN not in x and ids(a.get(U+'&spec=diameter').text)=={int(i) for i in json.loads(wp('$o=[];foreach(cns_gaps() as $i=>$r)if(!$r["sold"]&&isset($r["specs"]["diameter"]))$o[]=$i;echo json_encode($o);'))})
+    i=min(want['weight']); n=re.search(rf'name="id" value="{i}">.*?name="_wpnonce" value="(\w+)"',a.get(U+'&kind=weight').text,re.S)[1]; go=lambda s=a,**k: s.post(B+'/wp-admin/admin-post.php',data={'action':'cns_gaps_check','id':i,'_wpnonce':n,**k},headers={'Referer':U})
+    go(requests); y=i in ids(a.get(U+'&kind=weight').text); go(); z=i in ids(a.get(U+'&kind=weight').text); ok('«بررسی شد» فقط با مدیر، از فهرست بیرون می‌برد و در «بررسی‌شده» می‌ماند',y and not z and i in ids(a.get(U+'&kind=checked').text),(y,z)); ok('هیچ مقداری برای مشخصات ساخته نشد',wp(f'echo wc_get_product({i})->get_meta("_cn_spec_weight");')=='')
+    save(i,'$p->set_image_id(0);'); ok('کمبود تازه، کالای بررسی‌شده را برمی‌گرداند',i in ids(a.get(U+'&kind=nophoto').text)); save(i,'$p->update_meta_data("_cn_spec_weight","۳ گرم");'); ok('با نوشتن وزن، از فهرست «بدون وزن» بیرون می‌رود',i not in ids(a.get(U+'&kind=weight').text))
+    c=wp('$u=wp_insert_user(["user_login"=>"cust9","user_pass"=>"x","role"=>"customer"]);wp_set_current_user($u);echo current_user_can("edit_products")?"y":"n";'); ok('مشتری گزارش را نمی‌بیند',c=='n' and 'تکمیل اطلاعات' not in requests.get(U).text)
+
+def unique():
+    c=lambda v: json.loads(wp('echo json_encode(cns_csv_value("meta:_cn_unique","'+v+'"));'))[0]; ok('CSV: ستون «تک‌نسخه» بله و نه',(c('بله'),c('نه'))==('yes','no') and 'تک‌نسخه' in wp('echo cns_csv_sample(cns_category_by_key("coin"));'))
+    save(COIN,'$p->update_meta_data("_cn_unique","yes");'); d=wp(f'include_once WC_ABSPATH."includes/admin/class-wc-admin-duplicate-product.php";$d=(new WC_Admin_Duplicate_Product())->product_duplicate(wc_get_product({COIN}));echo cns_is_unique($d)?"y":"n";'); ok('رونوشت کالا، خودبه‌خود تک‌نسخه نمی‌شود',d=='n',d)
+    a=staff(); t=a.get(f'{B}/wp-admin/post.php?post={COIN}&action=edit').text; ok('تیک «تک‌نسخه» در فرم کالا، جدا از «تعداد تأیید شده»','id="_cn_unique"' in t and 'id="_cn_stock_confirmed"' in t and re.search(r'id="_cn_unique"[^>]*checked',t))
+    save(COIN,'$p->set_stock_quantity(1);$p->update_meta_data("_cn_unique","");$p->update_meta_data("_cn_stock_confirmed","yes");'); wp(f'$w=$GLOBALS["wpdb"];for($q=5;$q>0;$q--)wc_update_product_stock(wc_get_product({COIN}),$q);'); ok('رسیدن موجودی به یک، تیک «تک‌نسخه» را روشن نمی‌کند',wp(f'$p=wc_get_product({COIN});echo $p->get_stock_quantity(),cns_is_unique($p)?"y":"n",cns_is_last_one($p)?"y":"n";')=='1ny' and 'تک‌نسخه' not in main(get(COIN)) and 'تنها یک عدد موجود' in main(get(COIN)))
 
 def similar():
     r=json.loads(wp(f'''$o=[];foreach([{COIN},{NOTE},{ASK},{SOLD}] as $i){{$p=wc_get_product($i);$top=function($p){{$t=cns_product_categories($p)[0];$a=get_ancestors($t->term_id,"product_cat","taxonomy");return $a?end($a):$t->term_id;}};$ids=cns_similar($p);$buy=array_map(fn($x)=>cns_can_buy(wc_get_product($x)),$ids);$sorted=$buy;rsort($sorted);$o[]=[count($ids),!in_array($i,$ids,true),$buy===$sorted,!array_filter($ids,fn($x)=>"sold"===cns_status(wc_get_product($x))||$top(wc_get_product($x))!==$top($p))];}}echo json_encode($o);'''))
@@ -118,6 +147,6 @@ def wanted():
 
 subprocess.run(f'mysqldump -uroot {DB} > {SAVE}',shell=True,check=True)
 try:
-    for f in (sys.argv[4].split(',') if len(sys.argv)>4 else 'primary specs texts trust similar sold buy wanted'.split()): globals()[f]()
+    for f in (sys.argv[4].split(',') if len(sys.argv)>4 else 'primary specs texts trust gaps unique similar sold buy wanted'.split()): globals()[f]()
 finally: subprocess.run(f'mysql -uroot {DB} < {SAVE}',shell=True,check=True)
 bad=[n for n,c in res if not c]; print(len(res)-len(bad),'از',len(res),bad); sys.exit(1 if bad else 0)

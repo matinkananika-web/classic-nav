@@ -133,9 +133,10 @@ function cns_index_write( array $ids ): void {
 		// دو درخواست هم‌زمان ردیف یک کالا را با اطلاعات کهنه ننویسند.
 		$lock = $wpdb->prefix . 'cns_index_' . $id;
 		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 3)', $lock ) );
-		if ( isset( $before[ $id ] ) ) {
-			wp_cache_delete( $id, 'post_meta' );
-		}
+		// شاید از لحظه‌ی خوانده شدن این دسته تا حالا همین کالا فروخته یا ویرایش شده باشد؛ پشت قفل دوباره خوانده می‌شود.
+		wp_cache_delete( $id, 'posts' );
+		wp_cache_delete( $id, 'post_meta' );
+		wp_cache_delete( $id, 'product_visibility_relationships' );
 		$product = 'publish' === get_post_field( 'post_status', $id ) && 'product' === get_post_type( $id ) ? wc_get_product( $id ) : null;
 		if ( $product ) {
 			$price   = (float) $product->get_price();

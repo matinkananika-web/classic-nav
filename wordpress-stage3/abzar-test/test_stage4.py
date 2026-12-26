@@ -47,7 +47,7 @@ def home():
         ok(f'طرح {name}: هیچ فایل موزه‌ای در صفحه‌ی اصلی نیست',not re.search(r'coin-scene/(film|scene)\.js|coin-scene/(relief|normal|height)',t) and 'data-film' not in t)
         ok(f'طرح {name}: نوار پایین فقط در B',('class="cn-dock"' in t or 'cn-dock' in t)==(name=='b'))
         cards=re.findall(r'<article class="product-card.*?</article>',part(t,'tray') if name=='a' else re.search(r'<section class="cn-band wrap" id="new".*?</section>',t,re.S)[0],re.S)
-        ok(f'طرح {name}: زبانه‌ی «تازه‌ها» در ویترین منتخب فقط در A',('id="tab-fresh"' in t)==(name=='a') and 'id="tab-picks"' in t and 'id="tab-single"' in t)
+        ok(f'طرح {name}: زبانه‌ی «تازه‌ها» در ویترین منتخب فقط در A',('id="tab-fresh"' in t)==(name=='a') and 'id="tab-picks"' in t and 'id="tab-last"' in t)
         ok(f'طرح {name}: تعداد کالای تازه (A تا ۸، B چهار)، با ذخیره و وضعیت',(1<=len(cards)<=8 if name=='a' else len(cards)==4) and all('data-save' in c or 'save' in c for c in cards) and all(re.search('موجود|استعلام',c) for c in cards),(len(cards),cards[:1]))
         ok(f'طرح {name}: عنوان‌ها و شناسه‌ها یکتا',len(re.findall('<h1',t))==1 and not [x for x in set(re.findall(r' id="([^"]+)"',t)) if len(re.findall(f' id="{re.escape(x)}"',t))>1],[x for x in set(re.findall(r' id="([^"]+)"',t)) if len(re.findall(f' id="{re.escape(x)}"',t))>1])
         ok(f'طرح {name}: موزه در منوی اصلی',re.search(r'<nav.*?/museum/.*?</nav>',t,re.S))
@@ -72,8 +72,10 @@ def states():
     set_('GOLD-AHMAD-DATE','$p->update_meta_data("_cn_status","sold");$p->set_stock_quantity(0);$p->set_stock_status("outofstock");'); t=part(get('/').text,'cn-loupe'); ok('زیر ذره‌بین: فروخته‌شده','فروخته شد' in cost(t) and 'تومان' not in cost(t),cost(t))
     for a,b,on in (('2020-01-01T00:00','2020-02-01T00:00',0),('2020-01-01T00:00','',1),('2099-01-01T00:00','',0),('','2099-01-01T00:00',1)):
         publish('b',f'foreach($h["sections"] as &$x){{if($x["type"]=="loupe"){{$x["from"]="{a}";$x["to"]="{b}";}}}}unset($x);'); ok(f'زیر ذره‌بین: بازه‌ی {a or "…"} تا {b or "…"} {"پیدا" if on else "پنهان"}',('cn-loupe' in get('/').text)==bool(on))
-    t=part(get('/').text,'cn-band'); single=re.search(r'id="panel-single".*?(?=<div class="product-grid" role|</section>)',get('/').text,re.S); ids=[int(x) for x in wp('echo implode(",",cns_single_items(50));').split(',') if x]
-    bad=[i for i in ids if wp(f'$p=wc_get_product({i});echo $p->get_stock_quantity(),$p->get_meta("_cn_stock_confirmed"),cns_can_buy($p)?"y":"n";')!='1yesy']; ok('تک‌نسخه: فقط کالای خریدنی با تعداد تأییدشده‌ی ۱',ids and not bad,(ids,bad))
+    ids=[int(x) for x in wp('echo implode(",",cns_last_items(50));').split(',') if x]
+    bad=[i for i in ids if wp(f'$p=wc_get_product({i});echo $p->get_stock_quantity(),$p->get_meta("_cn_stock_confirmed"),cns_can_buy($p)?"y":"n";')!='1yesy']; ok('تنها یک عدد: فقط کالای خریدنی با تعداد تأییدشده‌ی ۱',ids and not bad,(ids,bad))
+    tab=lambda: re.findall(r'<button[^>]*role="tab"[^>]*>([^<]*)<',get('/').text); x=tab(); ok('هیچ کالایی خودکار «تک‌نسخه» خوانده نمی‌شود، ولی فهرست دوم سر جایش است','تک‌نسخه‌ها' not in x and 'تنها یک عدد موجود' in x and wp('echo count(cns_unique_items(9));')=='0',x)
+    wp(f'foreach([{ids[-1]},{ids[-2]}] as $i){{$p=wc_get_product($i);$p->update_meta_data("_cn_unique","yes");$p->set_stock_quantity(4);$p->save();}}'); x=tab(); panel=re.search(r'id="panel-single".*?(?=<div class="product-grid" role|</section>)',get('/').text,re.S); ok('بعد از انتخاب مدیر، فهرست «تک‌نسخه‌ها» می‌آید؛ با هر تعداد موجودی','تک‌نسخه‌ها' in x and 'تنها یک عدد موجود' not in x and panel and 1<=panel[0].count('<article')<=2 and wp('$x=cns_unique_items(9);sort($x);echo json_encode($x);')==json.dumps(sorted(ids[-2:]),separators=(',',':')),x)
     publish('b',pick(('hero','product'),[])); t=get('/').text; ok('سکه بدون کالا هم صفحه را خراب نمی‌کند','coin-hero' in t and 'coin-item' not in part(t,'coin-hero'))
     wp(f'wp_trash_post({P["COIN-MOZAFFAR-5000"]["id"]});'); publish('a'); t=get('/').text; ok('کالای حذف‌شده‌ی سکه جایش خالی نمی‌ماند','data-coin-photo' in t and get('/').status_code==200)
     publish('b'); wp('wp_update_post(["ID"=>get_page_by_path("museum")->ID,"post_status"=>"draft"]);'); t=get('/').text; ok('موزه منتشر نباشد، نه ورودی هست نه پیوند','cn-museum' not in t and '/museum/' not in t)

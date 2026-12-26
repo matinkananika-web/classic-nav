@@ -34,7 +34,7 @@ def reset():
 def seed():
     """فروشگاهی با سفارش در همه‌ی وضعیت‌ها، رسید، مشتری، کارمند، تنظیم تغییرکرده و موجودی عوض‌شده."""
     d = wp('echo cncr_dir();')
-    for f in glob.glob(d + '/*') + glob.glob(os.path.dirname(d) + '/backups/*') + glob.glob(ST + '/sites/new/wp-content/uploads/cn-receipts/*.*g'): os.unlink(f)
+    for f in glob.glob(d + '/*') + glob.glob(os.path.dirname(d) + '/backups/*') + glob.glob(ST + '/sites/new/wp-content/uploads/cn-receipts/order-[12]-*.*g'): os.unlink(f)
     for n, r in (('fin', 'cn_finance'), ('boss', 'administrator'), ('ord', 'cn_orders')): staff(n, r); enroll(n)
     for i in (1, 2, 3): wp(f'$i=wp_insert_user(["user_login"=>"moshtari{i}","user_pass"=>"Kharid-{i}-رمز","user_email"=>"moshtari{i}@example.test","role"=>"customer","first_name"=>"مشتری","last_name"=>"شماره {i} «گیومه» \' \\" % 🪙"]);cnl_claim_phone($i,"98912555000{i}");update_user_meta($i,"billing_address_1","تهران، کوچه‌ی {i}");')
     shutil.copy('/tmp/r.jpg', d + '/resid-a.jpg'); shutil.copy('/tmp/r.png', d + '/resid-b.png')
