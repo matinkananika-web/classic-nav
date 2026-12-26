@@ -32,6 +32,12 @@ add_filter( 'template_include', function ( $template ) {
 	if ( classicnav_is_track() ) {
 		return get_theme_file_path( 'templates/track.php' );
 	}
+	if ( classicnav_is_sold_page() && ! is_404() ) {
+		return get_theme_file_path( 'templates/sold.php' );
+	}
+	if ( classicnav_is_journal() && ! is_404() ) {
+		return get_theme_file_path( 'templates/journal.php' );
+	}
 	if ( is_cart() || is_checkout() ) {
 		return get_theme_file_path( 'templates/cart.php' );
 	}
@@ -110,7 +116,7 @@ function classicnav_order_hello( WC_Order $order ): array {
 		return array( 'این سفارش لغو شده است', $order->get_meta( '_cns_expired' ) ? 'پرداختی تا پایان مهلت ثبت نشد و کالا آزاد شد. اگر هنوز آن را می‌خواهید، دوباره سفارش دهید.' : 'کالاهای این سفارش آزاد شده‌اند.' );
 	}
 	if ( $order->has_status( 'refunded' ) ) {
-		return array( 'بازپرداخت این سفارش ثبت شد', 'مبلغ ' . classicnav_money( $order->get_total_refunded() ? $order->get_total_refunded() : $order->get_total() ) . ' به‌عنوان بازپرداخت ثبت شده است.' );
+		return array( 'بازپرداخت این سفارش ثبت شد', 'مبلغ ' . classicnav_money( $order->get_total_refunded() ? $order->get_total_refunded() : $order->get_total() ) . ' به‌عنوان بازپرداخت ثبت شده است.' . ( function_exists( 'cns_refund_line' ) && cns_refund_line( $order ) ? ' ' . cns_refund_line( $order ) : '' ) );
 	}
 	if ( $order->has_status( 'cn-returned' ) ) {
 		return array( 'کالای این سفارش مرجوع شده است', 'مراحل بعدی را از همین صفحه می‌توانید دنبال کنید.' );

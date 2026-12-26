@@ -24,12 +24,52 @@ function classicnav_is_hidden_page(): bool {
 	$object = get_queried_object();
 	$hidden = in_array( $key, array( 'cart', 'account' ), true )
 		|| is_search() || is_date() || is_author() || is_tag() || is_attachment() || is_tax( 'post_format' )
-		|| ( 'home' === $key && is_paged() )
+		|| ( is_home() && ! is_front_page() && ! have_posts() )
 		|| ( is_category() && ( (int) get_option( 'default_category' ) === get_queried_object_id() || ! $object->count ) )
 		|| ( 'shop' === $key && ( classicnav_shop_is_filtered() || ( is_product_taxonomy() && ! is_product_category() ) || ! classicnav_shop_results()['total'] ) )
 		|| ( is_singular() && ( post_password_required() || ( function_exists( 'cns_seo' ) && cns_seo( get_queried_object_id() )['hide'] ) ) );
 	return $hidden;
 }
+
+/** نشانی دوم همان صفحه به نشانی اصلی می‌رود، تا گوگل یک صفحه را با چند نشانی نبیند. خالی یعنی همین درست است. */
+function classicnav_better_address(): string {
+	$path  = rawurldecode( (string) wp_parse_url( sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH ) ); // phpcs:ignore WordPress.Security
+	$paged = (int) get_query_var( 'paged' );
+	$key   = classicnav_page_key();
+	$list  = in_array( $key, array( 'shop', 'story' ), true ) || classicnav_list_page() || is_archive() || is_search();
+	if ( is_product_category() ) {
+		// زیردسته بدون نام مادرش هم باز می‌شود.
+		$right = rawurldecode( (string) wp_parse_url( (string) get_term_link( get_queried_object() ), PHP_URL_PATH ) );
+		if ( ! str_starts_with( trailingslashit( $path ), trailingslashit( $right ) ) ) {
+			return classicnav_paged_link( (string) get_term_link( get_queried_object() ), max( 1, $paged ) );
+		}
+	}
+	if ( preg_match( '#/page/0*1/?$#', $path ) ) {
+		return home_url( user_trailingslashit( preg_replace( '#/page/0*1/?$#', '', substr( $path, strlen( untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) ) ) ) ) ) );
+	}
+	if ( ! $list && ( $paged > 1 || (int) get_query_var( 'page' ) > 1 ) && ( is_singular() || is_front_page() ) && ! str_contains( get_queried_object()->post_content ?? '', '<!--nextpage-->' ) ) {
+		return is_front_page() ? home_url( '/' ) : (string) get_permalink( get_queried_object_id() );
+	}
+	return '';
+}
+
+add_action( 'template_redirect', function () {
+	if ( is_404() || is_feed() || is_preview() || classicnav_is_part() || ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) || classicnav_is_flow() ) {
+		return;
+	}
+	$to = classicnav_better_address();
+	if ( '' !== $to ) {
+		$more = (string) wp_parse_url( sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_QUERY ); // phpcs:ignore WordPress.Security
+		wp_safe_redirect( $to . ( $more ? '?' . $more : '' ), 301, 'Classic Nav' );
+		exit;
+	}
+	$list = classicnav_list_page();
+	if ( $list && (int) get_query_var( 'paged' ) > max( 1, $list[0] ) || ( classicnav_is_sold_page() && ! cns_sold_found()['ids'] ) ) {
+		$GLOBALS['wp_query']->set_404();
+		status_header( 404 );
+		remove_action( 'template_redirect', 'redirect_canonical' );
+	}
+}, 8 );
 
 add_filter( 'wp_robots', function ( $robots ) {
 	if ( ! classicnav_is_hidden_page() ) {
@@ -76,7 +116,7 @@ add_filter( 'wp_sitemaps_taxonomies_query_args', function ( $args, $taxonomy ) {
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $type ) {
 	$out = function_exists( 'cns_seo_hidden_ids' ) ? cns_seo_hidden_ids() : array();
 	if ( 'page' === $type && function_exists( 'cns_seo_private_pages' ) ) {
-		$out = array_merge( $out, cns_seo_private_pages() );
+		$out = array_merge( $out, cns_seo_private_pages(), '' === cns_journal_url() ? array_filter( array( (int) get_option( 'page_for_posts' ) ) ) : array() );
 	}
 	if ( $out ) {
 		$args['post__not_in'] = array_merge( $args['post__not_in'] ?? array(), $out ); // phpcs:ignore WordPressVIPMinimum

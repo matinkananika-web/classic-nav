@@ -427,6 +427,9 @@ function cns_find_where( array $a ): string {
 	if ( $a['priced'] ) {
 		$where[] = 'i.price IS NOT NULL';
 	}
+	if ( ! empty( $a['sold'] ) ) { // بایگانی شامل کالای پنهان هم هست؛ این یکی فقط واقعاً فروخته‌شده‌هاست.
+		$where[] = $wpdb->prepare( "EXISTS (SELECT 1 FROM $wpdb->postmeta m WHERE m.post_id = i.product_id AND m.meta_key = %s AND m.meta_value = %s)", CNS_STATUS, CNS_SOLD );
+	}
 	if ( $a['term'] || $a['tt'] ) {
 		$in      = $a['tt'] ? array_map( 'intval', $a['tt'] ) : cns_term_taxonomy_ids( (int) $a['term'] );
 		$where[] = $in ? "i.product_id IN (SELECT object_id FROM $wpdb->term_relationships WHERE term_taxonomy_id IN (" . implode( ',', $in ) . '))' : '1=0';

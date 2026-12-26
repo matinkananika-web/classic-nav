@@ -249,6 +249,7 @@ add_action( 'template_redirect', function () {
 	if ( 'story' === $key && is_paged() && ! classicnav_stories()['ids'] ) {
 		$GLOBALS['wp_query']->set_404();
 		status_header( 404 );
+		remove_action( 'template_redirect', 'redirect_canonical' ); // صفحه‌ی ناموجود به فهرست برنگردد؛ ۴۰۴ واقعی باشد.
 	}
 	// نشانی‌های قبلی: ‎/shop/?category=coin → صفحه‌ی خود دسته.
 	$old = isset( $_GET['category'] ) && is_string( $_GET['category'] ) ? sanitize_text_field( wp_unslash( $_GET['category'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification

@@ -59,6 +59,8 @@ function cnsec_events(): array {
 		'payment_revoked'   => 'تأیید پرداخت پس گرفته شد',
 		'payment_denied'    => 'تلاش برای پرداخت‌شده کردن سفارش بدون تأیید؛ رد شد',
 		'refund_deleted'    => 'ردیف بازپرداخت پاک شد',
+		'refund_updated'    => 'وضعیت یا مدرک بازپرداخت ثبت شد',
+		'refund_viewed'     => 'مدرک بازپرداخت دیده شد',
 		'refund_denied'     => 'تلاش بی‌اجازه برای بازپرداخت؛ رد شد',
 		'deadline_extended' => 'مهلت سفارش تمدید شد',
 		'login_new_device'  => 'ورود کارمند از دستگاه تازه',
@@ -81,7 +83,7 @@ function cnsec_events(): array {
 
 /** کارهای مالی برای همیشه می‌مانند. */
 function cnsec_money_sql(): string {
-	return "event IN ('receipt_approved','receipt_rejected','receipt_deleted','payment_confirmed','payment_gateway','payment_revoked','payment_denied','order_refunded','refund_deleted','refund_denied')";
+	return "event IN ('receipt_approved','receipt_rejected','receipt_deleted','payment_confirmed','payment_gateway','payment_revoked','payment_denied','order_refunded','refund_deleted','refund_updated','refund_denied')";
 }
 
 function cnsec_ip(): string {

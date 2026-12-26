@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CLASSICNAV_VERSION', '3.0.0' );
+define( 'CLASSICNAV_VERSION', '3.1.0' );
 
 require get_template_directory() . '/inc/helpers.php';
 require get_template_directory() . '/inc/catalog.php';
@@ -20,6 +20,7 @@ require get_template_directory() . '/inc/wc-hooks.php';
 require get_template_directory() . '/inc/bag.php';
 require get_template_directory() . '/inc/checkout.php';
 require get_template_directory() . '/inc/account.php';
+require get_template_directory() . '/inc/journal.php';
 require get_template_directory() . '/inc/head.php';
 require get_template_directory() . '/inc/crawl.php';
 require get_template_directory() . '/inc/schema.php';

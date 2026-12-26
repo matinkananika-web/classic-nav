@@ -70,6 +70,15 @@ function classicnav_trail(): array {
 			$trail[] = array( get_the_title( get_queried_object_id() ), classicnav_stories_url() );
 			return $story ? array_merge( $trail, array( array( $story['storyTitle'], classicnav_stories_url( $story['id'] ) ) ) ) : $trail;
 	}
+	if ( classicnav_is_sold_page() ) {
+		return array_merge( $trail, array( $shop, array( 'فروخته‌شده‌ها', cns_sold_url() ) ) );
+	}
+	if ( classicnav_is_journal() || is_singular( 'post' ) ) {
+		$home = cns_journal_url();
+		$home && $trail[] = array( get_the_title( (int) get_option( 'page_for_posts' ) ), $home );
+		$topic = is_category() ? get_queried_object() : ( is_single() ? classicnav_topic( get_queried_object_id() ) : null );
+		$topic && $trail[] = array( $topic->name, get_term_link( $topic ) );
+	}
 	if ( is_singular() ) {
 		$trail[] = array( get_the_title( get_queried_object_id() ), (string) get_permalink( get_queried_object_id() ) );
 	}
@@ -100,7 +109,7 @@ function classicnav_article( int $post, string $title, string $text, array $imag
 		'dateModified'     => get_post_modified_time( DATE_W3C, false, $post ),
 		'inLanguage'       => 'fa-IR',
 		'mainEntityOfPage' => $url,
-		'author'           => array( '@type' => 'Organization', '@id' => classicnav_schema_id( 'organization' ), 'name' => CLASSICNAV_NAME, 'url' => home_url( '/' ) ),
+		'author'           => 'post' === get_post_type( $post ) && classicnav_author( $post ) ? array( '@type' => 'Person', 'name' => classicnav_author( $post ) ) : array( '@type' => 'Organization', '@id' => classicnav_schema_id( 'organization' ), 'name' => CLASSICNAV_NAME, 'url' => home_url( '/' ) ),
 		'publisher'        => array( '@id' => classicnav_schema_id( 'organization' ) ),
 	) );
 }
@@ -122,7 +131,12 @@ function classicnav_page_schema( string $title, string $text, string $image, str
 		$article['about']    = array( '@type' => 'Thing', '@id' => $story['url'] . '#item', 'name' => $story['name'], 'url' => $story['url'] );
 		$graph[]             = array_filter( $article );
 	} elseif ( 'guide' === $key || is_single() && 'product' !== $key ) {
-		$graph[] = classicnav_article( get_queried_object_id(), $title, $text, array_filter( array( $image ) ), $url );
+		$article = classicnav_article( get_queried_object_id(), $title, $text, array_filter( array( $image ) ), $url );
+		if ( is_singular( 'post' ) && function_exists( 'cns_post_sources' ) ) {
+			$article['citation'] = array_map( fn( $source ) => array_filter( array( '@type' => 'CreativeWork', 'name' => $source[0], 'url' => $source[1] ) ), cns_post_sources( get_queried_object_id() ) );
+			$article['about']    = array_map( fn( $item ) => array( '@type' => 'Thing', '@id' => $item['url'] . '#item', 'name' => $item['name'], 'url' => $item['url'] ), classicnav_items( cns_post_items( get_queried_object_id() ) ) );
+		}
+		$graph[] = array_filter( $article );
 	} elseif ( 'product' === $key ) {
 		$item = classicnav_item( 'pid', get_queried_object_id() );
 		if ( $item && ! classicnav_has_offer( $item ) ) {
@@ -139,7 +153,42 @@ function classicnav_page_schema( string $title, string $text, string $image, str
 			) );
 		}
 	}
+	$list = classicnav_schema_list();
+	if ( null !== $list ) {
+		$graph[] = array_filter( array(
+			'@type'       => 'CollectionPage',
+			'@id'         => $url,
+			'url'         => $url,
+			'name'        => $title,
+			'description' => $text,
+			'inLanguage'  => 'fa-IR',
+			'isPartOf'    => array( '@id' => classicnav_schema_id( 'website' ) ),
+			'breadcrumb'  => $graph[0] ? array( '@id' => $url . '#breadcrumb' ) : null,
+			'mainEntity'  => $list ? array(
+				'@type'           => 'ItemList',
+				'itemListElement' => array_map( fn( $i, $one ) => array( '@type' => 'ListItem', 'position' => $i + 1, 'name' => $one[0], 'url' => $one[1] ), array_keys( $list ), $list ),
+			) : null,
+		) );
+	}
 	return array_values( array_filter( $graph ) );
+}
+
+/** آنچه در همین صفحه‌ی فهرست دیده می‌شود: [[نام، نشانی]…]، یا null اگر صفحه فهرست نیست. قیمت و موجودی فقط در صفحه‌ی خود کالاست. */
+function classicnav_schema_list(): ?array {
+	$goods = fn( array $ids ) => array_map( fn( $item ) => array( $item['name'], $item['url'] ), classicnav_items( $ids ) );
+	if ( 'shop' === classicnav_page_key() ) {
+		return $goods( classicnav_shop_results()['ids'] );
+	}
+	if ( 'story' === classicnav_page_key() ) {
+		return classicnav_current_story() ? null : array_map( fn( $item ) => array( $item['storyTitle'], classicnav_stories_url( $item['id'] ) ), classicnav_items( classicnav_stories()['ids'] ) );
+	}
+	if ( classicnav_page_era() ) {
+		return $goods( classicnav_era_found( classicnav_page_era() )['ids'] );
+	}
+	if ( classicnav_is_sold_page() ) {
+		return $goods( cns_sold_found()['ids'] );
+	}
+	return classicnav_is_journal() ? array_map( fn( $post ) => array( get_the_title( $post ), get_permalink( $post ) ), $GLOBALS['wp_query']->posts ) : null;
 }
 
 add_action( 'wp_head', function () {

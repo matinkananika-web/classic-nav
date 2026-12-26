@@ -93,7 +93,8 @@ add_action( 'plugins_loaded', function () {
 				esc_html( cns_jalali( (int) $tx->created ) ),
 				$tx->status ? '<br>' . esc_html( cnzb_status_text( (int) $tx->status ) ) : ''
 			);
-			if ( in_array( $tx->state, array( 'late', 'wrong' ), true ) && cns_can_money() ) {
+			if ( cnzb_can_close( $tx ) && cns_can_money() ) {
+				echo 'unknown' === $tx->state ? '<p class="description">اول «پرسیدن دوباره از زیبال» را بزنید. اگر باز هم نامعلوم ماند، در پنل زیبال ببینید پول رسیده یا نه: اگر رسیده، پرداخت را در کادر «پرداخت» تأیید کنید؛ اگر نرسیده، این پرونده را ببندید تا کالا آزاد شود.</p>' : '';
 				// فرم داخل فرم سفارش جا نمی‌گیرد؛ با ویژگی form به فرم جدای پایین صفحه وصل است.
 				printf( '<p><input type="text" name="why" form="cnzb-close-%1$d" class="widefat" maxlength="150" placeholder="مثلاً: وجه در پنل زیبال برگشت"><button class="button" form="cnzb-close-%1$d">رسیدگی شد</button></p>', (int) $tx->id );
 				add_action( 'admin_footer', function () use ( $tx ) {
@@ -142,6 +143,11 @@ add_action( 'cns_desk_status', function ( WC_Order $order ) {
 	}
 } );
 
+/** پرونده‌ای که آدم می‌تواند ببندد: دیررسیده، ناسازگار، یا نامعلومی که چند بار پرسیده شده و جواب نیامده. */
+function cnzb_can_close( object $tx ): bool {
+	return in_array( $tx->state, array( 'late', 'wrong' ), true ) || ( 'unknown' === $tx->state && (int) $tx->tries > 2 );
+}
+
 /** مسئول مالی بعد از پیگیری در پنل زیبال، پرونده را می‌بندد. وضعیت سفارش و پول عوض نمی‌شود. */
 add_action( 'admin_post_cnzb_close', function () {
 	$id = absint( $_POST['tx'] ?? 0 );
@@ -152,7 +158,7 @@ add_action( 'admin_post_cnzb_close', function () {
 		wp_die( 'این کار فقط با مدیر کل یا مسئول مالی است.', '', array( 'response' => 403 ) );
 	}
 	$why = cns_reason( wp_unslash( $_POST['why'] ?? '' ) );
-	if ( mb_strlen( $why ) >= 3 && in_array( $tx->state, array( 'late', 'wrong' ), true ) ) {
+	if ( mb_strlen( $why ) >= 3 && cnzb_can_close( $tx ) ) {
 		cnzb_set( $tx, array( 'state' => 'closed' ) );
 		$order->add_order_note( 'تراکنش زیبال ' . $tx->track . ' رسیدگی شد: ' . $why, 0, true );
 		cns_money_log( 'payment_case_closed', $order, $why );

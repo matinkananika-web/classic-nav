@@ -3,7 +3,7 @@ Theme Name: کلاسیک ناو
 Theme URI: https://classicnav.ir/
 Author: Classic Nav
 Description: قالب اختصاصی کلاسیک ناو برای فروش سکه، اسکناس و اشیای کلکسیونی ایران. سفید، خلوت، راست‌به‌چپ، با پشتیبانی کامل ووکامرس.
-Version: 3.0.0
+Version: 3.1.0
 Requires at least: 6.4
 Requires PHP: 8.0
 License: GNU General Public License v2 or later
@@ -146,3 +146,25 @@ a.filter{display:inline-flex;align-items:center;justify-content:center;box-sizin
 /* صفحه‌ی اختصاصی یک دوره */
 .cn-era{margin-top:clamp(56px,7vw,110px)}
 .cn-era h2{margin:0 0 clamp(24px,3vw,44px);font-size:clamp(22px,2.2vw,30px);font-weight:850;text-align:center}
+
+/* ---- مجله: متن همان متن صفحه‌ی قصه‌هاست؛ این‌ها فقط چیزهایی است که قصه ندارد. ---- */
+.cn-article h1{margin-bottom:8px}
+.article-by{margin:0 0 28px;color:var(--muted)}
+.story-reader .article-by{font-size:15px}
+.cn-article .product-photo{height:auto;max-height:520px}
+.article-body h2{margin:44px 0 10px;font-size:clamp(20px,2vw,26px);font-weight:850;line-height:1.6}
+.article-body h3{margin:32px 0 8px;font-size:18px;font-weight:750;line-height:1.7}
+.article-body :is(ul,ol) li{font-size:1.1rem;line-height:2}
+.article-body a,.article-from a{color:var(--wine)}
+.article-body img{max-width:100%;height:auto;border-radius:var(--radius)}
+.article-body :is(h2,h3){scroll-margin-top:110px}
+.article-parts{margin:0 0 32px;padding:18px 24px;border-radius:var(--radius);background:var(--ivory)}
+.article-parts ol{margin:6px 0 0;padding:0;list-style:none}
+.article-parts a{display:inline-flex;align-items:center;min-height:44px}
+.article-parts a:hover{color:var(--wine)}
+.article-parts .is-sub{padding-inline-start:20px;color:var(--muted)}
+.article-from{margin-top:44px}
+.article-from h2{font-size:20px;font-weight:800}
+.article-from li{line-height:2}
+.cn-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;margin:0 0 clamp(28px,3vw,44px)}
+.cn-topics a{min-height:44px}

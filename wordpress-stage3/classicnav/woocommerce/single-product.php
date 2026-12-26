@@ -43,6 +43,7 @@ $talk  = array_intersect_key( $trust, array( 'consult' => 1, 'photos' => 1 ) );
 $rules = array_diff_key( $trust, $talk );
 $era   = '' !== $item['era'] && classicnav_new_home() ? classicnav_era_url( $item['era'] ) : '';
 $story = $item['storyTitle'] && $item['storyText'];
+$press = classicnav_item_articles( $item['pid'] );
 ?>
 <main id="main-content" tabindex="-1" class="wrap page-main cn-product"><?php do_action( 'woocommerce_before_main_content' ); ?><nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">خانه</a><span>›</span><a href="<?php echo esc_url( classicnav_shop_url() ); ?>">ویترین کالاها</a><span>›</span><?php if ( $shelf && ! is_wp_error( get_term_link( $shelf ) ) ) : ?><a data-breadcrumb-product href="<?php echo esc_url( get_term_link( $shelf ) ); ?>"><?php echo esc_html( $item['type'] ); ?></a><?php else : ?><span data-breadcrumb-product><?php echo esc_html( $item['type'] ); ?></span><?php endif; ?></nav>
 	<?php classicnav_notices(); do_action( 'woocommerce_before_single_product' ); ?>
@@ -104,7 +105,7 @@ $story = $item['storyTitle'] && $item['storyText'];
 </section>
 <?php endif; ?>
 
-<?php if ( $item['expert'] || $item['defects'] || $story || $era ) : ?>
+<?php if ( $item['expert'] || $item['defects'] || $story || $era || $press ) : ?>
 <div class="cn-notes">
 	<?php if ( $item['expert'] ) : ?><section><h2>توضیح تخصصی</h2><div><?php echo classicnav_read_more( $item['expert'], 'ادامه‌ی توضیح' ); // phpcs:ignore ?></div></section><?php endif; ?>
 	<?php if ( $item['defects'] ) : ?><section><h2>وضعیت فیزیکی و ایرادها</h2><div><?php echo classicnav_read_more( $item['defects'], 'ادامه‌ی توضیح' ); // phpcs:ignore ?><?php if ( $flaw >= 0 ) : ?><p class="note-links"><button type="button" class="text-link" data-show-photo="<?php echo (int) $flaw; ?>">دیدن عکس «<?php echo esc_html( $photos[ $flaw ]['label'] ); ?>»</button></p><?php endif; ?></div></section><?php endif; ?>
@@ -112,6 +113,7 @@ $story = $item['storyTitle'] && $item['storyText'];
 		<?php if ( $item['sources'] ) : ?><div class="note-sources"><h3>منبع‌ها</h3><ul><?php foreach ( $item['sources'] as [ $title, $url ] ) : ?><li><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $title ); ?></a></li><?php endforeach; ?></ul></div><?php endif; ?>
 		<p class="note-links"><a class="text-link" href="<?php echo esc_url( classicnav_stories_url( $item['id'] ) ); ?>">همین قصه در صفحه‌ی قصه‌ها <span>←</span></a><?php if ( $era ) : ?><a class="text-link" href="<?php echo esc_url( $era ); ?>">دوره‌ی <?php echo esc_html( $item['era'] ); ?> <span>←</span></a><?php endif; ?></p></div></section>
 	<?php elseif ( $era ) : ?><p class="note-links"><a class="text-link" href="<?php echo esc_url( $era ); ?>">دوره‌ی <?php echo esc_html( $item['era'] ); ?> <span>←</span></a></p><?php endif; ?>
+	<?php if ( $press ) : ?><p class="note-links"><?php echo $press; // phpcs:ignore ?></p><?php endif; ?>
 </div>
 <?php endif; ?>
 <?php if ( $similar ) : ?><section class="cn-similar" aria-labelledby="similar-title"><h2 id="similar-title"><?php echo $item['archive'] ? 'نمونه‌های مشابه در ویترین' : 'کالاهای مشابه'; ?></h2><div class="product-grid"><?php foreach ( $similar as $one ) { echo classicnav_card( $one ); } // phpcs:ignore ?></div></section><?php endif; ?>

@@ -318,7 +318,10 @@
     count(true);
     tell(`${product.name} به سبد خرید اضافه شد.`, button);
     const undo = message => { bag = bag.filter(id => id !== product.id); count(); tell(message); };
-    send('add', product.id, quantity(product.id)).then(result => { if (!result.ok) undo('موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.'); })
+    send('add', product.id, quantity(product.id)).then(result => {
+      if (!result.ok) undo('موجودی یا قیمت تغییر کرده است. ویترین را دوباره بررسی کنید.');
+      else document.dispatchEvent(new CustomEvent('cn-added', { detail: { id: product.id, qty: quantity(product.id) } }));
+    })
       .catch(() => undo('پاسخ فروشگاه دریافت نشد. دوباره تلاش کنید.'));
   });
   feedback?.querySelector('button').addEventListener('click', () => {

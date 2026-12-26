@@ -179,8 +179,23 @@ function classicnav_nav( $where = 'main' ) {
 			$html .= "<a href=\"{$url}\"{$now}>{$t}</a>";
 		}
 	}
+	foreach ( 'footer' === $where ? classicnav_footer_links() : array() as [ $title, $url ] ) {
+		$html .= sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( $title ) );
+	}
 	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- بالا امن شده است.
 }
+
+/** پیوندهایی که فقط پایین صفحه‌اند. مجله و آرشیو تا در «سئو › قالب عنوان و توضیح» روشن نشوند، نمی‌آیند. */
+function classicnav_footer_links(): array {
+	$links = array();
+	if ( function_exists( 'cns_seo_options' ) && 'yes' === cns_seo_options()['footer'] ) {
+		$links = array( array( 'مجله', cns_journal_url() ), array( 'فروخته‌شده‌ها', cns_sold_url() ) );
+	}
+	$links[] = array( 'پیگیری سفارش', function_exists( 'cns_track_url' ) ? cns_track_url() : '' );
+	return array_filter( $links, fn( $link ) => '' !== $link[1] );
+}
+// گزارش «بدون لینک داخلی» و بررسی لینک خراب، این پیوندها را هم می‌شناسند.
+add_filter( 'cns_linked_urls', fn( $urls ) => array_merge( (array) $urls, array_column( classicnav_nav_items(), 1 ), array_column( classicnav_footer_links(), 1 ) ) );
 
 /* ---- انتخاب تعداد ---- */
 

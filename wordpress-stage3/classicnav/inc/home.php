@@ -419,9 +419,16 @@ add_action( 'wp_footer', function () {
 
 /* ---- صفحه‌ی اختصاصی یک دوره ---- */
 
+function classicnav_page_era(): string {
+	return is_page() && function_exists( 'cns_page_era' ) ? cns_page_era( get_queried_object_id() ) : '';
+}
+function classicnav_era_found( string $era ): array {
+	static $found = null;
+	return $found ??= classicnav_find( array( 'specs' => array( 'era' => $era ), 'page' => max( 1, (int) get_query_var( 'paged' ) ), 'span' => classicnav_shop_span() ) );
+}
 function classicnav_era_goods( string $era ): void {
-	$page  = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
-	$found = classicnav_find( array( 'specs' => array( 'era' => $era ), 'page' => $page, 'span' => classicnav_shop_span() ) );
+	$page  = max( 1, (int) get_query_var( 'paged' ) );
+	$found = classicnav_era_found( $era );
 	if ( ! $found['ids'] ) {
 		return;
 	}

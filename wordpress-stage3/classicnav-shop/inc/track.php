@@ -13,6 +13,7 @@ add_action( 'init', function () {
 } );
 add_action( 'wp_loaded', function () {
 	if ( get_option( 'cns_rules' ) !== CNS_VERSION ) {
+		cns_404_install();
 		flush_rewrite_rules( false );
 		update_option( 'cns_rules', CNS_VERSION, true );
 	}
