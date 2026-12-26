@@ -132,7 +132,8 @@ def sold():
     save(s,i,post_status='draft',**{'hidden_post_status':'draft'}); ok('از انتشار بیرون نمی‌رود',wp(f'echo get_post_status({i});')=='publish')
     save(s,i,cns_may_drop='yes'); ok('با اجازه‌ی صریح می‌شود',wp(f'wp_set_current_user({s.uid});echo current_user_can("delete_post",{i})?"y":"n";')=='y'); save(s,i,drop=('cns_may_drop',)); ok('پس گرفتن اجازه',wp(f'wp_set_current_user({s.uid});echo current_user_can("delete_post",{i})?"y":"n";')=='n')
     m=user('t8shop','shop_manager'); e=m.get(f'{B}/wp-admin/post.php?post={i}&action=edit').text; ok('مدیر فروشگاه گزینه‌ی اجازه را ندارد','name="cns_may_drop"' not in e)
-    a=get('/sold/'); k=int(wp('echo cns_find(["archive"=>1,"sold"=>true])["total"];')); ok('آرشیو همه‌ی فروخته‌شده‌ها را دارد',a.status_code==200 and len(re.findall('product-card"',a.text))==k,k); ok('آرشیو در منو و فوتر نیست','/sold/' not in get('/about/').text)
+    a=get('/sold/'); k=int(wp('echo cns_find(["archive"=>1,"sold"=>true])["total"];')); ok('آرشیو همه‌ی فروخته‌شده‌ها را دارد',a.status_code==200 and len(re.findall('product-card"',a.text))==k,k); wp('for($k=0;$k<30;$k++){$p=new WC_Product_Simple();$p->set_props(["name"=>"فروخته‌ی آزمایشی $k","sku"=>"T8S-$k","status"=>"publish"]);$p->update_meta_data("_cn_status","sold");$p->save();}'); a=get('/sold/page/2/'); ok('صفحه‌ی دوم آرشیو',a.status_code==200 and canon(a.text)==B+'/sold/page/2/' and 'product-card"' in a.text and get('/sold/page/9/').status_code==404,(a.status_code,canon(a.text)))
+    ok('آرشیو در منو و فوتر نیست','/sold/' not in get('/about/').text)
 
 @part
 def tree():
@@ -152,6 +153,7 @@ def report():
     s=user('t8admin','administrator'); u=B+'/wp-admin/edit.php?post_type=product&page=cns-seo'
     a,b=sku(OLD),sku('COIN-REZA') or 0
     wp(f'update_post_meta({a},"_cns_seo_title","عنوان یکسان");update_post_meta({b},"_cns_seo_title","عنوان یکسان");wp_set_object_terms({b},[],"product_cat");')
+    wp(f'delete_post_meta(get_post_thumbnail_id({a}),"_wp_attachment_image_alt");')
     d=json.loads(wp('$o=[];foreach(cns_seo_audit() as $i=>$r)foreach($r["issues"] as $k=>$v)$o[$k][]=$i;echo json_encode($o);')); print({k:len(v) for k,v in d.items()})
     ok('عنوان تکراری پیدا می‌شود',sorted(d.get('same',[]))==sorted([a,b]),d.get('same')); ok('بدون دسته پیدا می‌شود',b in d.get('cat',[])); ok('صفحه‌ی نمونه پیدا می‌شود',set(d.get('sample',[]))=={1,2},d.get('sample')); ok('عکس بدون متن جایگزین',len(d.get('alt',[]))>0)
     for k in['title','text','alt','same','cat','alone','sample']: r=s.get(u+'&kind='+k); ok(f'صفحه‌ی گزارش {k}',r.status_code==200 and 'widefat' in r.text and not re.search(r'<b>(Warning|Notice|Deprecated|Fatal)',r.text) and 'critical error' not in r.text)
@@ -265,12 +267,36 @@ def private():
     for x in(page,B+f'/?cnf={i}'): r=c.get(x); ok('صفحه‌ی خصوصی noindex و بدون حافظه‌ی عمومی','noindex' in r.text+r.headers.get('X-Robots-Tag','') and re.search('no-store|private|no-cache',r.headers.get('Cache-Control','')),r.headers.get('Cache-Control'))
 
 @part
+def invoice():
+    """فاکتور چندکالایی با عکس بزرگ: PDF ساخته شود و سبک بماند."""
+    im='/tmp/t8big.jpg'; from PIL import Image; Image.effect_noise((2600,2600),80).convert('RGB').save(im,quality=92)
+    r=json.loads(wp(f'''require_once ABSPATH."wp-admin/includes/image.php";require_once ABSPATH."wp-admin/includes/file.php";require_once ABSPATH."wp-admin/includes/media.php";copy("{im}","{im}.up");$a=media_handle_sideload(["name"=>"big.jpg","tmp_name"=>"{im}.up"]);$u=wp_get_attachment_metadata($a);unset($u["sizes"]["thumbnail"]);$o=wc_create_order();for($k=0;$k<25;$k++){{$p=new WC_Product_Simple();$p->set_props(["name"=>"کالای فاکتور $k","regular_price"=>"1000000","image_id"=>$a]);$p->save();$o->add_product($p);}}$o->calculate_totals();$o->save();$t=microtime(true);$f=cnf_pdf($o);$s=round(microtime(true)-$t,1);$u["sizes"]=[];wp_update_attachment_metadata($a,$u);$g=cnf_pdf($o);echo json_encode([is_wp_error($f)?$f->get_error_message():strlen($f),is_wp_error($g)?$g->get_error_message():strlen($g),$s]);wp_delete_attachment($a,true);'''))
+    ok(f'PDF با ۲۵ کالا و عکس بزرگ ({r})',isinstance(r[0],int) and isinstance(r[1],int) and r[0]<3e6,r)
+
+@part
 def site():
     U1=wp(f'echo get_permalink({sku(OLD)});'); wp('update_option(CNS_LIVE,"");'); s=user('t8admin','administrator')
     for p in['/',U1,'/stories/','/robots.txt','/wp-sitemap.xml','/feed/','/wp-json/']: r=get(p); ok(f'نسخه‌ی آزمایشی پنهان: {p[-30:]}','noindex' in r.headers.get('X-Robots-Tag','') or r.status_code==404,(r.status_code,r.headers.get('X-Robots-Tag')))
     ok('robots.txt نسخه‌ی آزمایشی نقشه ندارد','Sitemap' not in get('/robots.txt').text); t=s.get(B+'/wp-admin/edit.php?post_type=product&page=cns-seo&tab=site').text; f=dict(fields_of(t,'cns_live')); c=user('t8shop','shop_manager'); c.post(B+'/wp-admin/admin-post.php',data=f); ok('مدیر فروشگاه نمی‌تواند سایت را اصلی کند',wp('echo cns_is_live()?1:0;')=='0')
     s.post(B+'/wp-admin/admin-post.php',data=f); ok('مدیر کل با یک دکمه سایت اصلی را معرفی می‌کند',wp('echo cns_is_live()?1:0;')=='1' and 'noindex' not in get('/').text+get('/').headers.get('X-Robots-Tag',''))
     ok('رونوشت روی نشانی دیگر خودکار پنهان است',wp('add_filter("option_home",fn()=>"https://test.example.ir");echo cns_is_live()?1:0,get_option("blog_public");')=='00'); ok('www فرقی ندارد',wp('$a=cns_site_print();add_filter("option_home",fn()=>"http://www.127.0.0.1:'+P+'");echo $a===cns_site_print()?1:0;')=='1')
+
+@part
+def images():
+    import io; from PIL import Image,ImageCms,ImageChops,ImageStat
+    d='/tmp/t8img'; os.makedirs(d,exist_ok=True)
+    im=Image.effect_noise((3200,2400),30).convert('RGB'); 
+    from PIL import ImageDraw; z=ImageDraw.Draw(im); z.rectangle((200,200,3000,2200),fill=(196,158,82)); [z.text((400+k*230,1100),f'A{k}7',fill=(40,30,20),font_size=90) for k in range(10)]
+    srgb=ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes(); im.save(d+'/coin.jpg',quality=96,icc_profile=srgb); im.save(d+'/plain.jpg',quality=96)
+    p3=bytearray(srgb); w=bytes(p3); n=w.find('sRGB'.encode('utf-16-be')); w=w.replace('sRGB'.encode('utf-16-be'),'P3 W'.encode('utf-16-be')).replace(b'sRGB',b'P3 W').replace('IEC61966'.encode('utf-16-be'),'Display '.encode('utf-16-be')); im.save(d+'/p3.jpg',quality=96,icc_profile=w); im.save(d+'/p3.png',icc_profile=w); im.save(d+'/p3.webp',icc_profile=w)
+    prof=json.loads(wp('$o=[];foreach(["coin.jpg","plain.jpg","p3.jpg","p3.png","p3.webp"] as $f)$o[$f]=cns_photo_profile("/tmp/t8img/$f");echo json_encode($o);')); ok('نمایه‌ی رنگی گوشی شناخته می‌شود و sRGB نه',not prof['coin.jpg'] and not prof['plain.jpg'] and all(prof[k] for k in('p3.jpg','p3.png','p3.webp')),prof)
+    pid=sku(OLD); x=json.loads(wp(f'''require_once ABSPATH."wp-admin/includes/image.php";require_once ABSPATH."wp-admin/includes/file.php";require_once ABSPATH."wp-admin/includes/media.php";$o=[];foreach(["coin.jpg","p3.jpg"] as $f){{copy("/tmp/t8img/$f","/tmp/t8img/up-$f");$i=media_handle_sideload(["name"=>$f,"tmp_name"=>"/tmp/t8img/up-$f"],{pid});$m=wp_get_attachment_metadata($i);$o[$f]=[$i,wp_get_original_image_path($i),dirname(get_attached_file($i)),$m["sizes"],get_attached_file($i),get_post_meta($i,"_cns_wide_color",true)];}}echo json_encode($o);'''))
+    i,orig,dir_,sizes,full,_=x['coin.jpg']; ok('فایل اصلی بایت‌به‌بایت همان است',open(orig,'rb').read()==open(d+'/coin.jpg','rb').read()); ok('نسخه‌های کارت و صفحه WebP',{'classicnav-small','large','medium_large'}<=set(sizes) and all(v['mime-type']=='image/webp' for v in sizes.values()),sizes)
+    big=Image.open(full).convert('RGB'); ref=im.resize(big.size,Image.LANCZOS); g=ImageStat.Stat(ImageChops.difference(big.crop((300,200,big.size[0]-300,big.size[1]-200)),ref.crop((300,200,big.size[0]-300,big.size[1]-200)))).mean; ok(f'نمای بزرگ {big.size[0]}×{big.size[1]} با رنگ و نوشته‌ی همان عکس (میانگین اختلاف {max(g):.2f} از ۲۵۵)',big.size[0]==2560 and max(g)<2.5,g)
+    l=Image.open(dir_+'/'+sizes['large']['file']).convert('RGB'); c=l.getpixel((l.size[0]//2,l.size[1]//5)); ok(f'رنگ در نسخه‌ی صفحه همان است {c}',max(abs(a-b) for a,b in zip(c,(196,158,82)))<=4,c)
+    ok('عکس با نمایه‌ی گوشی علامت می‌خورد و عکس معمولی نه',x['p3.jpg'][5] and not x['coin.jpg'][5]); wp(f'set_post_thumbnail({pid},{x["p3.jpg"][0]});'); ok('در گزارش سئو می‌آید',wp(f'echo isset(cns_seo_audit()[{pid}]["issues"]["color"])?1:0;')=='1')
+    t=get(wp(f'echo get_permalink({pid});')).text; ok('عکس کالا srcset و sizes دارد و باقی عکس‌ها تدریجی بار می‌شوند','srcset=' in t and 'sizes=' in t and all('loading="lazy"' in g for g in re.findall(r'<article class="product-card.*?</article>',t,re.S))); ok('نمای بزرگ فایل بزرگ را باز می‌کند','2560' in t or '-scaled' in t)
+    wp(f'foreach([{x["coin.jpg"][0]},{x["p3.jpg"][0]}] as $i)wp_delete_attachment($i,true);')
 
 def fields_of(t,action):
     """خانه‌های فرمی که action پنهانش این است."""

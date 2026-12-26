@@ -185,6 +185,11 @@ function classicnav_nav( $where = 'main' ) {
 	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- بالا امن شده است.
 }
 
+/** کاری که افزونه‌ی فروشگاه از نسخه‌ی ۲٫۱ بلد است؛ با نسخه‌ی قدیمی‌تر (وسط به‌روزرسانی یا بازگشت) صفحه بسته نمی‌شود. */
+function classicnav_shop_call( string $name, $else, ...$args ) {
+	return function_exists( $name ) ? $name( ...$args ) : $else;
+}
+
 /** پیوندهایی که فقط پایین صفحه‌اند. مجله و آرشیو تا در «سئو › قالب عنوان و توضیح» روشن نشوند، نمی‌آیند. */
 function classicnav_footer_links(): array {
 	$links = array();

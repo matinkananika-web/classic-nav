@@ -2,7 +2,7 @@
 /**
  * Plugin Name: فاکتور کلاسیک ناو
  * Description: فاکتور و پیش‌فاکتور فارسی با طرح فروشگاه: چاپ A4، دریافت PDF، تاریخ شمسی، شماره‌ی پیاپی پس از تأیید پرداخت. فقط خریدار همان سفارش و کارکنان مجاز آن را می‌بینند.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce, classicnav-shop
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNF_VERSION = '1.0.0';
+const CNF_VERSION = '1.0.1';
 const CNF_OPTION  = 'cnf_options';
 const CNF_DATA    = '_cnf'; // [no, t, seller, codes] لحظه‌ی صدور
 

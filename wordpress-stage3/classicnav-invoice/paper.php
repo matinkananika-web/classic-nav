@@ -22,7 +22,8 @@ function cnf_photo( ?WC_Product $product, bool $pdf ): string {
 		return (string) wp_get_attachment_image_url( $id, 'woocommerce_gallery_thumbnail' );
 	}
 	$full = (string) get_attached_file( $id );
-	$size = image_get_intermediate_size( $id, 'woocommerce_gallery_thumbnail' );
+	// قالب اندازه‌ی ووکامرس را نمی‌سازد؛ اولین اندازه‌ی کوچکی که هست کافی است تا عکس بزرگ وارد فاکتور نشود.
+	$size = image_get_intermediate_size( $id, 'woocommerce_gallery_thumbnail' ) ?: image_get_intermediate_size( $id, 'classicnav-small' ) ?: image_get_intermediate_size( $id, 'medium' );
 	$file = $size && $full ? path_join( dirname( $full ), $size['file'] ) : $full;
 	return is_file( $file ) ? cnf_flat( $file ) : '';
 }
@@ -35,9 +36,10 @@ function cnf_flat( string $file ): string {
 	}
 	$w    = imagesx( $raw );
 	$h    = imagesy( $raw );
-	$page = imagecreatetruecolor( $w, $h );
+	$fit  = min( 1, 320 / max( $w, $h ) ); // در فاکتور حدود ۱٫۴ سانتی‌متر چاپ می‌شود.
+	$page = imagecreatetruecolor( max( 1, (int) round( $w * $fit ) ), max( 1, (int) round( $h * $fit ) ) );
 	imagefill( $page, 0, 0, imagecolorallocate( $page, 255, 255, 255 ) );
-	imagecopy( $page, $raw, 0, 0, 0, 0, $w, $h );
+	imagecopyresampled( $page, $raw, 0, 0, 0, 0, imagesx( $page ), imagesy( $page ), $w, $h );
 	ob_start();
 	imagejpeg( $page, null, 90 );
 	return 'data:image/jpeg;base64,' . base64_encode( (string) ob_get_clean() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
@@ -175,6 +177,7 @@ function cnf_pdf( WC_Order $order ) {
 	}
 	require_once __DIR__ . '/lib/autoload.php';
 	wp_raise_memory_limit( 'admin' );
+	ini_set( 'pcre.backtrack_limit', (string) max( 10000000, (int) ini_get( 'pcre.backtrack_limit' ) ) ); // phpcs:ignore WordPress.PHP.IniSet -- فاکتور چندصفحه‌ای با عکس از سقف پیش‌فرض mPDF بزرگ‌تر می‌شود.
 	[ $css, $html ] = cnf_paper( $order, true );
 	$title          = cnf_state( $order, cnf_issue( $order ) );
 	try {

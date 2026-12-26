@@ -79,6 +79,7 @@ function cns_seo_box( WP_Post $post ): void {
 			<textarea class="widefat" id="cns-seo-text" name="<?php echo esc_attr( CNS_SEO_TEXT ); ?>" rows="3" maxlength="320" placeholder="<?php echo esc_attr( $auto[1] ); ?>"><?php echo esc_textarea( $seo['text'] ); ?></textarea>
 			<span class="description">یک یا دو جمله درباره‌ی همین صفحه، تا حدود ۱۵۵ حرف. فقط چیزی که درباره‌ی آن مطمئن هستید. <span data-count></span></span></p>
 		<p class="description">نامک (آخر نشانی صفحه) را <?php echo 'product' === $post->post_type ? 'زیر نام کالا، کنار «پیوند یکتا»' : 'در بخش «پیوند یکتا» یا «نامک»'; ?> عوض کنید. اگر صفحه منتشر شده باشد، نشانی قبلی خودکار به نشانی تازه می‌رود.</p>
+		<?php if ( cns_wide_color( $photos ) ) : ?><p style="color:#996800"><strong>رنگ <?php echo esc_html( cns_fa_digits( count( cns_wide_color( $photos ) ) ) ); ?> عکس را بررسی کنید.</strong> این عکس با نمایه‌ی رنگی گوشی ذخیره شده و نسخه‌های کوچک آن ممکن است کمی کدر دیده شود. آن را با نمایه‌ی sRGB ذخیره و دوباره بارگذاری کنید.</p><?php endif; ?>
 		<?php if ( $photos ) : ?>
 		<details class="cns-more"<?php echo array_filter( $photos, fn( $id ) => '' === trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) ) ) ? '' : ' open'; ?>><summary>متن جایگزین عکس‌ها</summary>
 			<p class="description">هر عکس را در چند کلمه توصیف کنید، مثل «روی سکه، نقش شیر و خورشید». خالی بماند، نام عکس و نام کالا نوشته می‌شود.</p>

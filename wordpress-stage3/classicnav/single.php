@@ -7,12 +7,12 @@ the_post();
 $id               = get_the_ID();
 [ $body, $parts ] = classicnav_article_body( get_post() );
 $topic            = classicnav_topic( $id );
-$home             = cns_journal_url();
+$home             = classicnav_shop_call( 'cns_journal_url', '' );
 $author           = classicnav_author( $id );
 $made             = (int) get_post_time( 'U', true );
 $changed          = (int) get_post_modified_time( 'U', true );
-$sources          = cns_post_sources( $id );
-$items            = classicnav_items( cns_post_items( $id ) );
+$sources          = classicnav_shop_call( 'cns_post_sources', array(), $id );
+$items            = classicnav_items( classicnav_shop_call( 'cns_post_items', array(), $id ) );
 $related          = classicnav_related_posts( $id );
 get_header();
 ?>

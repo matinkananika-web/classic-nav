@@ -58,6 +58,9 @@ add_action( 'init', function () {
 	add_rewrite_rule( '^' . CNS_SOLD_PAGE . '/page/(\d+)/?$', 'index.php?cns_sold=1&paged=$matches[1]', 'top' );
 } );
 add_filter( 'query_vars', fn( $vars ) => array_merge( $vars, array( 'cns_sold' ) ) );
+// فهرست را خود همین صفحه می‌سازد: وردپرس نه نوشته‌ها را بگردد و نه چون نوشته‌ای در «صفحه‌ی ۲» نیست، آن را ناموجود بداند.
+add_filter( 'posts_pre_query', fn( $posts, $query ) => $query->is_main_query() && $query->get( 'cns_sold' ) ? array() : $posts, 10, 2 );
+add_filter( 'pre_handle_404', fn( $done, $query ) => $done || $query->get( 'cns_sold' ), 10, 2 );
 
 /** نشانی آرشیو، یا خالی اگر هنوز چیزی فروخته نشده است. */
 function cns_sold_url(): string {

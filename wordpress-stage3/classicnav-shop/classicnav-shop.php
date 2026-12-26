@@ -30,6 +30,7 @@ require __DIR__ . '/inc/catalog-index.php';
 require __DIR__ . '/inc/csv.php';
 require __DIR__ . '/inc/site-mode.php';
 require __DIR__ . '/inc/seo-text.php';
+require __DIR__ . '/inc/photo-color.php';
 require __DIR__ . '/inc/seo.php';
 require __DIR__ . '/inc/sold-keep.php';
 require __DIR__ . '/inc/redirects.php';

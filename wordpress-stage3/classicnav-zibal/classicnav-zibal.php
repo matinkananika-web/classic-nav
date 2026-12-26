@@ -2,7 +2,7 @@
 /**
  * Plugin Name: درگاه پرداخت زیبال (کلاسیک ناو)
  * Description: پرداخت آنلاین با زیبال برای ووکامرس: درخواست، رفتن به درگاه، تأیید از سمت سرور، تطبیق مبلغ و سفارش، بررسی خودکار تراکنش‌های بی‌نتیجه و جلوگیری از دریافت دوباره‌ی پول. کار با «هسته‌ی فروشگاه» کلاسیک ناو.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce, classicnav-shop
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CNZB_VERSION = '1.0.0';
+const CNZB_VERSION = '1.0.1';
 const CNZB_ID      = 'cnzb';
 
 require __DIR__ . '/api.php';

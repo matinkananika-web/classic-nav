@@ -5,7 +5,7 @@
 defined( 'ABSPATH' ) || exit;
 global $wp_query;
 $topic = is_category() ? get_queried_object() : null;
-$home  = cns_journal_url();
+$home  = classicnav_shop_call( 'cns_journal_url', '' );
 $page  = max( 1, (int) get_query_var( 'paged' ) );
 $name  = get_the_title( (int) get_option( 'page_for_posts' ) );
 $all   = get_categories( array( 'exclude' => array( (int) get_option( 'default_category' ) ) ) );

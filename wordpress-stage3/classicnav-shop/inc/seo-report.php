@@ -117,6 +117,7 @@ function cns_seo_issues(): array {
 		'title'  => array( 'بدون عنوان اختصاصی', 'عنوان از قالب ساخته می‌شود و ایراد نیست. برای کالاهای مهم، خودتان عنوان بنویسید.' ),
 		'text'   => array( 'توضیح ناقص', 'توضیح کوتاه خالی یا کمتر از ' . cns_fa_digits( CNS_BRIEF_MIN ) . ' حرف است و توضیح گوگل هم نوشته نشده.' ),
 		'alt'    => array( 'عکس بدون متن جایگزین', 'فعلاً نام عکس و کالا به‌جایش نوشته می‌شود؛ توصیف خود عکس بهتر است.' ),
+		'color'  => array( 'رنگ عکس', 'عکس با نمایه‌ی رنگی گوشی ذخیره شده و این هاست نمی‌تواند آن را در نسخه‌های کوچک نگه دارد؛ رنگ شاید کمی کدر دیده شود. عکس را با نمایه‌ی sRGB ذخیره و دوباره بارگذاری کنید.' ),
 		'same'   => array( 'عنوان تکراری', 'دو صفحه با یک عنوان. تفاوت واقعی‌شان (سال، سریال، کیفیت) را در عنوان بنویسید.' ),
 		'cat'    => array( 'بدون دسته‌ی مناسب', 'کالا دسته ندارد یا فقط در دسته‌ی پیش‌فرض است.' ),
 		'alone'  => array( 'بدون لینک داخلی', 'هیچ صفحه‌ای از سایت به این صفحه پیوند ندارد و فقط از نقشه‌ی سایت پیدا می‌شود.' ),
@@ -142,6 +143,7 @@ function cns_seo_audit(): array {
 	}
 	$cats = array_flip( $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT r.object_id FROM $wpdb->term_relationships r JOIN $wpdb->term_taxonomy t USING (term_taxonomy_id) WHERE t.taxonomy = 'product_cat' AND t.term_id <> %d", (int) get_option( 'default_product_cat' ) ) ) );
 	$alts = array_flip( $wpdb->get_col( "SELECT post_id FROM $wpdb->postmeta WHERE meta_key = '_wp_attachment_image_alt' AND TRIM(meta_value) <> ''" ) );
+	$wide = array_flip( $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM $wpdb->postmeta WHERE meta_key = %s", CNS_WIDE_COLOR ) ) );
 	// phpcs:enable
 	$linked  = cns_seo_linked_pages();
 	$archive = '' !== cns_sold_url() && 'yes' === cns_seo_options()['footer'];
@@ -167,6 +169,8 @@ function cns_seo_audit(): array {
 			$photos = array_unique( array_filter( array_map( 'intval', array_merge( array( $m['_thumbnail_id'] ?? 0 ), explode( ',', $m['_product_image_gallery'] ?? '' ) ) ) ) );
 			$none   = count( array_diff_key( array_flip( $photos ), $alts ) );
 			$none && $bad['alt'] = cns_fa_digits( $none ) . ' از ' . cns_fa_digits( count( $photos ) ) . ' عکس';
+			$dull   = count( array_intersect_key( array_flip( $photos ), $wide ) );
+			$dull && $bad['color'] = cns_fa_digits( $dull ) . ' عکس';
 			isset( $cats[ $id ] ) || $bad['cat'] = '';
 			$row['sold'] && ! $archive && empty( $m['_cn_story_title'] ) && ! isset( $linked[ $id ] ) && $bad['alone'] = 'فروخته‌شده و بدون قصه';
 		} elseif ( ! isset( $linked[ $id ] ) && ( 'page' === $row['type'] || '' === cns_journal_url() ) ) {

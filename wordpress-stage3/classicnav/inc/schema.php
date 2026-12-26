@@ -74,7 +74,7 @@ function classicnav_trail(): array {
 		return array_merge( $trail, array( $shop, array( 'فروخته‌شده‌ها', cns_sold_url() ) ) );
 	}
 	if ( classicnav_is_journal() || is_singular( 'post' ) ) {
-		$home = cns_journal_url();
+		$home = classicnav_shop_call( 'cns_journal_url', '' );
 		$home && $trail[] = array( get_the_title( (int) get_option( 'page_for_posts' ) ), $home );
 		$topic = is_category() ? get_queried_object() : ( is_single() ? classicnav_topic( get_queried_object_id() ) : null );
 		$topic && $trail[] = array( $topic->name, get_term_link( $topic ) );

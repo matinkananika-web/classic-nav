@@ -116,7 +116,7 @@ add_filter( 'wp_sitemaps_taxonomies_query_args', function ( $args, $taxonomy ) {
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $type ) {
 	$out = function_exists( 'cns_seo_hidden_ids' ) ? cns_seo_hidden_ids() : array();
 	if ( 'page' === $type && function_exists( 'cns_seo_private_pages' ) ) {
-		$out = array_merge( $out, cns_seo_private_pages(), '' === cns_journal_url() ? array_filter( array( (int) get_option( 'page_for_posts' ) ) ) : array() );
+		$out = array_merge( $out, cns_seo_private_pages(), '' === classicnav_shop_call( 'cns_journal_url', '' ) ? array_filter( array( (int) get_option( 'page_for_posts' ) ) ) : array() );
 	}
 	if ( $out ) {
 		$args['post__not_in'] = array_merge( $args['post__not_in'] ?? array(), $out ); // phpcs:ignore WordPressVIPMinimum

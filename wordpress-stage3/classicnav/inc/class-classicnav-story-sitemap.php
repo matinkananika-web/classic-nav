@@ -30,10 +30,10 @@ class Classicnav_Story_Sitemap extends WP_Sitemaps_Provider {
 			cns_forget_products( $some );
 		}
 		// آرشیو فروخته‌شده‌ها هم برگه‌ی وردپرس نیست.
-		return 1 === (int) $page_num && cns_sold_url() ? array_merge( $out, array( array( 'loc' => cns_sold_url() ) ) ) : $out;
+		return 1 === (int) $page_num && classicnav_shop_call( 'cns_sold_url', '' ) ? array_merge( $out, array( array( 'loc' => classicnav_shop_call( 'cns_sold_url', '' ) ) ) ) : $out;
 	}
 
 	public function get_max_num_pages( $object_subtype = '' ) {
-		return max( cns_sold_url() ? 1 : 0, $this->find( 1, true )['pages'] );
+		return max( classicnav_shop_call( 'cns_sold_url', '' ) ? 1 : 0, $this->find( 1, true )['pages'] );
 	}
 }
