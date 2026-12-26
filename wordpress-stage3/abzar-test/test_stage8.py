@@ -158,16 +158,65 @@ def footer():
     wp('update_option("cns_seo",["templates"=>[],"footer"=>"no","google"=>[]]);'); ok('مدیر می‌تواند خاموش کند؛ پیگیری می‌ماند',n()==base+end[1:],n()); wp('delete_option("cns_seo");')
     wp('global $wpdb;$wpdb->query("UPDATE {$wpdb->prefix}cns_items SET archive=0");wp_cache_flush();'); ok('بدون کالای فروخته‌شده، آرشیو در فوتر نیست',n()==base+end[1:],n())
 
+def fresh_tree(due): wp(f'foreach(CNS_TREE_APPROVED as $k){{$t=cns_category_by_key($k);$t&&wp_delete_term($t->term_id,"product_cat");}}update_option("cns_tree_due",{due});delete_transient("cns_tree_wait");')
+def places(pid): return set(filter(None,wp(f'echo implode(",",array_map("cns_category_key",wp_get_object_terms({pid},"product_cat")));').split(',')))
+LINKS='echo md5(json_encode(array_map("get_permalink",get_posts(["post_type"=>"product","numberposts"=>-1,"fields"=>"ids","orderby"=>"ID"]))));'
+
+@part
+def subs():
+    """چهار زیردسته‌ی تأییدشده: ساخت یک‌باره، محتوا، پیوندها و هماهنگ ماندن."""
+    K=dict(zip(['coin-qajar','coin-pahlavi','banknote-pahlavi','banknote-republic'],['سکه‌های قاجار','سکه‌های پهلوی','اسکناس‌های پهلوی','اسکناس‌های جمهوری اسلامی']))
+    fresh_tree('CNS_TREE_APPROVED'); links=wp(LINKS); want=json.loads(wp('$o=[];foreach(CNS_TREE_APPROVED as $k)$o[$k]=cns_tree_items($k);echo json_encode($o);')); before=int(wp('echo wp_count_terms(["taxonomy"=>"product_cat","hide_empty"=>false]);'))
+    get('/');get('/shop/'); ok('بازدید مشتری چیزی نمی‌سازد',wp('echo cns_category_by_key("coin-qajar")?1:0;')=='0')
+    s=user('t8admin','administrator'); s.get(B+'/wp-admin/'); d=json.loads(wp('$o=[];foreach(CNS_TREE_APPROVED as $k){$t=cns_category_by_key($k);$i=$t?array_map("intval",get_objects_in_term($t->term_id,"product_cat")):[];sort($i);$o[$k]=$t?[$t->name,get_term_link($t),$i,$t->description,get_term_meta($t->term_id,"cns_seo_title",true),get_term_meta($t->term_id,"cns_seo_text",true)]:null;}echo json_encode($o);'))
+    ok('هر چهار ساخته شدند، با نام خواسته‌شده',{k:v and v[0] for k,v in d.items()}==K,d); ok('هرکدام دقیقاً کالاهای دارای همان مشخصات',all(v[2]==sorted(want[k]) and v[2] for k,v in d.items())); ok('فقط همین چهار دسته اضافه شد',int(wp('echo wp_count_terms(["taxonomy"=>"product_cat","hide_empty"=>false]);'))==before+4); ok('نشانی کالاها عوض نشد',links==wp(LINKS))
+    T={k:get(v[1]).text for k,v in d.items()}
+    ok('عنوان، توضیح و سرتیتر هر کدام مستقل',all(len({f(x) for x in T.values()})==4 for f in(title,lambda t:meta(t,'description'),lambda t:re.search('<h1>(.*?)</h1>',t).group(1),lambda t:re.search('</h1><p>(.*?)</p>',t).group(1))),[title(x) for x in T.values()])
+    ok('نشانی اصلی خودش و باز برای گوگل',all(canon(T[k])==v[1] and 'noindex' not in robots(T[k]) for k,v in d.items())); smap=get('/wp-sitemap-taxonomies-product_cat-1.xml').text; ok('در نقشه‌ی سایت',all(v[1] in smap for v in d.values()))
+    ok('طول عنوان و توضیح گوگل مناسب',all(len(title(x))<=65 and 70<=len(meta(x,'description'))<=165 for x in T.values()),[(len(title(x)),len(meta(x,'description'))) for x in T.values()])
+    top=wp('echo get_term_link(cns_category_by_key("coin"));'); nav=lambda t:re.findall(r'<nav class="cn-topics".*?</nav>',t,re.S); t=get(top).text; ok('صفحه‌ی سکه‌ها به دو زیردسته پیوند معمولی دارد',nav(t) and all(f'<a class="text-link" href="{d[k][1]}">{K[k]}</a>' in nav(t)[0] for k in['coin-qajar','coin-pahlavi']) and 'nofollow' not in nav(t)[0],nav(t))
+    ok('زیردسته به هم‌ردیفش پیوند دارد و به خودش نه',d['coin-pahlavi'][1] in nav(T['coin-qajar'])[0] and f'href="{d["coin-qajar"][1]}"' not in nav(T['coin-qajar'])[0]); ok('ویترین کلی و صفحه‌ی اصلی بی‌تغییر',not nav(get('/shop/').text) and not any(v[1] in get('/').text for v in d.values()))
+    era=wp('echo cns_era_page_url("قاجار");'); e=get(era).text; ok('صفحه‌ی دوره و زیردسته به هم پیوند دارند',era in nav(T['coin-qajar'])[0] and d['coin-qajar'][1] in e and '/stories/?story=' in nav(e)[-1]); ok('صفحه‌ی دوره و زیردسته عنوان و سرتیتر جدا دارند',title(e)!=title(T['coin-qajar']) and re.search('<h1>(.*?)</h1>',e).group(1)!=K['coin-qajar'],title(e))
+    pid=want['coin-qajar'][0]; p=get(wp(f'echo get_permalink({pid});')).text; ok('کالا به زیردسته و دوره پیوند دارد',f'href="{d["coin-qajar"][1]}"' in p and era in p); bc=re.search(r'<nav class="breadcrumbs".*?</nav>',p,re.S).group(0); ok('نوع کالا در مسیر بالا مثل قبل به دسته‌ی اصلی می‌رود',f'data-breadcrumb-product href="{top}"' in bc,bc)
+    st=get(wp(f'echo classicnav_stories_url(classicnav_item("pid",{pid})["id"]);')).text; ok('قصه به زیردسته و دوره پیوند دارد',f'href="{d["coin-qajar"][1]}"' in st and era in st)
+    # هماهنگ ماندن
+    x=int(wp('$p=new WC_Product_Simple();$p->set_props(["name"=>"کالای آزمون دوره","sku"=>"T8-ERA","regular_price"=>"1000000","manage_stock"=>true,"stock_quantity"=>1,"status"=>"publish","category_ids"=>[cns_category_by_key("coin")->term_id]]);$p->update_meta_data("_cn_era","قاجار");$p->save();echo $p->get_id();')); ok('کالای تازه خودش به زیردسته‌ی دوره‌اش می‌رود',places(x)=={'coin','coin-qajar'},places(x))
+    wp(f'$p=wc_get_product({x});$p->update_meta_data("_cn_era","پهلوی دوم");$p->save();'); ok('با اصلاح دوره جابه‌جا می‌شود',places(x)=={'coin','coin-pahlavi'},places(x)); wp(f'$p=wc_get_product({x});$p->update_meta_data("_cn_era","");$p->save();'); ok('کالای بی‌دوره دست نمی‌خورد',places(x)=={'coin','coin-pahlavi'},places(x))
+    wp(f'$p=wc_get_product({x});$p->update_meta_data("_cn_era","قاجار");$p->set_category_ids([cns_category_by_key("medal")->term_id]);$p->save();'); ok('مدال قاجار به سکه‌های قاجار نمی‌رود',places(x)=={'medal'},places(x)); wp(f'wp_delete_post({x},true);')
+    # یک بار ساخته می‌شود
+    wp('wp_delete_term(cns_category_by_key("coin-pahlavi")->term_id,"product_cat");delete_transient("cns_tree_wait");'); s.get(B+'/wp-admin/'); ok('دسته‌ای که مدیر حذف کند برنمی‌گردد',wp('echo cns_category_by_key("coin-pahlavi")?1:0;')=='0')
+    wp('wp_update_term(cns_category_by_key("coin-qajar")->term_id,"product_cat",["description"=>"متن مدیر"]);delete_transient("cns_tree_wait");'); s.get(B+'/wp-admin/'); ok('متن مدیر می‌ماند','<p>متن مدیر</p>' in get(d['coin-qajar'][1]).text)
+    fresh_tree('CNS_TREE_APPROVED'); wp('update_option("cns_tree_due",["coin-qajar"]);'); c=user('t8cust','customer'); c.get(B+'/my-account/'); c.get(B+'/wp-admin/'); ok('مشتری واردشده هم چیزی نمی‌سازد',wp('echo cns_category_by_key("coin-qajar")?1:0;')=='0')
+    fresh_tree('CNS_TREE_APPROVED'); s.get(B+'/wp-admin/')
+
+@part
+def pages():
+    """صفحه‌بندی: هر صفحه با حداکثر دو کلیک از صفحه‌ی اول، پیوند معمولی، و فهرست کوتاه مثل قبل."""
+    d=json.loads(wp(r"""$o=[];foreach([1,2,5,7,8,9,13,30,63,96,127,300] as $P){$L=function($p)use($P){preg_match_all('#<a href="http://x/(\d+)" aria-label#',classicnav_more($p,$P,fn($n)=>"http://x/$n"),$m);return array_map("intval",$m[1]);};$d=[1=>0];$q=[1];$most=0;$dup=0;while($q){$x=array_shift($q);$l=$L($x);$most=max($most,count($l));$dup+=count($l)-count(array_unique($l))+(int)in_array($x,$l,true);foreach($l as $n)if(!isset($d[$n])){$d[$n]=$d[$x]+1;$q[]=$n;}}$o[]=[$P,count($d),max($d),$most,$dup];}echo json_encode($o);"""))
+    ok('همه‌ی صفحه‌ها پیدا می‌شوند',all(x[0]==x[1] for x in d),d); ok('حداکثر دو کلیک',all(x[2]<=2 for x in d),d); ok('بدون پیوند تکراری یا به خود',all(x[4]==0 for x in d),d); ok('ردیف کوتاه می‌ماند',all(x[3]<=26 for x in d if x[0]<=127),d)
+    x=wp('echo wp_strip_all_tags(str_replace("</"," </",classicnav_more(3,7,fn($n)=>"x")));').split(); ok('تا هفت صفحه همان ردیف قبلی',x==['نمایش','بیشتر','۱','۲','۳','۴','۵','…','۷'],x)
+
+@part
+def moved():
+    """نشانی‌های سایت قبلی: هر ردیف جدول انتقال در وردپرس با ۳۰۱ به همان مقصد و یک‌راست به صفحه‌ی ۲۰۰ می‌رسد."""
+    wp('foreach(get_posts(["post_type"=>"page","meta_key"=>"_cns_era","numberposts"=>-1,"fields"=>"ids"]) as $i)wp_update_post(["ID"=>$i,"post_status"=>"draft"]);'); rows=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../enteghal-github/jadval.json'),encoding='utf8')); bad=[]
+    for g,n,o,to in rows:
+        if o=='/': continue
+        r=get(o); z=U.unquote(r.headers.get('Location','')).replace(B,'')
+        if r.status_code!=301 or z!=to or get(r.headers['Location']).status_code!=200: bad.append((o,r.status_code,z,to))
+    ok(f'هر {len(rows)} نشانی قدیمی به مقصد جدول',not bad,bad[:4]); ok('کالا و قصه‌ی ناشناخته ۴۰۴',get('/product.html?id=nope').status_code==404==get('/story.html?id=nope').status_code)
+    wp('foreach(get_posts(["post_type"=>"page","post_status"=>"draft","meta_key"=>"_cns_era","numberposts"=>-1,"fields"=>"ids"]) as $i)wp_update_post(["ID"=>$i,"post_status"=>"publish"]);'); r=get('/shop.html?era='+U.quote('قاجار')); ok('با انتشار صفحه‌ی دوره، نشانی قدیمی دوره به آن می‌رود',r.status_code==301 and r.headers['Location']==wp('echo cns_era_page_url("قاجار");'),r.headers.get('Location'))
+
 @part
 def tree():
-    s=user('t8admin','administrator'); u=B+'/wp-admin/edit.php?post_type=product&page=cns-seo&tab=tree'; t=s.get(u).text
+    fresh_tree('[]'); s=user('t8admin','administrator'); u=B+'/wp-admin/edit.php?post_type=product&page=cns-seo&tab=tree'; t=s.get(u).text
     k=re.findall(r'name="key" value="([\w-]+)"',t); st=json.loads(wp('$o=[];foreach(cns_tree() as $k=>$x){$n=cns_tree_state($k);$o[$k]=[$n["state"],count($n["ids"]),$n["say"]];}echo json_encode($o);')); print(json.dumps(st,ensure_ascii=False))
     ok('دکمه فقط برای آماده‌ها',set(k)=={a for a,b in st.items() if b[0]=='ready'},k); ok('دسته‌ی کم‌کالا دکمه ندارد',all(b[1]>=3 for a,b in st.items() if b[0]=='ready'))
     before=wp('echo wp_count_terms(["taxonomy"=>"product_cat","hide_empty"=>false]);'); links=wp('echo md5(json_encode(array_map("get_permalink",get_posts(["post_type"=>"product","numberposts"=>-1,"fields"=>"ids"]))));')
     n=re.search(r'name="key" value="coin-pahlavi"><input type="hidden"(?: id="_wpnonce")? name="_wpnonce" value="(\w+)"',t).group(1); s.post(B+'/wp-admin/admin-post.php',data={'action':'cns_tree','key':'coin-pahlavi','_wpnonce':n})
     x=wp('$t=cns_category_by_key("coin-pahlavi");echo $t->name,"|",$t->slug,"|",$t->count,"|",get_term($t->parent)->name;'); ok('زیردسته با کالاهای واقعی ساخته شد',x.startswith('سکه‌های پهلوی|pahlavi-coins|') and x.endswith('|سکه‌ها') and int(x.split('|')[2])==st['coin-pahlavi'][1],x)
     ok('نشانی کالاها عوض نشد',links==wp('echo md5(json_encode(array_map("get_permalink",get_posts(["post_type"=>"product","numberposts"=>-1,"fields"=>"ids"]))));'))
-    r=get(wp('echo get_term_link("pahlavi-coins","product_cat");')); ok('صفحه‌ی زیردسته',r.status_code==200 and title(r.text)=='سکه‌های پهلوی، سکه‌ها | کلاسیک ناو',title(r.text)); ok('منوی بالا عوض نشد','pahlavi-coins' not in get('/').text)
+    r=get(wp('echo get_term_link("pahlavi-coins","product_cat");')); ok('صفحه‌ی زیردسته',r.status_code==200 and title(r.text)=='خرید سکه‌های پهلوی | کلاسیک ناو',title(r.text)); ok('منوی بالا عوض نشد','pahlavi-coins' not in get('/').text)
     s.post(B+'/wp-admin/admin-post.php',data={'action':'cns_tree','key':'coin-pahlavi','_wpnonce':n}); ok('دوباره ساخته نمی‌شود',int(wp('echo wp_count_terms(["taxonomy"=>"product_cat","hide_empty"=>false]);'))==int(before)+1)
     wp('wp_delete_term(cns_category_by_key("coin-pahlavi")->term_id,"product_cat");')
 

@@ -142,6 +142,17 @@ function classicnav_old_address( string $path, array $query ): string {
 			$term = $get( 'category' ) && function_exists( 'cns_category_by_key' ) ? cns_category_by_key( $get( 'category' ) ) : null;
 			$args = array_filter( array( 'era' => $get( 'era' ), 'ruler' => $get( 'ruler' ) ), fn( $v ) => '' !== $v && 'all' !== $v );
 			$url  = $term ? get_term_link( $term ) : classicnav_shop_url();
+			if ( array( 'era' ) === array_keys( $args ) ) {
+				// همان مجموعه اگر صفحه‌ی مستقلی دارد (زیردسته یا صفحه‌ی دوره)، یک‌راست به همان می‌رود؛ وگرنه به ویترینِ فیلترشده.
+				$sub = $term ? classicnav_shop_call( 'cns_era_categories', array(), $args['era'], array( $term->term_id ) ) : array();
+				if ( $sub && array( $args['era'] ) === cns_category_eras( $sub[0] ) ) {
+					return (string) get_term_link( $sub[0] );
+				}
+				$own = $term ? '' : classicnav_shop_call( 'cns_era_page_url', '', $args['era'] );
+				if ( '' !== $own ) {
+					return $own;
+				}
+			}
 			return is_wp_error( $url ) ? classicnav_shop_url() : add_query_arg( array_map( 'rawurlencode', $args ), $url );
 		case 'product':
 			$item = '' === $get( 'id' ) ? null : classicnav_item( 'id', $get( 'id' ) );
