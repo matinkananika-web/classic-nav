@@ -385,6 +385,11 @@ function cns_last_items( int $count, array $skip = array() ): array {
 	return cns_shelf_items( $count, $skip, cns_trial() ? '' : CNS_STOCK_CONFIRMED, ' AND l.stock_quantity = 1' );
 }
 
+/** نام پیشین، برای قالب نسخه‌ی ۲٫۷؛ تا میان به‌روزرسانی یا بازگشت صفحه‌ی اصلی از کار نیفتد. @return int[] */
+function cns_single_items( int $count, array $skip = array() ): array {
+	return cns_last_items( $count, $skip );
+}
+
 /** کالاهای خریدنی، عکس‌دار و قیمت‌دار که مشخصه‌ی $flag آن‌ها «بله» است؛ گران‌ترین اول. @return int[] */
 function cns_shelf_items( int $count, array $skip, string $flag, string $also ): array {
 	global $wpdb;

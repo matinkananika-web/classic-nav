@@ -254,11 +254,12 @@ function classicnav_home_shelf( array $s, callable $t ): void {
 	$picks = array_values( array_filter( $s['products'], fn( $id ) => classicnav_item( 'pid', $id ) ) );
 	$skip  = array_unique( array_merge( classicnav_featured_ids(), $picks ) );
 	$used  = array_merge( $skip, classicnav_shown() );
-	$rare  = cns_unique_items( 4, $used );
+	$new   = function_exists( 'cns_unique_items' ); // میان به‌روزرسانی، شاید افزونه هنوز نسخه‌ی قبل باشد.
+	$rare  = $new ? cns_unique_items( 4, $used ) : array();
 	$tabs  = array_filter( array(
 		'picks'  => $picks,
 		'single' => $rare,
-		'last'   => $rare ? array() : cns_last_items( 4, $used ), // تا مدیر تک‌نسخه‌ای انتخاب نکرده، چیزی تک‌نسخه خوانده نمی‌شود.
+		'last'   => $rare || ! $new ? array() : cns_last_items( 4, $used ), // تا مدیر تک‌نسخه‌ای انتخاب نکرده، چیزی تک‌نسخه خوانده نمی‌شود.
 		'fresh'  => empty( $s['third'] ) ? array() : classicnav_fresh( 4, true, array_unique( array_merge( classicnav_featured_ids(), classicnav_shown() ) ) ),
 	) );
 	if ( ! $tabs ) {

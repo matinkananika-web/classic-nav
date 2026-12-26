@@ -99,7 +99,7 @@ $story = $item['storyTitle'] && $item['storyText'];
 
 <?php if ( $trust ) : ?>
 <section class="cn-assure" aria-labelledby="assure-title"><h2 id="assure-title">پیش از خرید</h2>
-	<?php if ( $rules ) : ?><dl><?php foreach ( $rules as $row ) : ?><div><dt><?php echo esc_html( $row['title'] ); ?><?php if ( $row['draft'] ) : ?> <small>پیش‌نویس، فقط شما می‌بینید</small><?php endif; ?></dt><dd><?php echo esc_html( $row['text'] ); ?><?php if ( $row['url'] ) : ?> <a href="<?php echo esc_url( $row['url'] ); ?>"><?php echo esc_html( $row['link'] ); ?></a><?php endif; ?></dd></div><?php endforeach; ?></dl><?php endif; ?>
+	<?php if ( $rules ) : ?><dl><?php foreach ( $rules as $row ) : ?><div><dt><?php echo esc_html( $row['title'] ); ?><?php if ( ! empty( $row['draft'] ) ) : ?> <small>پیش‌نویس، فقط شما می‌بینید</small><?php endif; ?></dt><dd><?php echo esc_html( $row['text'] ); ?><?php if ( $row['url'] ) : ?> <a href="<?php echo esc_url( $row['url'] ); ?>"><?php echo esc_html( $row['link'] ); ?></a><?php endif; ?></dd></div><?php endforeach; ?></dl><?php endif; ?>
 	<?php foreach ( $talk as $key => $row ) : $about = 'photos' === $key ? 'photos' : 'question'; ?><div class="ask-row"><p><strong><?php echo esc_html( $row['title'] ); ?></strong><span><?php echo esc_html( $row['text'] ); ?></span></p><?php foreach ( array( 'whatsapp' => 'واتس‌اپ', 'telegram' => 'تلگرام' ) as $app => $label ) : ?><a href="<?php echo esc_url( classicnav_ask_url( $item, $about, $app ) ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( $row['title'] . ' در ' . $label ); ?>"><?php echo classicnav_icon( $app ), esc_html( $label ); // phpcs:ignore ?></a><?php endforeach; ?></div><?php endforeach; ?>
 </section>
 <?php endif; ?>

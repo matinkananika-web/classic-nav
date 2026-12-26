@@ -2,7 +2,7 @@
 # نصب کاملاً تازه برای test_yekja.js: وردپرس و ووکامرس خام، بعد فایل‌های zip واقعی از راه نصب‌کننده‌ی خود وردپرس، و ورود ۳۶ کالا
 # اجرا: yekja.sh پوشه‌ی‌فایل‌های‌نصب
 set -e; H=/srv/yekja; Z=${1:-/tmp/w/zip}; D=/home/user/stage2/dl
-pkill -f 127.0.0.1:8155 || true; rm -rf $H; mkdir -p $H/tmp $H/zip; unzip -q $D/wp.zip -d $H/tmp; mv $H/tmp/wordpress $H/site; unzip -q $D/wc.zip -d $H/site/wp-content/plugins
+pkill -f -- '-S 127.0.0.1:8155' || true; rm -rf $H; mkdir -p $H/tmp $H/zip; unzip -q $D/wp.zip -d $H/tmp; mv $H/tmp/wordpress $H/site; unzip -q $D/wc.zip -d $H/site/wp-content/plugins
 cp $D/wp-cli.phar $H/; cp /home/user/stage5/router.php $H/; cp $Z/*.zip $H/zip/; mkdir -p $H/site/wp-content/mu-plugins; cp /home/user/stage5/site/wp-content/mu-plugins/mock.php $H/site/wp-content/mu-plugins/
 cp -r /home/user/stage2/sites/new/wp-content/plugins/two-factor /home/user/stage2/sites/new/wp-content/plugins/classicnav-setup $H/site/wp-content/plugins/
 chown -R nobody:nogroup $H; mysql -e "drop database if exists cn_yekja; create database cn_yekja character set utf8mb4; grant all on cn_yekja.* to 'bz'@'127.0.0.1'"

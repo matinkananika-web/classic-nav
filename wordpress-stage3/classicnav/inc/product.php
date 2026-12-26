@@ -109,7 +109,7 @@ function classicnav_ask_url( array $item, string $about, string $app = 'whatsapp
 
 /** فرم «نمونه‌ی مشابه رسید، خبرم کن» برای کالای فروخته‌شده. */
 function classicnav_wanted_form( array $item ): string {
-	if ( ! function_exists( 'cns_wanted_stamp' ) ) {
+	if ( ! function_exists( 'cns_wanted_is_mine' ) ) {
 		return '';
 	}
 	$result  = isset( $_GET['wanted'] ) && is_string( $_GET['wanted'] ) ? sanitize_key( $_GET['wanted'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
